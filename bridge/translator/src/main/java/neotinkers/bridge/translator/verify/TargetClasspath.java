@@ -175,6 +175,7 @@ public final class TargetClasspath implements AutoCloseable {
     public static final class Builder {
         private final List<Path> jars = new ArrayList<>();
         private final List<Entry> extra = new ArrayList<>();
+        private final List<TargetMod> declaredMods = new ArrayList<>();
         private boolean jdk = true;
 
         public Builder addJar(Path jar) {
@@ -196,6 +197,12 @@ public final class TargetClasspath implements AutoCloseable {
             return this;
         }
 
+        /** Declares a mod the target provides without adding its classes (for example a mod already loaded by FML). */
+        public Builder addMod(String modId, String version, String source) {
+            declaredMods.add(new TargetMod(modId, version, source));
+            return this;
+        }
+
         public Builder includeJdk(boolean include) {
             this.jdk = include;
             return this;
@@ -203,7 +210,7 @@ public final class TargetClasspath implements AutoCloseable {
 
         public TargetClasspath build() throws IOException {
             List<Entry> entries = new ArrayList<>(extra);
-            List<TargetMod> mods = new ArrayList<>();
+            List<TargetMod> mods = new ArrayList<>(declaredMods);
             boolean minecraft = false;
             for (Path p : jars) {
                 ClassSource.JarSource src = (ClassSource.JarSource) ClassSource.jar(p);

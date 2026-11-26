@@ -3,10 +3,20 @@ subprojects {
     apply plugin: 'java'
 
     group = 'neotinkers.bridge'
-    version = '0.1.0-p1'
+    version = '0.2.0-p2'
 
     repositories {
         mavenCentral()
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases'
+            content { includeGroupByRegex 'net\\.neoforged.*|cpw\\.mods.*|net\\.minecraftforge.*' }
+        }
+        maven {
+            name = 'Mojang'
+            url = 'https://libraries.minecraft.net'
+            content { includeGroup 'com.mojang' }
+        }
     }
 
     java {

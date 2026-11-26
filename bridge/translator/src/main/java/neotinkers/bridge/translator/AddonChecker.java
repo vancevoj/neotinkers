@@ -250,6 +250,10 @@ public final class AddonChecker {
 
     /** Remaps and translates without verifying (the P2 bridge writes this to its cache). */
     public JarTranslator.TranslatedJar translate(JarModel jar) {
-        return new JarTranslator(remapper, metadata, data).translate(jar, versions);
+        return translate(jar, JarTranslator.Options.DEFAULT);
+    }
+
+    public JarTranslator.TranslatedJar translate(JarModel jar, JarTranslator.Options options) {
+        return new JarTranslator(remapper, metadata, data).translate(jar, versions, options);
     }
 }

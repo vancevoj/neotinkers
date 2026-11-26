@@ -1,0 +1,19 @@
+// The bridge engine: decides, translates data addons into the cache and reports warnings. Packaged as a jar that
+// is nested in the shell and loaded only when a legacy addon is claimed (see shell/build.gradle shellJar).
+dependencies {
+    compileOnly project(':shell')
+    compileOnly 'net.neoforged.fancymodloader:loader:4.0.24'
+    implementation project(':translator')
+    testImplementation project(':shell')
+    testImplementation 'net.neoforged.fancymodloader:loader:4.0.24'
+}
+
+// engine classes plus the translator library; ASM, Gson and slf4j come from the game's service and boot layers
+tasks.register('engineJar', Jar) {
+    archiveFileName = 'engine.jar'
+    destinationDirectory = layout.buildDirectory.dir('engine')
+    from sourceSets.main.output
+    from(project(':translator').sourceSets.main.output)
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

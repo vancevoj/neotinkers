@@ -32,7 +32,12 @@ public final class JarTranslator {
         this.data = data;
     }
 
-    public record TranslatedJar(Map<String, byte[]> entries, List<String> notes) {
+    /**
+     * @param notes   metadata translation notes
+     * @param dropped data files left out because they could not be translated (old path and reason)
+     * @param data    the full data translation result (issues, statistics)
+     */
+    public record TranslatedJar(Map<String, byte[]> entries, List<String> notes, List<String> dropped, DataTranslator.Result data) {
         /** Writes the entries as a stored-timestamp zip (stable bytes for identical input). */
         public byte[] toZip() throws IOException {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -49,10 +54,23 @@ public final class JarTranslator {
         }
     }
 
+    /**
+     * @param metadata            metadata options (description note, lowcodefml for class-less jars)
+     * @param dropUntranslatable  leave out data files the translator could not convert instead of copying them
+     */
+    public record Options(MetadataTranslator.Options metadata, boolean dropUntranslatable) {
+        public static final Options DEFAULT = new Options(MetadataTranslator.Options.DEFAULT, false);
+    }
+
     public TranslatedJar translate(JarModel jar, TargetVersions versions) {
+        return translate(jar, versions, Options.DEFAULT);
+    }
+
+    public TranslatedJar translate(JarModel jar, TargetVersions versions, Options options) {
         AddonRemapper.Result r = remapper.remap(jar);
-        MetadataTranslator.Result meta = metadata.translate(jar, versions);
+        MetadataTranslator.Result meta = metadata.translate(jar, versions, options.metadata());
         DataTranslator.Result d = data.translate(jar);
+        List<String> dropped = new java.util.ArrayList<>();
         Map<String, byte[]> out = new LinkedHashMap<>();
         Map<String, byte[]> classBytes = new LinkedHashMap<>();
         for (RemappedClass rc : r.classes().values()) {
@@ -65,6 +83,8 @@ public final class JarTranslator {
             }
             if (classBytes.containsKey(n)) {
                 out.put(n, classBytes.get(n));
+            } else if (n.equals("pack.mcmeta")) {
+                out.put(n, packMeta(e.getValue()));
             } else if (r.refmaps().containsKey(n)) {
                 out.put(n, neotinkers.bridge.translator.util.Json.pretty(r.refmaps().get(n)).getBytes(StandardCharsets.UTF_8));
             } else if (n.equals(JarModel.AT_PATH) && r.accessTransformerText() != null) {
@@ -73,11 +93,39 @@ public final class JarTranslator {
                 out.put(n, e.getValue());
             }
         }
-        out.putAll(d.files());
+        Map<String, byte[]> dataFiles = new LinkedHashMap<>(d.files());
+        if (options.dropUntranslatable()) {
+            for (DataTranslator.Issue i : d.untranslatable()) {
+                String newPath = d.pathChanges().getOrDefault(i.path(), i.path());
+                if (dataFiles.remove(newPath) != null) {
+                    dropped.add(i.path() + ": " + i.message());
+                }
+            }
+        }
+        out.putAll(dataFiles);
         if (meta.toml() != null) {
             out.put(JarModel.NEO_MODS_TOML, meta.toml().getBytes(StandardCharsets.UTF_8));
         }
-        return new TranslatedJar(out, meta.notes());
+        return new TranslatedJar(out, meta.notes(), dropped, d);
+    }
+
+    /**
+     * 1.20.1 packs declare pack_format 15; NeoForge 1.21.1 flags that as an old pack. Without a format NeoForge
+     * treats a mod pack as compatible (ResourcePackLoader.readMeta), so only the description is kept.
+     */
+    static byte[] packMeta(byte[] original) {
+        String description = "";
+        com.google.gson.JsonObject o = neotinkers.bridge.translator.util.Json.parseObject(original).orElse(null);
+        com.google.gson.JsonObject pack = neotinkers.bridge.translator.util.Json.obj(o, "pack");
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        com.google.gson.JsonObject p = new com.google.gson.JsonObject();
+        if (pack != null && pack.has("description")) {
+            p.add("description", pack.get("description"));
+        } else {
+            p.addProperty("description", description);
+        }
+        out.add("pack", p);
+        return neotinkers.bridge.translator.util.Json.pretty(out).getBytes(StandardCharsets.UTF_8);
     }
 
     private static boolean isSignature(String n) {
