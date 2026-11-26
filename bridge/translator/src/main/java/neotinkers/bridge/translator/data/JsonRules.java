@@ -1,0 +1,714 @@
+package neotinkers.bridge.translator.data;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import neotinkers.bridge.translator.data.DataTranslator.Issue;
+import neotinkers.bridge.translator.data.DataTranslator.Severity;
+import neotinkers.bridge.translator.util.Json;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** The JSON level rules of {@link DataTranslator}. Mutates a parsed copy and records what it changed. */
+final class JsonRules {
+    enum Category { RECIPE, TAG, LOOT_TABLE, LOOT_MODIFIER, LOOT_FUNCTION, LOOT_CONDITION, ADVANCEMENT, TINKERING, MANTLE, NEOFORGE, WORLDGEN, GENERIC, MODEL }
+
+    /** Per file state. */
+    static final class Ctx {
+        final String path;
+        final String newPath;
+        final Category category;
+        final List<Issue> issues = new ArrayList<>();
+        boolean changed;
+        int forgeTagRefs;
+
+        Ctx(String path, String newPath, Category category) {
+            this.path = path;
+            this.newPath = newPath;
+            this.category = category;
+        }
+
+        void issue(Severity s, String msg) {
+            for (Issue i : issues) {
+                if (i.message().equals(msg)) {
+                    return;
+                }
+            }
+            issues.add(new Issue(path, s, msg));
+        }
+    }
+
+    /** Forge condition, ingredient and biome modifier types with a direct NeoForge equivalent. */
+    static final Map<String, String> TYPE_RENAMES = Map.ofEntries(
+            Map.entry("forge:mod_loaded", "neoforge:mod_loaded"),
+            Map.entry("forge:item_exists", "neoforge:item_exists"),
+            Map.entry("forge:tag_empty", "neoforge:tag_empty"),
+            Map.entry("forge:not", "neoforge:not"),
+            Map.entry("forge:and", "neoforge:and"),
+            Map.entry("forge:or", "neoforge:or"),
+            Map.entry("forge:true", "neoforge:true"),
+            Map.entry("forge:false", "neoforge:false"),
+            Map.entry("forge:intersection", "neoforge:intersection"),
+            Map.entry("forge:difference", "neoforge:difference"),
+            Map.entry("forge:compound", "neoforge:compound"),
+            Map.entry("forge:add_features", "neoforge:add_features"),
+            Map.entry("forge:remove_features", "neoforge:remove_features"),
+            Map.entry("forge:add_spawns", "neoforge:add_spawns"),
+            Map.entry("forge:remove_spawns", "neoforge:remove_spawns"),
+            Map.entry("forge:add_carvers", "neoforge:add_carvers"),
+            Map.entry("forge:remove_carvers", "neoforge:remove_carvers"),
+            Map.entry("forge:none", "neoforge:none"),
+            Map.entry("forge:any", "neoforge:any"),
+            Map.entry("forge:add_loot_table_modifier", "neoforge:add_table"));
+
+    /** Forge types that need a semantic conversion this translator does not attempt. */
+    static final Map<String, String> TYPE_UNTRANSLATABLE = Map.of(
+            "forge:nbt", "strict NBT ingredient (1.21 uses data components)",
+            "forge:partial_nbt", "partial NBT ingredient (1.21 uses data components)");
+
+    static final Map<String, String> LOOT_CONDITION_RENAMES = Map.of(
+            "forge:can_tool_perform_action", "neoforge:can_item_perform_ability",
+            "forge:loot_table_id", "neoforge:loot_table_id");
+
+    static final Map<String, String> ATTRIBUTE_RENAMES = Map.of(
+            "forge:block_reach", "minecraft:player.block_interaction_range",
+            "forge:entity_reach", "minecraft:player.entity_interaction_range",
+            "forge:step_height_addition", "minecraft:generic.step_height",
+            "forge:entity_gravity", "minecraft:generic.gravity",
+            "forge:swim_speed", "neoforge:swim_speed",
+            "forge:nametag_distance", "neoforge:nametag_distance");
+
+    static final Map<String, String> OPERATION_RENAMES = Map.of(
+            "addition", "add_value",
+            "multiply_base", "add_multiplied_base",
+            "multiply_total", "add_multiplied_total");
+
+    /** Vanilla ids renamed between 1.20.1 and 1.21.1. */
+    static final Map<String, String> ID_RENAMES = Map.of(
+            "minecraft:grass", "minecraft:short_grass",
+            "minecraft:scute", "minecraft:turtle_scute",
+            "forge:milk", "neoforge:milk",
+            "forge:flowing_milk", "neoforge:flowing_milk");
+
+    /** Recipe types whose result is a vanilla ItemStack ({@code id} instead of {@code item} since 1.20.5). */
+    static final Set<String> VANILLA_RESULT_TYPES = Set.of(
+            "minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:stonecutting",
+            "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
+            "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
+            "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials");
+
+    /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
+    static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
+
+    private JsonRules() {
+    }
+
+    static JsonElement apply(JsonElement root, Ctx ctx) {
+        JsonElement r = root.deepCopy();
+        if (r.isJsonObject()) {
+            JsonObject o = r.getAsJsonObject();
+            if (ctx.category == Category.RECIPE && "forge:conditional".equals(Json.str(o, "type"))) {
+                JsonObject flat = flattenConditional(o, ctx);
+                if (flat != null) {
+                    o = flat;
+                    r = flat;
+                    ctx.changed = true;
+                }
+            }
+            loadingConditions(o, ctx);
+            if (ctx.category == Category.RECIPE) {
+                recipeResult(o, ctx);
+            }
+            if (ctx.category == Category.ADVANCEMENT) {
+                advancement(o, ctx);
+            }
+        }
+        walk(r, null, ctx);
+        leftovers(r, ctx);
+        return r;
+    }
+
+    // ---------------------------------------------------------------- top level
+
+    /** Top level {@code conditions} with loading conditions (entries carry {@code type}) become neoforge:conditions. */
+    private static void loadingConditions(JsonObject o, Ctx ctx) {
+        // Tinkers' own JSON (fluid effects, mob equipment, ...) uses a "conditions" field of its own that kept its name
+        for (String key : ctx.category == Category.TINKERING ? List.of("forge:conditions") : List.of("conditions", "forge:conditions")) {
+            JsonArray a = Json.array(o, key);
+            if (a == null || a.isEmpty()) {
+                continue;
+            }
+            boolean loading = true;
+            for (JsonElement e : a) {
+                if (!e.isJsonObject() || !e.getAsJsonObject().has("type") || e.getAsJsonObject().has("condition")) {
+                    loading = false;
+                }
+            }
+            if (loading) {
+                renameKey(o, key, "neoforge:conditions");
+                ctx.changed = true;
+            }
+        }
+    }
+
+    private static JsonObject flattenConditional(JsonObject o, Ctx ctx) {
+        JsonArray recipes = Json.array(o, "recipes");
+        if (recipes == null || recipes.isEmpty() || !recipes.get(0).isJsonObject()) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional recipe without alternatives");
+            return null;
+        }
+        if (recipes.size() > 1) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional recipe with " + recipes.size()
+                    + " alternatives: NeoForge 1.21 has no equivalent, only the first alternative was kept");
+        }
+        JsonObject first = recipes.get(0).getAsJsonObject();
+        JsonObject recipe = Json.obj(first, "recipe");
+        if (recipe == null) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional entry without recipe");
+            return null;
+        }
+        JsonObject out = new JsonObject();
+        JsonArray conds = Json.array(first, "conditions");
+        if (conds != null && !conds.isEmpty()) {
+            out.add("neoforge:conditions", conds);
+        }
+        for (Map.Entry<String, JsonElement> e : recipe.entrySet()) {
+            if (!e.getKey().equals("conditions")) {
+                out.add(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    private static void recipeResult(JsonObject o, Ctx ctx) {
+        String type = Json.str(o, "type");
+        if (type == null || !VANILLA_RESULT_TYPES.contains(type)) {
+            return;
+        }
+        JsonElement res = o.get("result");
+        if (Json.isString(res)) {
+            JsonObject stack = new JsonObject();
+            stack.addProperty("id", res.getAsString());
+            if (type.equals("minecraft:stonecutting") && o.has("count") && o.get("count").isJsonPrimitive()) {
+                stack.add("count", o.get("count"));
+                o.remove("count");
+            }
+            o.add("result", stack);
+            ctx.changed = true;
+        } else if (res != null && res.isJsonObject()) {
+            itemStack(res.getAsJsonObject(), ctx, "recipe result", false);
+        }
+    }
+
+    /**
+     * {@code {item, count, nbt}} to {@code {id, count, components}}. Known NBT maps to vanilla components, Tinkers
+     * {@code tic_*} keys to {@code tconstruct:tool_data}, anything else to {@code minecraft:custom_data} (which is
+     * where the planned {@code ItemStack.getTag()} emulation reads from).
+     */
+    private static void itemStack(JsonObject stack, Ctx ctx, String what, boolean nbtIsCosmetic) {
+        if (stack.has("item") && !stack.has("id")) {
+            renameKey(stack, "item", "id");
+            ctx.changed = true;
+        }
+        JsonElement nbt = stack.get("nbt");
+        if (nbt != null) {
+            JsonObject comps = nbtToComponents(nbt, ctx, what);
+            if (comps != null) {
+                stack.remove("nbt");
+                if (!comps.isEmpty()) {
+                    stack.add("components", comps);
+                }
+                ctx.changed = true;
+            } else if (nbtIsCosmetic) {
+                stack.remove("nbt");
+                ctx.changed = true;
+                ctx.issue(Severity.WARNING, what + ": unreadable NBT dropped, plain item shown");
+            } else {
+                ctx.issue(Severity.UNTRANSLATABLE, what + " has NBT that could not be read");
+            }
+        }
+    }
+
+    /** 1.20.1 item NBT (SNBT string or JSON object) to 1.21 data components, null when unreadable. */
+    static JsonObject nbtToComponents(JsonElement nbt, Ctx ctx, String what) {
+        JsonObject tag;
+        try {
+            JsonElement t = Json.isString(nbt) ? Snbt.parse(nbt.getAsString()) : nbt.deepCopy();
+            if (!t.isJsonObject()) {
+                return null;
+            }
+            tag = t.getAsJsonObject();
+        } catch (RuntimeException e) {
+            return null;
+        }
+        JsonObject comps = new JsonObject();
+        JsonObject custom = new JsonObject();
+        JsonObject tool = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : tag.entrySet()) {
+            String k = e.getKey();
+            JsonElement v = e.getValue();
+            switch (k) {
+                case "display" -> {
+                    if (!v.isJsonObject()) {
+                        custom.add(k, v);
+                        break;
+                    }
+                    JsonObject rest = new JsonObject();
+                    for (Map.Entry<String, JsonElement> d : v.getAsJsonObject().entrySet()) {
+                        switch (d.getKey()) {
+                            case "Name" -> comps.add("minecraft:custom_name", d.getValue());
+                            case "Lore" -> comps.add("minecraft:lore", d.getValue());
+                            case "color" -> {
+                                JsonObject dyed = new JsonObject();
+                                dyed.add("rgb", d.getValue());
+                                comps.add("minecraft:dyed_color", dyed);
+                            }
+                            default -> rest.add(d.getKey(), d.getValue());
+                        }
+                    }
+                    if (!rest.isEmpty()) {
+                        custom.add("display", rest);
+                    }
+                }
+                case "Damage" -> {
+                    if (!(v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber() && v.getAsInt() == 0)) {
+                        comps.add("minecraft:damage", v);
+                    }
+                }
+                case "Unbreakable" -> comps.add("minecraft:unbreakable", new JsonObject());
+                case "CustomModelData" -> comps.add("minecraft:custom_model_data", v);
+                case "RepairCost" -> comps.add("minecraft:repair_cost", v);
+                default -> {
+                    if (k.startsWith("tic_")) {
+                        boolean defaultBroken = k.equals("tic_broken") && v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber() && v.getAsInt() == 0;
+                        if (!defaultBroken) {
+                            tool.add(k, v);
+                        }
+                    } else {
+                        custom.add(k, v);
+                    }
+                }
+            }
+        }
+        if (!tool.isEmpty()) {
+            comps.add("tconstruct:tool_data", tool);
+        }
+        if (!custom.isEmpty()) {
+            comps.add("minecraft:custom_data", custom);
+            ctx.issue(Severity.WARNING, what + ": NBT " + custom.keySet() + " moved to minecraft:custom_data (relies on the planned getTag() emulation)");
+        }
+        return comps;
+    }
+
+    private static void advancement(JsonObject o, Ctx ctx) {
+        JsonObject display = Json.obj(o, "display");
+        JsonObject icon = Json.obj(display, "icon");
+        if (icon != null) {
+            itemStack(icon, ctx, "advancement icon", true);
+        }
+        JsonObject criteria = Json.obj(o, "criteria");
+        if (criteria == null) {
+            return;
+        }
+        for (Map.Entry<String, JsonElement> c : criteria.entrySet()) {
+            JsonObject conds = c.getValue().isJsonObject() ? Json.obj(c.getValue().getAsJsonObject(), "conditions") : null;
+            if (conds == null) {
+                continue;
+            }
+            for (String key : List.of("item", "items", "rod", "tool")) {
+                JsonElement v = conds.get(key);
+                if (v == null) {
+                    continue;
+                }
+                if (v.isJsonObject()) {
+                    itemPredicate(v.getAsJsonObject(), ctx);
+                } else if (v.isJsonArray()) {
+                    for (JsonElement x : v.getAsJsonArray()) {
+                        if (x.isJsonObject()) {
+                            itemPredicate(x.getAsJsonObject(), ctx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- recursive rules
+
+    private static void walk(JsonElement e, String parentKey, Ctx ctx) {
+        if (e.isJsonArray()) {
+            JsonArray a = e.getAsJsonArray();
+            for (int i = 0; i < a.size(); i++) {
+                JsonElement x = a.get(i);
+                if (Json.isString(x)) {
+                    String m = mapString(x.getAsString(), parentKey, ctx);
+                    if (m != null) {
+                        a.set(i, new JsonPrimitive(m));
+                    }
+                } else {
+                    walk(x, parentKey, ctx);
+                }
+            }
+            return;
+        }
+        if (!e.isJsonObject()) {
+            return;
+        }
+        JsonObject o = e.getAsJsonObject();
+        objectRules(o, parentKey, ctx);
+        for (Map.Entry<String, JsonElement> m : new ArrayList<>(o.entrySet())) {
+            JsonElement v = m.getValue();
+            if (Json.isString(v)) {
+                String mapped = mapKeyedString(m.getKey(), v.getAsString(), ctx);
+                if (mapped != null) {
+                    o.addProperty(m.getKey(), mapped);
+                    ctx.changed = true;
+                }
+            } else {
+                walk(v, m.getKey(), ctx);
+            }
+        }
+    }
+
+    private static void objectRules(JsonObject o, String parentKey, Ctx ctx) {
+        String type = Json.str(o, "type");
+        if (type != null) {
+            String nt = TYPE_RENAMES.get(type);
+            if (nt != null) {
+                o.addProperty("type", nt);
+                ctx.changed = true;
+                type = nt;
+            } else if (TYPE_UNTRANSLATABLE.containsKey(type)) {
+                ctx.issue(Severity.UNTRANSLATABLE, TYPE_UNTRANSLATABLE.get(type) + " (" + type + ")");
+            }
+            if (NESTED_MATCH_INGREDIENTS.contains(type) && !o.has("match") && (o.has("item") || o.has("tag"))) {
+                JsonObject match = new JsonObject();
+                for (String k : List.of("item", "tag")) {
+                    if (o.has(k)) {
+                        match.add(k, o.remove(k));
+                    }
+                }
+                o.add("match", match);
+                ctx.changed = true;
+            }
+        }
+        String cond = Json.str(o, "condition");
+        if (cond != null) {
+            String nc = LOOT_CONDITION_RENAMES.get(cond);
+            if (nc != null) {
+                o.addProperty("condition", nc);
+                renameKey(o, "action", "ability");
+                ctx.changed = true;
+            }
+            lootCondition(o, cond, ctx);
+        }
+        String fn = Json.str(o, "function");
+        if (fn != null) {
+            lootFunction(o, fn, ctx);
+        }
+        if ("minecraft:loot_table".equals(type) && o.has("name") && !o.has("value")) {
+            renameKey(o, "name", "value");
+            ctx.changed = true;
+        }
+        JsonObject typeSpecific = Json.obj(o, "type_specific");
+        if (typeSpecific != null) {
+            String ts = Json.str(typeSpecific, "type");
+            if (ts != null && !ts.contains(":")) {
+                typeSpecific.addProperty("type", "minecraft:" + ts);
+                ctx.changed = true;
+            }
+        }
+        if ("location".equals(parentKey) && o.has("structure") && !o.has("structures")) {
+            renameKey(o, "structure", "structures");
+            ctx.changed = true;
+        }
+        JsonObject equipment = Json.obj(o, "equipment");
+        if (equipment != null) {
+            for (Map.Entry<String, JsonElement> slot : equipment.entrySet()) {
+                if (slot.getValue().isJsonObject()) {
+                    itemPredicate(slot.getValue().getAsJsonObject(), ctx);
+                }
+            }
+        }
+        if ((ctx.category == Category.TINKERING || fn != null || "modifiers".equals(parentKey)) && Json.isString(o.get("operation"))) {
+            String op = OPERATION_RENAMES.get(o.get("operation").getAsString());
+            if (op != null) {
+                o.addProperty("operation", op);
+                ctx.changed = true;
+            }
+        }
+        if (ctx.category == Category.TINKERING && "icon".equals(parentKey) && o.has("nbt")) {
+            o.remove("nbt");
+            ctx.changed = true;
+            ctx.issue(Severity.INFO, "station layout icon NBT dropped (Neo Tinkers renders the icon without it)");
+        }
+        if (ctx.category == Category.MODEL && Json.isString(o.get("loader"))) {
+            String l = o.get("loader").getAsString();
+            if (l.startsWith("forge:")) {
+                o.addProperty("loader", "neoforge:" + l.substring(6));
+                ctx.changed = true;
+            }
+        }
+    }
+
+    private static void lootCondition(JsonObject o, String cond, Ctx ctx) {
+        switch (cond) {
+            case "minecraft:match_tool" -> {
+                JsonObject p = Json.obj(o, "predicate");
+                if (p != null) {
+                    itemPredicate(p, ctx);
+                }
+            }
+            case "minecraft:random_chance_with_looting" -> {
+                if (o.has("chance") && o.has("looting_multiplier")) {
+                    double c = o.get("chance").getAsDouble();
+                    double m = o.get("looting_multiplier").getAsDouble();
+                    JsonObject n = new JsonObject();
+                    n.addProperty("condition", "minecraft:random_chance_with_enchanted_bonus");
+                    n.addProperty("enchantment", "minecraft:looting");
+                    n.addProperty("unenchanted_chance", c);
+                    JsonObject lin = new JsonObject();
+                    lin.addProperty("type", "minecraft:linear");
+                    lin.addProperty("base", c + m);
+                    lin.addProperty("per_level_above_first", m);
+                    n.add("enchanted_chance", lin);
+                    replaceContents(o, n);
+                    ctx.changed = true;
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void lootFunction(JsonObject o, String fn, Ctx ctx) {
+        switch (fn) {
+            case "minecraft:copy_nbt" -> {
+                o.addProperty("function", "minecraft:copy_custom_data");
+                ctx.changed = true;
+            }
+            case "minecraft:set_nbt" -> {
+                o.addProperty("function", "minecraft:set_custom_data");
+                ctx.changed = true;
+            }
+            case "minecraft:looting_enchant" -> {
+                o.addProperty("function", "minecraft:enchanted_count_increase");
+                if (!o.has("enchantment")) {
+                    o.addProperty("enchantment", "minecraft:looting");
+                }
+                ctx.changed = true;
+            }
+            case "minecraft:enchant_randomly" -> {
+                if (o.has("enchantments") && !o.has("options")) {
+                    renameKey(o, "enchantments", "options");
+                    ctx.changed = true;
+                }
+            }
+            case "minecraft:enchant_with_levels" -> {
+                if (o.has("treasure")) {
+                    boolean t = o.get("treasure").getAsBoolean();
+                    o.remove("treasure");
+                    o.addProperty("options", t ? "#minecraft:on_random_loot" : "#minecraft:in_enchanting_table");
+                    ctx.changed = true;
+                    ctx.issue(Severity.WARNING, "enchant_with_levels treasure flag approximated with an enchantment tag");
+                }
+            }
+            case "minecraft:set_attributes" -> {
+                JsonArray mods = Json.array(o, "modifiers");
+                if (mods != null) {
+                    for (JsonElement me : mods) {
+                        if (!me.isJsonObject()) {
+                            continue;
+                        }
+                        JsonObject m = me.getAsJsonObject();
+                        if (m.has("name") || (m.has("id") && Json.isString(m.get("id")) && m.get("id").getAsString().contains("-"))) {
+                            String name = Json.str(m, "name");
+                            String id = "bridge:" + (name == null ? "modifier" : name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_"));
+                            m.remove("name");
+                            m.addProperty("id", id);
+                            ctx.changed = true;
+                            ctx.issue(Severity.WARNING, "set_attributes modifier UUID/name replaced by synthetic id " + id);
+                        }
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+        JsonObject fluid = Json.obj(o, "fluid");
+        if (fluid != null && fluid.has("fluid") && !fluid.has("id")) {
+            renameKey(fluid, "fluid", "id");
+            ctx.changed = true;
+            if (fluid.has("nbt") || fluid.has("tag")) {
+                ctx.issue(Severity.UNTRANSLATABLE, "fluid stack NBT in a loot function (1.21 uses data components)");
+            }
+        }
+    }
+
+    /** Vanilla 1.20.1 item predicate to the 1.20.5+ form with sub predicates. */
+    private static void itemPredicate(JsonObject p, Ctx ctx) {
+        JsonObject preds = Json.obj(p, "predicates");
+        boolean had = preds != null;
+        if (preds == null) {
+            preds = new JsonObject();
+        }
+        if (Json.isString(p.get("tag")) && !p.has("items")) {
+            String t = p.remove("tag").getAsString();
+            String mt = ForgeTags.map(t);
+            if (!mt.equals(t)) {
+                ctx.forgeTagRefs++;
+            }
+            p.addProperty("items", "#" + mt);
+            ctx.changed = true;
+        }
+        if (Json.isString(p.get("item")) && !p.has("items")) {
+            p.add("items", p.remove("item"));
+            ctx.changed = true;
+        }
+        JsonElement nbt = p.remove("nbt");
+        if (nbt != null) {
+            preds.add("minecraft:custom_data", nbt);
+            ctx.changed = true;
+            ctx.issue(Severity.WARNING, "item predicate NBT moved to minecraft:custom_data (other components are not matched)");
+        }
+        for (String[] k : new String[][]{{"enchantments", "minecraft:enchantments"}, {"stored_enchantments", "minecraft:stored_enchantments"}}) {
+            JsonArray ench = Json.array(p, k[0]);
+            if (ench != null) {
+                p.remove(k[0]);
+                for (JsonElement x : ench) {
+                    if (x.isJsonObject()) {
+                        renameKey(x.getAsJsonObject(), "enchantment", "enchantments");
+                    }
+                }
+                preds.add(k[1], ench);
+                ctx.changed = true;
+            }
+        }
+        if (Json.isString(p.get("potion"))) {
+            preds.add("minecraft:potion_contents", p.remove("potion"));
+            ctx.changed = true;
+        }
+        if (p.has("durability")) {
+            JsonObject dmg = new JsonObject();
+            dmg.add("durability", p.remove("durability"));
+            preds.add("minecraft:damage", dmg);
+            ctx.changed = true;
+        }
+        String type = Json.str(p, "type");
+        if (type != null) {
+            if (type.equals("tconstruct:tool_stack")) {
+                p.remove("type");
+                JsonObject ts = new JsonObject();
+                if (p.has("predicate")) {
+                    ts.add("predicate", p.remove("predicate"));
+                }
+                preds.add("tconstruct:tool_stack", ts);
+                ctx.changed = true;
+            } else {
+                ctx.issue(Severity.UNTRANSLATABLE, "custom item predicate type " + type + " has no known 1.21 form");
+            }
+        }
+        if (!had && !preds.isEmpty()) {
+            p.add("predicates", preds);
+        }
+    }
+
+    // ---------------------------------------------------------------- strings
+
+    /** String values in arrays (tag values, item lists). */
+    private static String mapString(String s, String parentKey, Ctx ctx) {
+        if (s.startsWith("#forge:")) {
+            ctx.forgeTagRefs++;
+            ctx.changed = true;
+            return "#" + ForgeTags.map(s.substring(1));
+        }
+        String id = ID_RENAMES.get(s);
+        if (id != null) {
+            ctx.changed = true;
+            return id;
+        }
+        return null;
+    }
+
+    /** String values under a key. */
+    private static String mapKeyedString(String key, String s, Ctx ctx) {
+        if (s.startsWith("#forge:")) {
+            ctx.forgeTagRefs++;
+            return "#" + ForgeTags.map(s.substring(1));
+        }
+        if (s.startsWith("forge:") && ID_RENAMES.containsKey(s)) {
+            return ID_RENAMES.get(s);
+        }
+        if (s.startsWith("forge:") && (key.toLowerCase(java.util.Locale.ROOT).contains("tag") || key.equals("match"))) {
+            ctx.forgeTagRefs++;
+            return ForgeTags.map(s);
+        }
+        if (ctx.category == Category.MODEL && key.equals("parent") && s.startsWith("forge:")) {
+            return "neoforge:" + s.substring(6);
+        }
+        if (key.equals("attribute") && ATTRIBUTE_RENAMES.containsKey(s)) {
+            return ATTRIBUTE_RENAMES.get(s);
+        }
+        String id = ID_RENAMES.get(s);
+        if (id != null && (key.equals("item") || key.equals("id") || key.equals("block") || key.equals("name") || key.equals("result"))) {
+            return id;
+        }
+        return null;
+    }
+
+    /** Reports Forge ids the rules did not handle. */
+    private static void leftovers(JsonElement e, Ctx ctx) {
+        if (e.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> m : e.getAsJsonObject().entrySet()) {
+                if (m.getKey().startsWith("forge:")) {
+                    ctx.issue(Severity.UNTRANSLATABLE, "Forge key '" + m.getKey() + "' left");
+                }
+                JsonElement v = m.getValue();
+                if (Json.isString(v) && TYPE_UNTRANSLATABLE.containsKey(v.getAsString())) {
+                    continue;
+                }
+                if (Json.isString(v) && (m.getKey().equals("type") || m.getKey().equals("condition") || m.getKey().equals("function"))
+                        && v.getAsString().startsWith("forge:")) {
+                    ctx.issue(Severity.UNTRANSLATABLE, "unknown Forge " + m.getKey() + " '" + v.getAsString() + "'");
+                } else if (Json.isString(v) && v.getAsString().startsWith("forge:")) {
+                    ctx.issue(Severity.WARNING, "Forge id '" + v.getAsString() + "' under '" + m.getKey() + "' left unchanged");
+                } else {
+                    leftovers(v, ctx);
+                }
+            }
+        } else if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) {
+                leftovers(x, ctx);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** Renames a key keeping its position. */
+    static void renameKey(JsonObject o, String from, String to) {
+        if (!o.has(from) || o.has(to)) {
+            return;
+        }
+        List<Map.Entry<String, JsonElement>> es = new ArrayList<>(o.entrySet());
+        for (Map.Entry<String, JsonElement> x : es) {
+            o.remove(x.getKey());
+        }
+        for (Map.Entry<String, JsonElement> x : es) {
+            o.add(x.getKey().equals(from) ? to : x.getKey(), x.getValue());
+        }
+    }
+
+    private static void replaceContents(JsonObject target, JsonObject source) {
+        for (String k : new ArrayList<>(target.keySet())) {
+            target.remove(k);
+        }
+        for (Map.Entry<String, JsonElement> e : source.entrySet()) {
+            target.add(e.getKey(), e.getValue());
+        }
+    }
+}

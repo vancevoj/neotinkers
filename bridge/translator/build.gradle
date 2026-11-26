@@ -1,0 +1,12 @@
+// Translation engine: SRG to Mojang remapping, metadata and data translation, verification, classification.
+// Library only: no console output, no System.exit, no static mutable state.
+// Dependencies are permissive and already present on the NeoForge 1.21.1 runtime classpath (ASM, Gson),
+// so the P2 loader shell can call this code without shading anything new.
+apply plugin: 'java-library'
+
+dependencies {
+    api 'org.ow2.asm:asm:9.7.1'
+    api 'org.ow2.asm:asm-tree:9.7.1'
+    implementation 'org.ow2.asm:asm-commons:9.7.1'
+    api 'com.google.code.gson:gson:2.10.1'
+}
