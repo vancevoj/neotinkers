@@ -1,0 +1,38 @@
+// Shared configuration for the bridge modules. Plain Java 21, no Minecraft or NeoForge dependency.
+subprojects {
+    apply plugin: 'java'
+
+    group = 'neotinkers.bridge'
+    version = '0.1.0-p1'
+
+    repositories {
+        mavenCentral()
+    }
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+        options.compilerArgs += ['-Xlint:all,-serial,-processing']
+    }
+
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.11.3')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        maxHeapSize = '1g'
+        testLogging {
+            events 'failed'
+            exceptionFormat 'full'
+        }
+    }
+}
