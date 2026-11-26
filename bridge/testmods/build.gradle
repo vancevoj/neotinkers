@@ -1,0 +1,33 @@
+// TEST ONLY, never shipped: the probe mod that dumps server content for the P2 gate, and an engine that always
+// fails (packaged into a test shell jar for the engine failure run). The probe compiles against the 1.21.1 target
+// directory made by _sync/legacy-addons/p1/make-target.sh:  -PmcTargetDir=/path/to/target
+sourceSets {
+    probe
+    failengine
+}
+
+dependencies {
+    if (project.hasProperty('mcTargetDir')) {
+        probeCompileOnly fileTree(dir: project.property('mcTargetDir'), include: '**/*.jar')
+        probeCompileOnly 'org.apache.maven:maven-artifact:3.8.5'
+    }
+    failengineCompileOnly project(':shell')
+    failengineCompileOnly 'net.neoforged.fancymodloader:loader:4.0.24'
+}
+
+tasks.named('compileProbeJava') {
+    onlyIf { project.hasProperty('mcTargetDir') }
+}
+
+tasks.register('probeJar', Jar) {
+    onlyIf { project.hasProperty('mcTargetDir') }
+    archiveFileName = 'ntprobe-test-only.jar'
+    destinationDirectory = layout.buildDirectory.dir('testmods')
+    from sourceSets.probe.output
+}
+
+tasks.register('failEngineJar', Jar) {
+    archiveFileName = 'engine-failing-test-only.jar'
+    destinationDirectory = layout.buildDirectory.dir('testmods')
+    from sourceSets.failengine.output
+}

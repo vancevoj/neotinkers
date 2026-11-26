@@ -1,0 +1,335 @@
+package neotinkers.bridge.engine;
+
+import neotinkers.bridge.shell.ShellConfig;
+import neotinkers.bridge.translator.AddonChecker;
+import neotinkers.bridge.translator.AddonReport;
+import neotinkers.bridge.translator.JarTranslator;
+import neotinkers.bridge.translator.data.DataTranslator;
+import neotinkers.bridge.translator.jar.JarModel;
+import neotinkers.bridge.translator.jar.ModsToml;
+import neotinkers.bridge.translator.mapping.SrgTable;
+import neotinkers.bridge.translator.meta.MetadataTranslator;
+import neotinkers.bridge.translator.meta.TargetVersions;
+import neotinkers.bridge.translator.verify.TargetClasspath;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * Decides what happens to every claimed jar, translates the data addons into the cache and works out the warnings.
+ * Free of FML types so it can be unit tested; {@link Engine} feeds it and hands the results to FML.
+ * P2 scope: a jar with any class file is skipped (no remapping, so the mapping download is never needed).
+ */
+public final class BridgeCore {
+    /** Bump whenever translation output changes; part of the cache key. */
+    public static final String TRANSLATOR_VERSION = "p2.1";
+
+    private static final Set<String> PLATFORM = Set.of("forge", "minecraft", "neoforge", "tconstruct", "mantle", "java");
+
+    /**
+     * @param claimed    claimed jars in mods folder order
+     * @param nativeMods mod id to version of every mod FML already found (Minecraft, NeoForge, Neo Tinkers, ...)
+     */
+    public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
+                        boolean dedicatedServer, String shellVersion, VerifiedList verified) {
+    }
+
+    /** Outcome for one claimed jar. {@code translated} is set for loaded addons. */
+    public record Decision(Path source, String fileName, String sha256, List<String> modIds, String displayName,
+                           boolean verified, boolean loaded, String reason, Path translated, boolean cacheHit, Path report) {
+    }
+
+    /**
+     * @param warnings           every warning for this launch
+     * @param warningsAsIssues   true: report them as loading warnings (dedicated server always, client when the set
+     *                           changed since the last launch); false: only log them
+     * @param log                lines for the game log
+     */
+    public record Outcome(List<Decision> decisions, List<String> warnings, boolean warningsAsIssues, List<String> log,
+                          String fingerprint) {
+        public List<Decision> loaded() {
+            return decisions.stream().filter(Decision::loaded).toList();
+        }
+    }
+
+    /** Mutable working record per jar. */
+    private static final class Work {
+        final Path source;
+        final String fileName;
+        JarModel jar;
+        String sha256;
+        List<String> modIds = List.of();
+        String name;
+        boolean verified;
+        String reason;
+        Path translated;
+        boolean cacheHit;
+        AddonReport report;
+        JarTranslator.TranslatedJar translation;
+
+        Work(Path source) {
+            this.source = source;
+            this.fileName = source.getFileName().toString();
+            this.name = fileName;
+        }
+    }
+
+    public Outcome run(Input in) throws IOException {
+        List<String> log = new ArrayList<>();
+        String fingerprint = fingerprint(in.nativeMods(), in.shellVersion());
+        List<Work> works = new ArrayList<>();
+        Map<String, Work> legacyIds = new LinkedHashMap<>();
+        for (Path p : in.claimed()) {
+            Work w = new Work(p);
+            works.add(w);
+            try {
+                w.jar = JarModel.read(p);
+            } catch (IOException | RuntimeException e) {
+                w.reason = "it could not be read (" + e.getMessage() + ")";
+                continue;
+            }
+            w.sha256 = w.jar.sha256();
+            w.verified = in.verified().contains(w.sha256);
+            w.modIds = w.jar.modIds();
+            ModsToml toml = w.jar.modsToml();
+            if (toml != null && !toml.mods().isEmpty() && toml.mods().get(0).displayName() != null) {
+                w.name = toml.mods().get(0).displayName();
+            }
+            w.reason = firstProblem(w, in, legacyIds);
+            if (w.reason == null) {
+                for (String id : w.modIds) {
+                    legacyIds.put(id, w);
+                }
+            }
+        }
+        Map<String, Work> allLegacy = new LinkedHashMap<>();
+        for (Work w : works) {
+            for (String id : w.modIds) {
+                allLegacy.putIfAbsent(id, w);
+            }
+        }
+        resolveDependencies(works, in.nativeMods(), allLegacy);
+        legacyIds.clear();
+        for (Work w : works) {
+            if (w.reason == null) {
+                w.modIds.forEach(id -> legacyIds.putIfAbsent(id, w));
+            }
+        }
+
+        TargetVersions versions = TargetVersions.of(in.nativeMods().get("tconstruct"), in.nativeMods().get("mantle"));
+        TargetClasspath.Builder tb = TargetClasspath.builder().includeJdk(false);
+        in.nativeMods().forEach((id, v) -> tb.addMod(id, v, "loaded"));
+        legacyIds.forEach((id, w) -> tb.addMod(id, "legacy", w.fileName));
+        try (TargetClasspath target = tb.build()) {
+            AddonChecker checker = new AddonChecker(SrgTable.empty(), target, versions);
+            Set<String> addonIds = new LinkedHashSet<>(legacyIds.keySet());
+            for (Work w : works) {
+                if (w.jar != null) {
+                    try {
+                        w.report = checker.check(w.jar, addonIds);
+                    } catch (RuntimeException e) {
+                        log.add("check of " + w.fileName + " failed: " + e);
+                    }
+                }
+                if (w.reason != null) {
+                    continue;
+                }
+                String key = BridgeCache.key(w.sha256, fingerprint, TRANSLATOR_VERSION);
+                Path out = in.cache().translatedJar(w.fileName, key);
+                try {
+                    if (BridgeCache.usable(out)) {
+                        w.cacheHit = true;
+                    } else {
+                        w.translation = checker.translate(w.jar, new JarTranslator.Options(
+                                new MetadataTranslator.Options(Messages.descriptionNote(w.fileName), true), true));
+                        BridgeCache.writeAtomic(out, w.translation.toZip());
+                    }
+                    w.translated = out;
+                } catch (IOException | RuntimeException e) {
+                    w.reason = "it could not be translated (" + e.getMessage() + ")";
+                }
+            }
+        }
+
+        List<Decision> decisions = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        Map<String, String> loadedNow = new TreeMap<>();
+        for (Work w : works) {
+            Path report = in.cache().reportFile(w.fileName);
+            writeReport(report, w, fingerprint);
+            String reportShown = in.cache().dir().getParent().getParent().relativize(report).toString().replace('\\', '/');
+            boolean loaded = w.reason == null;
+            decisions.add(new Decision(w.source, w.fileName, w.sha256, w.modIds, w.name, w.verified, loaded, w.reason,
+                    w.translated, w.cacheHit, report));
+            if (loaded) {
+                for (String id : w.modIds) {
+                    loadedNow.put(id, w.name);
+                }
+                log.add("loaded " + w.fileName + " as " + String.join(", ", w.modIds) + (w.verified ? " (verified)" : " (not verified)")
+                        + (w.cacheHit ? ", reused cached translation " : ", translated to ") + w.translated.getFileName());
+                if (!w.verified) {
+                    warnings.add(Messages.unverifiedLoaded(w.name, w.fileName));
+                }
+            } else {
+                log.add("skipped " + w.fileName + ": " + w.reason);
+                warnings.add(Messages.skipped(w.name, w.fileName, w.reason, reportShown));
+            }
+        }
+        BridgeCache.State last = in.cache().readState();
+        for (Map.Entry<String, String> e : last.loaded().entrySet()) {
+            if (!loadedNow.containsKey(e.getKey()) && !in.nativeMods().containsKey(e.getKey())) {
+                warnings.add(Messages.nowOff(e.getValue(), e.getKey()));
+            }
+        }
+        String signature = BridgeCache.signature(warnings);
+        boolean asIssues = !warnings.isEmpty() && (in.dedicatedServer() || !signature.equals(last.warningSignature()));
+        if (!warnings.isEmpty() && !asIssues) {
+            log.add("the set of bridge warnings is unchanged since the last launch, so the client warning screen is not shown again");
+        }
+        in.cache().writeState(new BridgeCache.State(loadedNow, signature));
+        return new Outcome(decisions, warnings, asIssues, log, fingerprint);
+    }
+
+    /** First reason a jar cannot be loaded, before dependencies are considered; null when it may load. */
+    private static String firstProblem(Work w, Input in, Map<String, Work> legacyIds) {
+        if (in.config().isDisabled(w.fileName, w.modIds)) {
+            return "it is switched off in config/" + ShellConfig.FILE_NAME;
+        }
+        if (hasCode(w.jar)) {
+            return Messages.CONTAINS_CODE;
+        }
+        if (w.jar.modsToml() == null) {
+            return "its META-INF/mods.toml could not be read (" + w.jar.modsTomlError() + ")";
+        }
+        if (w.modIds.isEmpty()) {
+            return "its META-INF/mods.toml declares no mod";
+        }
+        if (in.config().verifiedOnly() && !w.verified) {
+            return "it is not on the Neo Tinkers verified list, and config/" + ShellConfig.FILE_NAME + " is set to verified_only";
+        }
+        for (String id : w.modIds) {
+            if (in.nativeMods().containsKey(id)) {
+                return "a NeoForge version of " + id + " is already installed";
+            }
+            Work other = legacyIds.get(id);
+            if (other != null) {
+                return "another legacy jar already provides " + id + " (" + other.fileName + ")";
+            }
+        }
+        return null;
+    }
+
+    /** Any class file, in the jar itself or in a jar-in-jar entry. */
+    static boolean hasCode(JarModel jar) {
+        if (jar.classCountRaw() > 0) {
+            return true;
+        }
+        for (JarModel.NestedJar n : jar.nestedJars()) {
+            if (n.model() == null || hasCode(n.model())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Required mods must be loaded natively or by another addon that loads; repeats until stable. */
+    private static void resolveDependencies(List<Work> works, Map<String, String> nativeMods, Map<String, Work> allLegacy) {
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Work w : works) {
+                if (w.reason != null || w.jar == null || w.jar.modsToml() == null) {
+                    continue;
+                }
+                List<String> missing = new ArrayList<>();
+                List<String> off = new ArrayList<>();
+                for (ModsToml.Dependency d : w.jar.modsToml().dependencies()) {
+                    String id = d.modId();
+                    if (id == null || !d.required() || PLATFORM.contains(id) || w.modIds.contains(id) || nativeMods.containsKey(id)) {
+                        continue;
+                    }
+                    Work provider = allLegacy.get(id);
+                    if (provider == null) {
+                        if (!missing.contains(id)) {
+                            missing.add(id);
+                        }
+                    } else if (provider.reason != null) {
+                        off.add(provider.name + " (" + id + ")");
+                    }
+                }
+                if (!off.isEmpty()) {
+                    w.reason = "it depends on " + String.join(", ", off) + ", which " + (off.size() == 1 ? "was" : "were") + " not loaded";
+                } else if (!missing.isEmpty()) {
+                    w.reason = "it needs " + String.join(", ", missing) + ", which " + (missing.size() == 1 ? "is" : "are") + " not installed";
+                }
+                if (w.reason != null) {
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    /** Versions the translation depends on. */
+    public static String fingerprint(Map<String, String> nativeMods, String shellVersion) {
+        return "minecraft=" + nativeMods.get("minecraft") + ";neoforge=" + nativeMods.get("neoforge")
+                + ";tconstruct=" + nativeMods.get("tconstruct") + ";mantle=" + nativeMods.get("mantle") + ";shell=" + shellVersion;
+    }
+
+    private static void writeReport(Path file, Work w, String fingerprint) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Neo Tinkers addon bridge report\n\n");
+        sb.append("jar: ").append(w.fileName).append('\n');
+        sb.append("sha256: ").append(w.sha256).append('\n');
+        sb.append("mods: ").append(String.join(", ", w.modIds)).append(" (").append(w.name).append(")\n");
+        sb.append("verified: ").append(w.verified).append('\n');
+        sb.append("result: ").append(w.reason == null ? "loaded" : "not loaded, " + w.reason).append('\n');
+        sb.append("target: ").append(fingerprint).append(", translator ").append(TRANSLATOR_VERSION).append('\n');
+        if (w.translated != null) {
+            sb.append("translated jar: ").append(w.translated.getFileName()).append(w.cacheHit ? " (reused from cache)" : "").append('\n');
+        }
+        if (w.report != null) {
+            sb.append("\nchecker: tier ").append(w.report.tier()).append(", verdict ").append(w.report.verdict()).append('\n');
+            for (String r : w.report.verdictReasons()) {
+                sb.append("  ").append(r).append('\n');
+            }
+            DataTranslator.Stats s = w.report.data().stats();
+            sb.append("data: ").append(s.dataFiles()).append(" data and ").append(s.assetFiles()).append(" asset files, ")
+                    .append(s.pathRenamed()).append(" moved, ").append(s.jsonRewritten()).append(" rewritten, ")
+                    .append(s.untranslatableFiles()).append(" untranslatable\n");
+        }
+        if (w.translation != null) {
+            if (!w.translation.dropped().isEmpty()) {
+                sb.append("\ndropped data files (could not be translated):\n");
+                for (String d : w.translation.dropped()) {
+                    sb.append("  ").append(d).append('\n');
+                }
+            }
+            for (DataTranslator.Issue i : w.translation.data().issues()) {
+                if (i.severity() == DataTranslator.Severity.WARNING) {
+                    sb.append("warning: ").append(i.path()).append(": ").append(i.message()).append('\n');
+                }
+            }
+            for (String n : w.translation.notes()) {
+                sb.append("metadata: ").append(n).append('\n');
+            }
+        } else if (w.report != null && w.reason == null && w.cacheHit) {
+            sb.append("\ndropped data files (could not be translated): ").append(w.report.data().untranslatable().size()).append('\n');
+            for (DataTranslator.Issue i : w.report.data().untranslatable()) {
+                sb.append("  ").append(i.path()).append(": ").append(i.message()).append('\n');
+            }
+        }
+        try {
+            BridgeCache.writeAtomic(file, sb.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            // a missing report never stops loading
+        }
+    }
+}

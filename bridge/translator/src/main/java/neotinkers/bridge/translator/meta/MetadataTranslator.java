@@ -28,7 +28,19 @@ public final class MetadataTranslator {
     public record Result(String toml, List<String> notes) {
     }
 
+    /**
+     * @param descriptionNote   line appended to every mod description (null for none)
+     * @param lowCodeIfNoClasses write {@code lowcodefml} for jars without class files, so no entrypoint is needed
+     */
+    public record Options(String descriptionNote, boolean lowCodeIfNoClasses) {
+        public static final Options DEFAULT = new Options(null, false);
+    }
+
     public Result translate(JarModel jar, TargetVersions tv) {
+        return translate(jar, tv, Options.DEFAULT);
+    }
+
+    public Result translate(JarModel jar, TargetVersions tv, Options options) {
         List<String> notes = new ArrayList<>();
         ModsToml src = jar.modsToml();
         if (src == null) {
@@ -44,6 +56,10 @@ public final class MetadataTranslator {
             notes.add("modLoader missing, assumed javafml");
         } else if (!loader.equals("javafml") && !loader.equals("lowcodefml")) {
             notes.add("unusual modLoader '" + loader + "' kept");
+        }
+        if (options.lowCodeIfNoClasses() && jar.classCountRaw() == 0 && !loader.equals("lowcodefml")) {
+            notes.add("modLoader " + loader + " replaced by lowcodefml (the jar has no classes)");
+            loader = "lowcodefml";
         }
         w.kv("modLoader", loader);
         w.kv("loaderVersion", tv.loaderRange());
@@ -63,12 +79,19 @@ public final class MetadataTranslator {
 
         for (ModsToml.ModInfo mod : src.mods()) {
             w.blank().arrayTable("mods");
+            boolean described = false;
             for (Map.Entry<String, Object> e : mod.raw().entrySet()) {
                 if (MOD_KEYS_DROPPED.contains(e.getKey())) {
                     notes.add("dropped mods." + e.getKey() + " (not supported by NeoForge 1.21.1)");
+                } else if (e.getKey().equals("description") && options.descriptionNote() != null && e.getValue() instanceof String d) {
+                    w.kv("description", d.strip() + "\n\n" + options.descriptionNote() + "\n");
+                    described = true;
                 } else if (isScalar(e.getValue()) || e.getValue() instanceof List<?>) {
                     w.kv(e.getKey(), e.getValue());
                 }
+            }
+            if (!described && options.descriptionNote() != null) {
+                w.kv("description", options.descriptionNote());
             }
         }
         for (String cfg : jar.mixinConfigNames()) {

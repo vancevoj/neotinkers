@@ -1,0 +1,24 @@
+# Neo Tinkers addon bridge: verified legacy addons.
+# An addon is verified when the SHA-256 of its original jar is listed here. Verified addons load without the
+# at-your-own-risk warning. modId, version and file are for humans; only sha256 decides.
+#
+# PENDING VANCE'S REVIEW: the three entries below passed the P2 gate tests (dedicated server dumps on NeoForge
+# 21.1.1, 21.1.266 and 21.1.268, headless client) but have not been played in game by Vance yet.
+
+[[addon]]
+sha256 = "220e478eeeac336256fba93ca8b2e5a29bdb029548aab4cac58518a49c8684af"
+modId = "tinkers_wood"
+version = "1.0.0"
+file = "Tinker-Wood-1.20.1-1.0.0.jar"
+
+[[addon]]
+sha256 = "05f029612321abd1b8db085e83f4b19f721124d64cd59c6be546aedc8892f5aa"
+modId = "tinkersplatinumtungsten"
+version = "1.1.0"
+file = "tinkersplatinumtungsten-1.1.0-universal-1.20.1.jar"
+
+[[addon]]
+sha256 = "b683899e4d762c79db08eba97ae2afa16c79e8e33a9817b3007ce298d71ae8d7"
+modId = "tinkers_better_combat"
+version = "1.8.6"
+file = "TinkerBetterCombat 0.14.jar"

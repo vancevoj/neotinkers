@@ -1,0 +1,144 @@
+// The outer jar players download: FML 4 service locators only, the byte identical Neo Tinkers mod jar nested
+// inside, and the bridge engine nested as a separate jar that is opened only when a legacy addon is present.
+//
+//   ./gradlew :shell:shellJar -PmodJar=/path/NeoTinkers-1.21.1-....jar [-PshellVersion=..] [-PshellName=..]
+//                             [-PshellOut=/path/out.jar] [-PengineJar=/path/engine.jar (tests only)]
+import java.security.MessageDigest
+import java.util.jar.Manifest
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+dependencies {
+    // oldest FML in Neo Tinkers' neoforge_range: NeoForge 21.1.1 ships FML 4.0.24
+    compileOnly 'net.neoforged.fancymodloader:loader:4.0.24'
+    compileOnly 'cpw.mods:securejarhandler:3.0.8'
+    // only neotinkers/bridge/translator/toml/** is copied into the shell jar (config parsing)
+    compileOnly project(':translator')
+    testImplementation project(':translator')
+    testImplementation 'net.neoforged.fancymodloader:loader:4.0.24'
+    testImplementation 'cpw.mods:securejarhandler:3.0.8'
+}
+
+static String sha256(byte[] data) {
+    MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString()
+}
+
+tasks.register('shellJar') {
+    group = 'build'
+    description = 'Writes the Neo Tinkers shell jar around a plain mod jar (-PmodJar=path).'
+    dependsOn tasks.named('classes'), ':translator:classes', ':engine:engineJar'
+    inputs.files(sourceSets.main.output)
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!project.hasProperty('modJar')) {
+            throw new GradleException('shellJar needs -PmodJar=/path/to/the/plain/NeoTinkers.jar')
+        }
+        File modJar = file(project.property('modJar'))
+        byte[] modBytes = modJar.bytes
+        String modSha = sha256(modBytes)
+        File engineJar = project.hasProperty('engineJar') ? file(project.property('engineJar'))
+                : project(':engine').tasks.named('engineJar').get().archiveFile.get().asFile
+        byte[] engineBytes = engineJar.bytes
+
+        Manifest modManifest
+        byte[] neoToml
+        String logoName = null
+        byte[] logo = null
+        new ZipFile(modJar).withCloseable { zf ->
+            modManifest = new Manifest(zf.getInputStream(zf.getEntry('META-INF/MANIFEST.MF')))
+            def tomlEntry = zf.getEntry('META-INF/neoforge.mods.toml')
+            if (tomlEntry == null) {
+                throw new GradleException("${modJar.name} has no META-INF/neoforge.mods.toml, it is not the Neo Tinkers mod jar")
+            }
+            neoToml = zf.getInputStream(tomlEntry).bytes
+            def m = new String(neoToml, 'UTF-8') =~ /(?m)^\s*logoFile\s*=\s*"([^"]+)"/
+            if (m.find() && zf.getEntry(m.group(1)) != null) {
+                logoName = m.group(1)
+                logo = zf.getInputStream(zf.getEntry(logoName)).bytes
+            }
+        }
+        String version = project.findProperty('shellVersion') ?: modManifest.mainAttributes.getValue('Implementation-Version') ?: 'unknown'
+        String name = project.findProperty('shellName') ?: modJar.name
+        File out = project.hasProperty('shellOut') ? file(project.property('shellOut')) : layout.buildDirectory.file("shell/${name}").get().asFile
+        out.parentFile.mkdirs()
+
+        // launchers read the outer jar: same manifest attributes (Implementation-Version for ${file.jarVersion}),
+        // same neoforge.mods.toml and logo; FML never reads these because the jar lives in the service layer
+        Manifest mf = new Manifest()
+        mf.mainAttributes.putAll(modManifest.mainAttributes)
+        mf.mainAttributes.putValue('Automatic-Module-Name', 'neotinkers.bridge.shell')
+        mf.mainAttributes.putValue('NeoTinkers-Bridge-Shell-Version', version)
+        ByteArrayOutputStream mfBytes = new ByteArrayOutputStream()
+        mf.write(mfBytes)
+
+        Properties props = new Properties()
+        props.setProperty('shell.version', version)
+        props.setProperty('mod.file', modJar.name)
+        props.setProperty('mod.sha256', modSha)
+        props.setProperty('engine.sha256', sha256(engineBytes))
+        ByteArrayOutputStream propStore = new ByteArrayOutputStream()
+        props.store(propStore, null)
+        // Properties.store always writes a date comment; drop it and sort the lines so the shell jar is reproducible
+        String propText = '#Neo Tinkers shell jar\n' + new String(propStore.toByteArray(), 'ISO-8859-1').readLines()
+                .findAll { !it.startsWith('#') }.sort().join('\n') + '\n'
+        byte[] propBytes = propText.getBytes('ISO-8859-1')
+
+        long time = 315532800000L + 86400000L
+        Set<String> written = [] as Set
+        def put = { ZipOutputStream zos, String entryName, byte[] data, boolean stored ->
+            if (!written.add(entryName)) {
+                return
+            }
+            ZipEntry e = new ZipEntry(entryName)
+            e.time = time
+            if (stored) {
+                CRC32 crc = new CRC32()
+                crc.update(data)
+                e.method = ZipEntry.STORED
+                e.size = data.length
+                e.compressedSize = data.length
+                e.crc = crc.value
+            }
+            zos.putNextEntry(e)
+            zos.write(data)
+            zos.closeEntry()
+        }
+        new ZipOutputStream(new FileOutputStream(out)).withCloseable { zos ->
+            put(zos, 'META-INF/MANIFEST.MF', mfBytes.toByteArray(), false)
+            put(zos, 'META-INF/neoforge.mods.toml', neoToml, false)
+            if (logo != null) {
+                put(zos, logoName, logo, false)
+            }
+            put(zos, 'META-INF/neotinkers-bridge/shell.properties', propBytes, false)
+            def addTree = { File dir, Closure<Boolean> filter ->
+                if (!dir.exists()) {
+                    return
+                }
+                dir.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                    String rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                    if (filter(rel)) {
+                        put(zos, rel, f.bytes, false)
+                    }
+                }
+            }
+            sourceSets.main.output.classesDirs.each { addTree(it, { true }) }
+            addTree(sourceSets.main.output.resourcesDir, { true })
+            project(':translator').sourceSets.main.output.classesDirs.each { dir ->
+                addTree(dir, { String rel -> rel.startsWith('neotinkers/bridge/translator/toml/') })
+            }
+            put(zos, "META-INF/neotinkers-bridge/mod/${modJar.name}", modBytes, true)
+            put(zos, 'META-INF/neotinkers-bridge/engine.jar', engineBytes, true)
+        }
+
+        // the nested copy must be byte identical to the input mod jar
+        new ZipFile(out).withCloseable { zf ->
+            byte[] nested = zf.getInputStream(zf.getEntry("META-INF/neotinkers-bridge/mod/${modJar.name}")).bytes
+            if (sha256(nested) != modSha) {
+                throw new GradleException("nested mod jar SHA-256 ${sha256(nested)} differs from input ${modSha}")
+            }
+        }
+        logger.lifecycle("shell jar ${out} (Neo Tinkers ${version}, nested mod SHA-256 ${modSha})")
+    }
+}

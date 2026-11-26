@@ -1,0 +1,163 @@
+package neotinkers.bridge.shell;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Finds legacy (Forge 1.20.1) Tinkers addons in the mods folder. Mirrors ModsFolderLocator's listing (files whose
+ * lower case name ends in .jar, sorted by lower case name, regular files only, paths FML already located are
+ * skipped) and claims a jar only when it has META-INF/mods.toml and a dependency on tconstruct or mantle while not
+ * being Tinkers or Mantle itself, and either has no META-INF/neoforge.mods.toml or is a "universal" 1.20 data jar:
+ * no class files, data only in the plural 1.20 folders and none in the 1.21 ones (recipe/, tags/item/ ...).
+ * A jar with both tomls that has code or 1.21 data is left to NeoForge, so the bridge never takes over a jar
+ * NeoForge could load itself. Reads zip directories only, never runs code.
+ */
+public final class ClaimScanner {
+    private static final Pattern TABLE = Pattern.compile("^\\s*\\[\\[?\\s*([A-Za-z0-9_.\"'-]+)\\s*]]?");
+    private static final Pattern MOD_ID = Pattern.compile("(?:^|[\\s{,])modId\\s*=\\s*[\"']([^\"']+)[\"']");
+    private static final Set<String> TARGETS = Set.of("tconstruct", "mantle");
+    private static final Pattern LEGACY_DATA = Pattern.compile("^data/[^/]+/(recipes|loot_tables|advancements|tags/items|tags/blocks|tags/fluids|tags/entity_types)/.+");
+    private static final Pattern MODERN_DATA = Pattern.compile("^data/[^/]+/(recipe|loot_table|advancement|tags/item|tags/block|tags/fluid|tags/entity_type)/.+");
+
+    private ClaimScanner() {
+    }
+
+    /** Claimed jars in ModsFolderLocator order. Unreadable jars are left alone (NeoForge reports them). */
+    public static List<Path> scan(Path modsDir, Predicate<Path> alreadyLocated) throws IOException {
+        List<Path> out = new ArrayList<>();
+        if (!Files.isDirectory(modsDir)) {
+            return out;
+        }
+        List<Path> files;
+        try (Stream<Path> s = Files.list(modsDir)) {
+            files = s.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        for (Path p : files) {
+            if (Files.isRegularFile(p) && !alreadyLocated.test(p) && claims(p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** True when the jar is a legacy Tinkers or Mantle addon. */
+    public static boolean claims(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            ZipEntry toml = zip.getEntry("META-INF/mods.toml");
+            if (toml == null) {
+                return false;
+            }
+            boolean legacy;
+            try (InputStream in = zip.getInputStream(toml)) {
+                legacy = isLegacyTinkersAddon(new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8));
+            }
+            if (!legacy) {
+                return false;
+            }
+            return zip.getEntry("META-INF/neoforge.mods.toml") == null || isLegacyDataOnly(zip);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** True when the jar has no class files and its data uses only the plural 1.20 folders. */
+    static boolean isLegacyDataOnly(ZipFile zip) {
+        boolean legacy = false;
+        for (java.util.Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String name = en.nextElement().getName();
+            if (name.endsWith(".class") || MODERN_DATA.matcher(name).matches()) {
+                return false;
+            }
+            legacy |= LEGACY_DATA.matcher(name).matches();
+        }
+        return legacy;
+    }
+
+    /**
+     * Decides from mods.toml text alone: some [[dependencies.*]] entry names tconstruct or mantle, and no [[mods]]
+     * entry declares one of them. Line based on purpose, so a mods.toml strict TOML would reject still works.
+     */
+    public static boolean isLegacyTinkersAddon(String modsToml) {
+        Set<String> own = new HashSet<>();
+        Set<String> deps = new HashSet<>();
+        String section = "";
+        String multi = null;
+        for (String raw : modsToml.split("\r?\n")) {
+            // skip the inside of multi-line strings (descriptions), where a "[" or "modId" is only text
+            if (multi != null) {
+                if (raw.contains(multi)) {
+                    raw = raw.substring(raw.indexOf(multi) + 3);
+                    multi = null;
+                } else {
+                    continue;
+                }
+            }
+            for (String delim : new String[]{"'''", "\"\"\""}) {
+                int a = raw.indexOf(delim);
+                if (a >= 0 && raw.indexOf(delim, a + 3) < 0) {
+                    multi = delim;
+                    raw = raw.substring(0, a);
+                }
+            }
+            String line = stripComment(raw);
+            Matcher t = TABLE.matcher(line);
+            if (t.find()) {
+                section = t.group(1).replace("\"", "").replace("'", "").toLowerCase(Locale.ROOT);
+                line = line.substring(t.end());
+            }
+            Matcher m = MOD_ID.matcher(line);
+            while (m.find()) {
+                String id = m.group(1).trim().toLowerCase(Locale.ROOT);
+                if (section.equals("mods")) {
+                    own.add(id);
+                } else if (section.startsWith("dependencies")) {
+                    deps.add(id);
+                }
+            }
+        }
+        for (String id : TARGETS) {
+            if (own.contains(id)) {
+                return false;
+            }
+        }
+        for (String id : TARGETS) {
+            if (deps.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String stripComment(String line) {
+        boolean dq = false;
+        boolean sq = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"' && !sq) {
+                dq = !dq;
+            } else if (c == '\'' && !dq) {
+                sq = !sq;
+            } else if (c == '#' && !dq && !sq) {
+                return line.substring(0, i);
+            }
+        }
+        return line;
+    }
+}

@@ -36,6 +36,11 @@ public final class SrgTable {
         }
     }
 
+    /** A table that maps nothing, for data-only work where no class file is ever remapped. */
+    public static SrgTable empty() {
+        return new SrgTable(Map.of(), new Stats(0, 0, 0, 0, List.of(), "empty"));
+    }
+
     public static boolean isSrgId(String name) {
         return name != null && SRG_ID.matcher(name).matches();
     }
