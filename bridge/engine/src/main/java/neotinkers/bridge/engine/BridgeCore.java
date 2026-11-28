@@ -7,6 +7,9 @@ import neotinkers.bridge.translator.JarTranslator;
 import neotinkers.bridge.translator.data.DataTranslator;
 import neotinkers.bridge.translator.jar.JarModel;
 import neotinkers.bridge.translator.jar.ModsToml;
+import neotinkers.bridge.translator.legacy.CodeAddonTranslator;
+import neotinkers.bridge.translator.legacy.FinalVerifier;
+import neotinkers.bridge.translator.legacy.LegacyRules;
 import neotinkers.bridge.translator.mapping.SrgTable;
 import neotinkers.bridge.translator.meta.MetadataTranslator;
 import neotinkers.bridge.translator.meta.TargetVersions;
@@ -26,11 +29,15 @@ import java.util.TreeMap;
 /**
  * Decides what happens to every claimed jar, translates the data addons into the cache and works out the warnings.
  * Free of FML types so it can be unit tested; {@link Engine} feeds it and hands the results to FML.
- * P2 scope: a jar with any class file is skipped (no remapping, so the mapping download is never needed).
+ * Data addons are translated as in P2. Addons with code (experimental) go through {@link CodeAddonTranslator} and
+ * load when the translation verifies (or always, with code_addons = lenient); they need the legacy runtime mod, which
+ * the engine adds when at least one of them loads, and the Minecraft 1.20.1 mappings, downloaded once on first use.
  */
 public final class BridgeCore {
     /** Bump whenever translation output changes; part of the cache key. */
-    public static final String TRANSLATOR_VERSION = "p2.1";
+    public static final String TRANSLATOR_VERSION = "p3.1";
+    /** Untranslated references listed in a skip reason. */
+    private static final int REASON_REFS = 3;
 
     private static final Set<String> PLATFORM = Set.of("forge", "minecraft", "neoforge", "tconstruct", "mantle", "java");
 
@@ -39,12 +46,25 @@ public final class BridgeCore {
      * @param nativeMods mod id to version of every mod FML already found (Minecraft, NeoForge, Neo Tinkers, ...)
      */
     public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
-                        boolean dedicatedServer, String shellVersion, VerifiedList verified) {
+                        boolean dedicatedServer, String shellVersion, VerifiedList verified, Path legacyRuntime,
+                        String legacyRuntimeSha256, MappingSource mappings) {
+        /** Data addons only (no runtime, no mappings): the P2 behaviour. */
+        public Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
+                     boolean dedicatedServer, String shellVersion, VerifiedList verified) {
+            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, verified, null, null, null);
+        }
+    }
+
+    /** Supplies the SRG to Mojang table; downloading it is slow and may fail, so it is only asked for when needed. */
+    @FunctionalInterface
+    public interface MappingSource {
+        SrgTable get() throws IOException;
     }
 
     /** Outcome for one claimed jar. {@code translated} is set for loaded addons. */
     public record Decision(Path source, String fileName, String sha256, List<String> modIds, String displayName,
-                           boolean verified, boolean loaded, String reason, Path translated, boolean cacheHit, Path report) {
+                           boolean verified, boolean loaded, String reason, Path translated, boolean cacheHit, Path report,
+                           boolean code) {
     }
 
     /**
@@ -57,6 +77,11 @@ public final class BridgeCore {
                           String fingerprint) {
         public List<Decision> loaded() {
             return decisions.stream().filter(Decision::loaded).toList();
+        }
+
+        /** True when a loaded addon has code, so the legacy runtime has to be added. */
+        public boolean needsRuntime() {
+            return decisions.stream().anyMatch(d -> d.loaded() && d.code());
         }
     }
 
@@ -74,6 +99,8 @@ public final class BridgeCore {
         boolean cacheHit;
         AddonReport report;
         JarTranslator.TranslatedJar translation;
+        boolean code;
+        CodeAddonTranslator.Result legacy;
 
         Work(Path source) {
             this.source = source;
@@ -97,6 +124,7 @@ public final class BridgeCore {
                 continue;
             }
             w.sha256 = w.jar.sha256();
+            w.code = hasCode(w.jar);
             w.verified = in.verified().contains(w.sha256);
             w.modIds = w.jar.modIds();
             ModsToml toml = w.jar.modsToml();
@@ -127,6 +155,10 @@ public final class BridgeCore {
         TargetVersions versions = TargetVersions.of(in.nativeMods().get("tconstruct"), in.nativeMods().get("mantle"));
         TargetClasspath.Builder tb = TargetClasspath.builder().includeJdk(false);
         in.nativeMods().forEach((id, v) -> tb.addMod(id, v, "loaded"));
+        boolean anyCode = works.stream().anyMatch(w -> w.reason == null && w.code);
+        if (anyCode && in.legacyRuntime() != null) {
+            tb.addJar(in.legacyRuntime());
+        }
         legacyIds.forEach((id, w) -> tb.addMod(id, "legacy", w.fileName));
         try (TargetClasspath target = tb.build()) {
             AddonChecker checker = new AddonChecker(SrgTable.empty(), target, versions);
@@ -142,11 +174,18 @@ public final class BridgeCore {
                 if (w.reason != null) {
                     continue;
                 }
-                String key = BridgeCache.key(w.sha256, fingerprint, TRANSLATOR_VERSION);
+                String version = w.code ? TRANSLATOR_VERSION + ";code=" + in.config().codeAddons() + ";runtime=" + in.legacyRuntimeSha256()
+                        : TRANSLATOR_VERSION;
+                String key = BridgeCache.key(w.sha256, fingerprint, version);
                 Path out = in.cache().translatedJar(w.fileName, key);
                 try {
                     if (BridgeCache.usable(out)) {
                         w.cacheHit = true;
+                    } else if (w.code) {
+                        if (!translateCode(w, in, target, versions, log)) {
+                            continue;
+                        }
+                        BridgeCache.writeAtomic(out, w.translation.toZip());
                     } else {
                         w.translation = checker.translate(w.jar, new JarTranslator.Options(
                                 new MetadataTranslator.Options(Messages.descriptionNote(w.fileName), true), true));
@@ -168,7 +207,7 @@ public final class BridgeCore {
             String reportShown = in.cache().dir().getParent().getParent().relativize(report).toString().replace('\\', '/');
             boolean loaded = w.reason == null;
             decisions.add(new Decision(w.source, w.fileName, w.sha256, w.modIds, w.name, w.verified, loaded, w.reason,
-                    w.translated, w.cacheHit, report));
+                    w.translated, w.cacheHit, report, w.code));
             if (loaded) {
                 for (String id : w.modIds) {
                     loadedNow.put(id, w.name);
@@ -198,13 +237,73 @@ public final class BridgeCore {
         return new Outcome(decisions, warnings, asIssues, log, fingerprint);
     }
 
+    private SrgTable table;
+    private String tableProblem;
+    private LegacyRules rules;
+
+    /**
+     * Translates an addon with code and applies the code_addons policy. Returns false (with {@code w.reason} set) when
+     * the addon does not load.
+     */
+    private boolean translateCode(Work w, Input in, TargetClasspath target, TargetVersions versions, List<String> log) {
+        if (table == null && tableProblem == null) {
+            try {
+                table = in.mappings().get();
+            } catch (IOException | RuntimeException e) {
+                tableProblem = e.getMessage();
+                log.add("the Minecraft 1.20.1 mappings are not available: " + e);
+            }
+        }
+        if (table == null) {
+            w.reason = "the Minecraft 1.20.1 mappings it needs could not be downloaded (" + tableProblem
+                    + "); they are fetched once from Mojang, so start the game with internet access one time";
+            return false;
+        }
+        if (rules == null) {
+            rules = LegacyRules.bundled();
+        }
+        w.legacy = new CodeAddonTranslator(table, rules).translate(w.jar, target, versions, Messages.descriptionNote(w.fileName));
+        w.translation = w.legacy.jar();
+        List<FinalVerifier.Issue> issues = w.legacy.runtimeIssues();
+        if (!issues.isEmpty() && !ShellConfig.CODE_LENIENT.equals(in.config().codeAddons())) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(issues.size()).append(issues.size() == 1 ? " reference" : " references")
+                    .append(" in it could not be translated to NeoForge 1.21.1 (");
+            for (int i = 0; i < Math.min(REASON_REFS, issues.size()); i++) {
+                sb.append(i == 0 ? "" : ", ").append(readable(issues.get(i).ref()));
+            }
+            sb.append(issues.size() > REASON_REFS ? ", ...)" : ")");
+            w.reason = sb.toString();
+            return false;
+        }
+        return true;
+    }
+
+    /** {@code pkg/Owner.name(desc)} to {@code Owner.name}, short enough for a warning screen. */
+    static String readable(String ref) {
+        String r = ref;
+        int paren = r.indexOf('(');
+        int colon = r.indexOf(':');
+        int cut = paren >= 0 ? paren : colon >= 0 ? colon : r.length();
+        r = r.substring(0, cut);
+        int dot = r.lastIndexOf('.');
+        String owner = dot >= 0 ? r.substring(0, dot) : r;
+        String member = dot >= 0 ? r.substring(dot) : "";
+        return owner.substring(owner.lastIndexOf('/') + 1).replace('$', '.') + member;
+    }
+
     /** First reason a jar cannot be loaded, before dependencies are considered; null when it may load. */
     private static String firstProblem(Work w, Input in, Map<String, Work> legacyIds) {
         if (in.config().isDisabled(w.fileName, w.modIds)) {
             return "it is switched off in config/" + ShellConfig.FILE_NAME;
         }
         if (hasCode(w.jar)) {
-            return Messages.CONTAINS_CODE;
+            if (ShellConfig.CODE_OFF.equals(in.config().codeAddons())) {
+                return "it contains code, and config/" + ShellConfig.FILE_NAME + " has code_addons = \"off\"";
+            }
+            if (in.legacyRuntime() == null || in.mappings() == null) {
+                return Messages.CONTAINS_CODE;
+            }
         }
         if (w.jar.modsToml() == null) {
             return "its META-INF/mods.toml could not be read (" + w.jar.modsTomlError() + ")";
@@ -304,6 +403,24 @@ public final class BridgeCore {
             sb.append("data: ").append(s.dataFiles()).append(" data and ").append(s.assetFiles()).append(" asset files, ")
                     .append(s.pathRenamed()).append(" moved, ").append(s.jsonRewritten()).append(" rewritten, ")
                     .append(s.untranslatableFiles()).append(" untranslatable\n");
+        }
+        if (w.legacy != null) {
+            CodeAddonTranslator.Result l = w.legacy;
+            sb.append("\ncode translation: ").append(l.counts()).append('\n');
+            sb.append("untranslated references in game code: ").append(l.runtimeIssues().size())
+                    .append(", in data generators only: ").append(l.datagenIssues()).append('\n');
+            if (!l.optionalMods().isEmpty()) {
+                sb.append("integrations with mods that are not installed (only run when they are): ").append(l.optionalMods()).append('\n');
+            }
+            for (FinalVerifier.Issue i : l.runtimeIssues()) {
+                sb.append("  ").append(i).append('\n');
+            }
+            for (String pr : l.problems()) {
+                sb.append("  rewrite: ").append(pr).append('\n');
+            }
+            for (String n : l.droppedNested()) {
+                sb.append("  bundled Forge library left out: ").append(n).append('\n');
+            }
         }
         if (w.translation != null) {
             if (!w.translation.dropped().isEmpty()) {

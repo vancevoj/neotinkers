@@ -7,9 +7,15 @@ import net.neoforged.neoforgespi.locating.IncompatibleFileReporting;
 import net.neoforged.neoforgespi.locating.ModFileDiscoveryAttributes;
 import neotinkers.bridge.shell.BridgeEngine;
 import neotinkers.bridge.shell.EngineContext;
+import neotinkers.bridge.translator.mapping.Downloader;
+import neotinkers.bridge.translator.mapping.MappingProvider;
+import neotinkers.bridge.translator.util.Hashing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,10 +42,41 @@ public final class Engine implements BridgeEngine {
         }
         BridgeCache cache = new BridgeCache(ctx.gameDir());
         VerifiedList verified = VerifiedList.load(Engine.class.getClassLoader());
+        Path runtime = null;
+        String runtimeSha = null;
+        try {
+            byte[] bytes = runtimeBytes();
+            if (bytes != null) {
+                runtimeSha = Hashing.sha256(bytes);
+                runtime = cache.dir().resolve("runtime").resolve("neotinkers-legacy-runtime-" + runtimeSha.substring(0, 16) + ".jar");
+                if (!BridgeCache.usable(runtime)) {
+                    BridgeCache.writeAtomic(runtime, bytes);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Neo Tinkers addon bridge: the legacy runtime could not be prepared, addons with code stay off", e);
+            runtime = null;
+        }
+        Path mappingDir = cache.dir().resolve("mappings");
+        BridgeCore.MappingSource mappings = () -> {
+            MappingProvider provider = new MappingProvider(mappingDir, Downloader.http(), null);
+            var table = provider.get();
+            for (String event : provider.events()) {
+                LOG.info("Neo Tinkers addon bridge: mappings: {}", event);
+            }
+            return table;
+        };
         BridgeCore.Outcome out = new BridgeCore().run(new BridgeCore.Input(ctx.claimed(), ctx.config(), nativeMods, cache,
-                ctx.dedicatedServer(), ctx.shellVersion(), verified));
+                ctx.dedicatedServer(), ctx.shellVersion(), verified, runtime, runtimeSha, mappings));
         for (String line : out.log()) {
             LOG.info("Neo Tinkers addon bridge: {}", line);
+        }
+        if (out.needsRuntime() && runtime != null) {
+            if (ctx.pipeline().addPath(runtime, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR).isEmpty()) {
+                LOG.error("Neo Tinkers addon bridge: NeoForge did not accept the legacy runtime {}", runtime);
+            } else {
+                LOG.info("Neo Tinkers addon bridge: added the legacy runtime for addons with code");
+            }
         }
         for (BridgeCore.Decision d : out.loaded()) {
             if (ctx.pipeline().addPath(d.translated(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR).isEmpty()) {
@@ -57,6 +94,13 @@ public final class Engine implements BridgeEngine {
         }
         LOG.info("Neo Tinkers addon bridge: {} of {} claimed addon(s) loaded in {} ms (target {})", out.loaded().size(),
                 ctx.claimed().size(), (System.nanoTime() - start) / 1_000_000, out.fingerprint());
+    }
+
+    /** The legacy runtime mod jar bundled inside the engine jar, or null in builds without it. */
+    private static byte[] runtimeBytes() throws IOException {
+        try (InputStream in = Engine.class.getClassLoader().getResourceAsStream("neotinkers/bridge/engine/legacy-runtime.jar")) {
+            return in == null ? null : in.readAllBytes();
+        }
     }
 
     private static void logPlatform() {

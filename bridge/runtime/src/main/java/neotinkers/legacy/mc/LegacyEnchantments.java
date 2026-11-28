@@ -1,0 +1,105 @@
+package neotinkers.legacy.mc;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Enchantments are a data driven registry in 1.21.1: constants are ResourceKeys and every call takes a Holder.
+ * Legacy code holding plain {@link Enchantment} values is served through the registries of the current side.
+ * Before a world exists there are no enchantments, so constants resolve to null there.
+ */
+public final class LegacyEnchantments {
+    private LegacyEnchantments() {
+    }
+
+    private static Registry<Enchantment> registry() {
+        RegistryAccess access = LegacyContext.live();
+        return access == null ? null : access.registry(Registries.ENCHANTMENT).orElse(null);
+    }
+
+    /** {@code Enchantments.SHARPNESS} and friends. */
+    public static Enchantment resolve(ResourceKey<Enchantment> key) {
+        Registry<Enchantment> r = registry();
+        return r == null ? null : r.get(key);
+    }
+
+    public static Holder<Enchantment> holder(Enchantment enchantment) {
+        Registry<Enchantment> r = registry();
+        if (r == null) {
+            throw new IllegalStateException("enchantments are not available before a world is loaded");
+        }
+        return r.wrapAsHolder(enchantment);
+    }
+
+    public static int getEnchantmentLevel(ItemStack stack, Enchantment enchantment) {
+        return enchantment == null ? 0 : stack.getEnchantmentLevel(holder(enchantment));
+    }
+
+    public static void enchant(ItemStack stack, Enchantment enchantment, int level) {
+        stack.enchant(holder(enchantment), level);
+    }
+
+    public static int getItemEnchantmentLevel(Enchantment enchantment, ItemStack stack) {
+        return enchantment == null ? 0 : EnchantmentHelper.getItemEnchantmentLevel(holder(enchantment), stack);
+    }
+
+    public static int getEnchantmentLevel(Enchantment enchantment, LivingEntity entity) {
+        return enchantment == null ? 0 : EnchantmentHelper.getEnchantmentLevel(holder(enchantment), entity);
+    }
+
+    /** Stored enchantments for books, applied ones for everything else, as in 1.20.1. */
+    public static Map<Enchantment, Integer> getEnchantments(ItemStack stack) {
+        Map<Enchantment, Integer> out = new LinkedHashMap<>();
+        for (var e : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
+            out.put(e.getKey().value(), e.getIntValue());
+        }
+        return out;
+    }
+
+    public static void setEnchantments(Map<Enchantment, Integer> enchantments, ItemStack stack) {
+        ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        for (Map.Entry<Enchantment, Integer> e : enchantments.entrySet()) {
+            if (e.getValue() > 0) {
+                mutable.set(holder(e.getKey()), e.getValue());
+            }
+        }
+        EnchantmentHelper.setEnchantments(stack, mutable.toImmutable());
+    }
+
+    /** 1.21.1 runs the post attack effects of both sides at once, so only the attacker side call does the work. */
+    public static void doPostDamageEffects(LivingEntity attacker, Entity target) {
+        if (attacker.level() instanceof ServerLevel level) {
+            EnchantmentHelper.doPostAttackEffects(level, target, attacker.damageSources().mobAttack(attacker));
+        }
+    }
+
+    public static void doPostHurtEffects(LivingEntity victim, Entity attacker) {
+    }
+
+    /** Looting level of the killer's gear; the loot context no longer carries it. */
+    public static int lootingModifier(LootContext context) {
+        Entity killer = context.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
+        if (!(killer instanceof LivingEntity living)) {
+            return 0;
+        }
+        HolderLookup.RegistryLookup<Enchantment> lookup = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        return lookup.get(Enchantments.LOOTING).map(h -> EnchantmentHelper.getEnchantmentLevel(h, living)).orElse(0);
+    }
+}

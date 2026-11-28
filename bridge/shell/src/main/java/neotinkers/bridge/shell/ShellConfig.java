@@ -19,13 +19,20 @@ import java.util.Map;
  *
  * @param enabled  false: claim nothing, NeoForge treats legacy jars as usual
  * @param mode     "all" or "verified_only"
- * @param disabled jar file names or mod ids to switch off
- * @param problem  null when the file was read cleanly
+ * @param disabled   jar file names or mod ids to switch off
+ * @param codeAddons "strict", "lenient" or "off" for addons that contain code (experimental)
+ * @param problem    null when the file was read cleanly
  */
-public record ShellConfig(boolean enabled, String mode, List<String> disabled, String problem) {
+public record ShellConfig(boolean enabled, String mode, List<String> disabled, String codeAddons, String problem) {
     public static final String FILE_NAME = "neotinkers-bridge.toml";
     public static final String MODE_ALL = "all";
     public static final String MODE_VERIFIED_ONLY = "verified_only";
+    /** Code addons load only when every reference translates (the default). */
+    public static final String CODE_STRICT = "strict";
+    /** Code addons also load with references that could not be translated, at the player's own risk. */
+    public static final String CODE_LENIENT = "lenient";
+    /** Code addons are switched off, as in builds without code support. */
+    public static final String CODE_OFF = "off";
     /** Launch flag that turns the bridge off for one launch: -Dneotinkers.bridge=false */
     public static final String LAUNCH_FLAG = "neotinkers.bridge";
 
@@ -34,7 +41,7 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
     }
 
     public static ShellConfig defaults() {
-        return new ShellConfig(true, MODE_ALL, List.of(), null);
+        return new ShellConfig(true, MODE_ALL, List.of(), CODE_STRICT, null);
     }
 
     public boolean verifiedOnly() {
@@ -115,11 +122,18 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
         } else if (d != null) {
             problems.add("disabled must be a list of file names or mod ids");
         }
-        return new ShellConfig(enabled, mode, disabled, problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
+        String code = CODE_STRICT;
+        Object c = t.get("code_addons");
+        if (c instanceof String s && (s.equals(CODE_STRICT) || s.equals(CODE_LENIENT) || s.equals(CODE_OFF))) {
+            code = s;
+        } else if (c != null) {
+            problems.add("code_addons must be \"strict\", \"lenient\" or \"off\"");
+        }
+        return new ShellConfig(enabled, mode, disabled, code, problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
     }
 
     private static ShellConfig withProblem(ShellConfig c, String problem) {
-        return new ShellConfig(c.enabled(), c.mode(), c.disabled(), problem);
+        return new ShellConfig(c.enabled(), c.mode(), c.disabled(), c.codeAddons(), problem);
     }
 
     /** The commented file written on first run. */
@@ -127,7 +141,7 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
         return new TomlWriter()
                 .comment("Neo Tinkers addon bridge")
                 .comment("Loads Minecraft 1.20.1 Tinkers Construct and Mantle addons next to Neo Tinkers.")
-                .comment("This build runs data addons only; addons that contain code are switched off with a reason.")
+                .comment("Experimental build: addons with code are translated too; see code_addons below.")
                 .comment("The launch flag -Dneotinkers.bridge=false turns the bridge off for one launch without editing this file.")
                 .blank()
                 .comment("false: the bridge does nothing and legacy addon jars get the normal NeoForge warning.")
@@ -139,6 +153,12 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
                 .blank()
                 .comment("Addons to switch off, by jar file name or mod id, for example [\"Tinker-Wood-1.20.1-1.0.0.jar\", \"tinkers_wood\"].")
                 .kv("disabled", List.of())
+                .blank()
+                .comment("Addons that contain code (experimental):")
+                .comment("\"strict\": load one only when every reference in it could be translated to NeoForge 1.21.1.")
+                .comment("\"lenient\": also load ones with references that could not be translated; parts of them may crash. At your own risk.")
+                .comment("\"off\": switch every addon with code off.")
+                .kv("code_addons", CODE_STRICT)
                 .toString();
     }
 }

@@ -107,6 +107,12 @@ public final class LegacyScanMain {
                 int dg = 0, opt = 0;
                 Set<String> optionalMods = new java.util.TreeSet<>();
                 for (FinalVerifier.Issue i : all0) {
+                    if (rules.isUnusedHook(i.method())) {
+                        continue;
+                    }
+                    if (i.kind() == FinalVerifier.Kind.LOST_OVERRIDE && rules.isDroppedOverride(i.ref().substring(i.ref().lastIndexOf('.', i.ref().indexOf('(')) + 1))) {
+                        continue;
+                    }
                     switch (FinalVerifier.scope(i, datagen::isDatagen, r.classes()::containsKey)) {
                         case DATAGEN -> dg++;
                         case OPTIONAL_MOD -> {

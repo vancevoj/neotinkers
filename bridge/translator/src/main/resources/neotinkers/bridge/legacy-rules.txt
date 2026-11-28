@@ -5,18 +5,40 @@
 ########## 3. Minecraft types ##########
 
 type net/minecraft/world/level/pathfinder/BlockPathTypes   net/minecraft/world/level/pathfinder/PathType
+type net/minecraft/world/level/block/GlassBlock            net/minecraft/world/level/block/TransparentBlock
+type net/minecraft/core/BlockSource                        net/minecraft/core/dispenser/BlockSource
+type net/minecraft/data/worldgen/BootstapContext           net/minecraft/data/worldgen/BootstrapContext
+# potion helpers moved into the minecraft:potion_contents component
+type net/minecraft/world/item/alchemy/PotionUtils          neotinkers/legacy/mc/PotionUtils
 
 ########## 4. Minecraft members ##########
 
+# --- resources ---
 # ResourceLocation constructors are private in 1.21
 new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
 new net/minecraft/resources/ResourceLocation (Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation parse
 
-# registry constants that are Holders now
+# --- registry constants that are Holders or ResourceKeys now ---
 unwrap net/minecraft/world/effect/MobEffects Lnet/minecraft/world/effect/MobEffect;
 unwrap net/minecraft/world/entity/ai/attributes/Attributes Lnet/minecraft/world/entity/ai/attributes/Attribute;
+unwrap net/minecraft/world/item/alchemy/Potions Lnet/minecraft/world/item/alchemy/Potion;
+unwrap net/minecraft/world/level/gameevent/GameEvent Lnet/minecraft/world/level/gameevent/GameEvent; * Lnet/minecraft/core/Holder$Reference;
+unwrap net/minecraft/sounds/SoundEvents Lnet/minecraft/sounds/SoundEvent; ARMOR_EQUIP_CHAIN,ARMOR_EQUIP_DIAMOND,ARMOR_EQUIP_ELYTRA,ARMOR_EQUIP_GENERIC,ARMOR_EQUIP_GOLD,ARMOR_EQUIP_IRON,ARMOR_EQUIP_LEATHER,ARMOR_EQUIP_NETHERITE,ARMOR_EQUIP_TURTLE,CROSSBOW_LOADING_END,CROSSBOW_QUICK_CHARGE_1,CROSSBOW_QUICK_CHARGE_2,CROSSBOW_QUICK_CHARGE_3,TRIDENT_RIPTIDE_1,TRIDENT_RIPTIDE_2,TRIDENT_RIPTIDE_3,TRIDENT_THROW,TRIDENT_THUNDER,AMBIENT_CAVE,NOTE_BLOCK_BANJO,NOTE_BLOCK_BASEDRUM,NOTE_BLOCK_BASS,NOTE_BLOCK_BELL,NOTE_BLOCK_BIT,NOTE_BLOCK_CHIME,NOTE_BLOCK_COW_BELL,NOTE_BLOCK_DIDGERIDOO,NOTE_BLOCK_FLUTE,NOTE_BLOCK_GUITAR,NOTE_BLOCK_HARP,NOTE_BLOCK_HAT,NOTE_BLOCK_IRON_XYLOPHONE,NOTE_BLOCK_PLING,NOTE_BLOCK_SNARE,NOTE_BLOCK_XYLOPHONE
+# enchantments are data driven: constants are ResourceKeys, resolved against the current registries
+field net/minecraft/world/item/enchantment/Enchantments ALL_DAMAGE_PROTECTION * -> PROTECTION
+field net/minecraft/world/item/enchantment/Enchantments FALL_PROTECTION * -> FEATHER_FALLING
+field net/minecraft/world/item/enchantment/Enchantments BLOCK_EFFICIENCY * -> EFFICIENCY
+field net/minecraft/world/item/enchantment/Enchantments BLOCK_FORTUNE * -> FORTUNE
+field net/minecraft/world/item/enchantment/Enchantments MOB_LOOTING * -> LOOTING
+field net/minecraft/world/item/enchantment/Enchantments FISHING_LUCK * -> LUCK_OF_THE_SEA
+field net/minecraft/world/item/enchantment/Enchantments FISHING_SPEED * -> LURE
+field net/minecraft/world/item/enchantment/Enchantments POWER_ARROWS * -> POWER
+field net/minecraft/world/item/enchantment/Enchantments PUNCH_ARROWS * -> PUNCH
+field net/minecraft/world/item/enchantment/Enchantments FLAMING_ARROWS * -> FLAME
+field net/minecraft/world/item/enchantment/Enchantments INFINITY_ARROWS * -> INFINITY
+resolve net/minecraft/world/item/enchantment/Enchantments Lnet/minecraft/world/item/enchantment/Enchantment; -> neotinkers/legacy/mc/LegacyEnchantments resolve
 
-# attribute modifiers: operations renamed, UUID ids replaced by ResourceLocation ids
+# --- attributes: Holders, and ResourceLocation ids instead of UUIDs ---
 field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation ADDITION * -> ADD_VALUE
 field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation MULTIPLY_BASE * -> ADD_MULTIPLIED_BASE
 field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation MULTIPLY_TOTAL * -> ADD_MULTIPLIED_TOTAL
@@ -26,11 +48,20 @@ method net/minecraft/world/entity/ai/attributes/AttributeModifier getAmount ()D 
 method net/minecraft/world/entity/ai/attributes/AttributeModifier getOperation ()Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation; -> operation
 method net/minecraft/world/entity/ai/attributes/AttributeModifier getId ()Ljava/util/UUID; -> static neotinkers/legacy/mc/LegacyAttributes uuid
 method net/minecraft/world/entity/ai/attributes/AttributeModifier getName ()Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyAttributes name
-
-# entity attribute and effect calls take Holders now
+method net/minecraft/world/entity/ai/attributes/AttributeInstance getModifier (Ljava/util/UUID;)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; -> static neotinkers/legacy/mc/LegacyAttributes getModifier
+method net/minecraft/world/entity/ai/attributes/AttributeInstance removeModifier (Ljava/util/UUID;)V -> static neotinkers/legacy/mc/LegacyAttributes removeModifier
+method net/minecraft/world/entity/ai/attributes/AttributeInstance hasModifier (Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z -> static neotinkers/legacy/mc/LegacyAttributes hasModifier
+method net/minecraft/world/entity/ai/attributes/AttributeInstance removeModifier (Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V -> static neotinkers/legacy/mc/LegacyAttributes removeModifier
 method net/minecraft/world/entity/LivingEntity getAttribute (Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance; -> static neotinkers/legacy/mc/LegacyAttributes getAttribute
 method net/minecraft/world/entity/LivingEntity getAttributeValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> static neotinkers/legacy/mc/LegacyAttributes getAttributeValue
 method net/minecraft/world/entity/LivingEntity getAttributeBaseValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> static neotinkers/legacy/mc/LegacyAttributes getAttributeBaseValue
+method net/minecraft/world/entity/ai/attributes/AttributeMap getInstance (Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance; -> static neotinkers/legacy/mc/LegacyAttributes getInstance
+method net/minecraft/world/entity/ai/attributes/AttributeMap getValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> static neotinkers/legacy/mc/LegacyAttributes getValue
+field net/minecraft/world/entity/EquipmentSlot$Type ARMOR * -> HUMANOID_ARMOR
+field net/minecraft/world/item/ItemStack ATTRIBUTE_MODIFIER_FORMAT Ljava/text/DecimalFormat; -> net/minecraft/world/item/component/ItemAttributeModifiers ATTRIBUTE_MODIFIER_FORMAT Ljava/text/DecimalFormat;
+field net/minecraft/world/item/ArmorItem ARMOR_MODIFIER_UUID_PER_TYPE Ljava/util/EnumMap; -> static neotinkers/legacy/mc/LegacyAttributes armorModifierUuidPerType
+
+# --- effects take Holders ---
 method net/minecraft/world/entity/LivingEntity hasEffect (Lnet/minecraft/world/effect/MobEffect;)Z -> static neotinkers/legacy/mc/LegacyEffects hasEffect
 method net/minecraft/world/entity/LivingEntity getEffect (Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance; -> static neotinkers/legacy/mc/LegacyEffects getEffect
 method net/minecraft/world/entity/LivingEntity removeEffect (Lnet/minecraft/world/effect/MobEffect;)Z -> static neotinkers/legacy/mc/LegacyEffects removeEffect
@@ -40,8 +71,13 @@ new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/Mo
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;II)V -> static neotinkers/legacy/mc/LegacyEffects instance
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZZLnet/minecraft/world/effect/MobEffectInstance;)V -> static neotinkers/legacy/mc/LegacyEffects instance
+method net/minecraft/world/effect/MobEffect addAttributeModifier (Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/LegacyEffects addAttributeModifier
+# MobEffect ticks: applyEffectTick returns whether the effect stays, the duration check was renamed
+override net/minecraft/world/effect/MobEffect applyEffectTick (Lnet/minecraft/world/entity/LivingEntity;I)V -> applyEffectTick (Lnet/minecraft/world/entity/LivingEntity;I)Z ret neotinkers/legacy/mc/LegacyEffects.keepEffect
+override net/minecraft/world/effect/MobEffect isDurationEffectTick (II)Z -> shouldApplyEffectTickThisTick (II)Z
 
-# item stack NBT is data components now: tags are emulated over minecraft:custom_data
+# --- item stacks: NBT is data components now, tags are emulated over minecraft:custom_data ---
 method net/minecraft/world/item/ItemStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getTag
 method net/minecraft/world/item/ItemStack getOrCreateTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getOrCreateTag
 method net/minecraft/world/item/ItemStack hasTag ()Z -> static neotinkers/legacy/mc/LegacyItemStack hasTag
@@ -50,13 +86,153 @@ method net/minecraft/world/item/ItemStack getTagElement (Ljava/lang/String;)Lnet
 method net/minecraft/world/item/ItemStack getOrCreateTagElement (Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getOrCreateTagElement
 method net/minecraft/world/item/ItemStack removeTagKey (Ljava/lang/String;)V -> static neotinkers/legacy/mc/LegacyItemStack removeTagKey
 method net/minecraft/world/item/ItemStack addTagElement (Ljava/lang/String;Lnet/minecraft/nbt/Tag;)V -> static neotinkers/legacy/mc/LegacyItemStack addTagElement
+method net/minecraft/world/item/ItemStack of (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyItemStack of
+method net/minecraft/world/item/ItemStack save (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack save
 method net/minecraft/world/item/ItemStack hurtAndBreak (ILnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/mc/LegacyItemStack hurtAndBreak
+method net/minecraft/world/item/ItemStack getEnchantmentLevel (Lnet/minecraft/world/item/enchantment/Enchantment;)I -> static neotinkers/legacy/mc/LegacyEnchantments getEnchantmentLevel
+method net/minecraft/world/item/ItemStack enchant (Lnet/minecraft/world/item/enchantment/Enchantment;I)V -> static neotinkers/legacy/mc/LegacyEnchantments enchant
+method net/minecraft/world/item/enchantment/EnchantmentHelper getItemEnchantmentLevel (Lnet/minecraft/world/item/enchantment/Enchantment;Lnet/minecraft/world/item/ItemStack;)I -> static neotinkers/legacy/mc/LegacyEnchantments getItemEnchantmentLevel
+method net/minecraft/world/item/enchantment/EnchantmentHelper getEnchantmentLevel (Lnet/minecraft/world/item/enchantment/Enchantment;Lnet/minecraft/world/entity/LivingEntity;)I -> static neotinkers/legacy/mc/LegacyEnchantments getEnchantmentLevel
+method net/minecraft/world/item/enchantment/EnchantmentHelper getEnchantments (Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyEnchantments getEnchantments
+method net/minecraft/world/item/enchantment/EnchantmentHelper setEnchantments (Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/mc/LegacyEnchantments setEnchantments
+method net/minecraft/world/item/enchantment/EnchantmentHelper doPostDamageEffects (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/mc/LegacyEnchantments doPostDamageEffects
+method net/minecraft/world/item/enchantment/EnchantmentHelper doPostHurtEffects (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/mc/LegacyEnchantments doPostHurtEffects
+method net/minecraft/world/level/storage/loot/LootContext getLootingModifier ()I -> static neotinkers/legacy/mc/LegacyEnchantments lootingModifier
 
-# entities
+# --- more item stack calls ---
+method net/minecraft/world/item/ItemStack isSameItemSameTags (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z -> isSameItemSameComponents
+method net/minecraft/world/item/ItemStack equals (Lnet/minecraft/world/item/ItemStack;Z)Z -> static neotinkers/legacy/mc/LegacyItemStack equals
+method net/minecraft/world/item/ItemStack getTooltipLines (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;)Ljava/util/List; -> static neotinkers/legacy/mc/LegacyItemStack getTooltipLines
+method net/minecraft/world/item/ItemStack hurtEnemy (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/player/Player;)V -> static neotinkers/legacy/mc/LegacyItemStack hurtEnemy
+method net/minecraft/world/item/ItemStack setRepairCost (I)V -> static neotinkers/legacy/mc/LegacyItemStack setRepairCost
+method net/minecraft/world/item/ItemStack getBaseRepairCost ()I -> static neotinkers/legacy/mc/LegacyItemStack getBaseRepairCost
+method net/minecraft/world/item/BlockItem getBlockEntityData (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getBlockEntityData
+method net/minecraft/world/food/FoodProperties$Builder meat ()Lnet/minecraft/world/food/FoodProperties$Builder; -> static neotinkers/legacy/mc/LegacyItems meat super
+method net/minecraft/world/entity/LivingEntity broadcastBreakEvent (Lnet/minecraft/world/InteractionHand;)V -> static neotinkers/legacy/mc/LegacyEntity broadcastBreakEvent
+method net/minecraft/world/entity/LivingEntity broadcastBreakEvent (Lnet/minecraft/world/entity/EquipmentSlot;)V -> static neotinkers/legacy/mc/LegacyEntity broadcastBreakEvent
+method net/minecraft/world/entity/LivingEntity getExperienceReward ()I -> static neotinkers/legacy/mc/LegacyEntity getExperienceReward
+method net/minecraft/world/entity/Entity canChangeDimensions ()Z -> static neotinkers/legacy/mc/LegacyEntity canChangeDimensions
+# tiers: the mining level became a tag of blocks the tier cannot mine
+override net/minecraft/world/item/Tier getLevel ()I -> getIncorrectBlocksForDrops ()Lnet/minecraft/tags/TagKey; ret neotinkers/legacy/mc/LegacyItems.incorrectBlocksForLevel
+method net/minecraft/world/item/Tier getLevel ()I -> static neotinkers/legacy/mc/LegacyItems tierLevel
+# recipe lookups take a RecipeInput and return RecipeHolders
+method net/minecraft/world/item/crafting/RecipeManager getRecipeFor (Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional; -> static neotinkers/legacy/mc/LegacyRecipes getRecipeFor
+# recipes no longer carry their id
+method net/minecraft/world/item/crafting/Recipe getId ()Lnet/minecraft/resources/ResourceLocation; -> static neotinkers/legacy/mc/LegacyRecipes getId
+dropped net/minecraft/world/item/crafting/Recipe getId ()Lnet/minecraft/resources/ResourceLocation;
+# blocks with changed constructors (factories for new, stack adapters for super calls in addon subclasses)
+superctor net/minecraft/world/level/block/LiquidBlock (Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V -> (Lnet/minecraft/world/level/material/FlowingFluid;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V ops swap,conv:neotinkers/legacy/mc/LegacyBlocks.fluidOf:(Ljava/util/function/Supplier;)Lnet/minecraft/world/level/material/FlowingFluid;,swap
+superctor net/minecraft/world/level/block/TorchBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V -> (Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V ops conv:neotinkers/legacy/mc/LegacyBlocks.flameOf:(Lnet/minecraft/core/particles/ParticleOptions;)Lnet/minecraft/core/particles/SimpleParticleType;,swap
+superctor net/minecraft/world/level/block/WallTorchBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V -> (Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V ops conv:neotinkers/legacy/mc/LegacyBlocks.flameOf:(Lnet/minecraft/core/particles/ParticleOptions;)Lnet/minecraft/core/particles/SimpleParticleType;,swap
+new net/minecraft/world/level/block/LiquidBlock (Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V -> static neotinkers/legacy/mc/LegacyBlocks liquidBlock
+new net/minecraft/world/level/block/TorchBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V -> static neotinkers/legacy/mc/LegacyBlocks torch
+new net/minecraft/world/level/block/WallTorchBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V -> static neotinkers/legacy/mc/LegacyBlocks wallTorch
+override net/minecraft/world/level/block/LiquidBlockContainer canPlaceLiquid (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z -> canPlaceLiquid (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z args $1,$2,$3,$4 superargs null,$0,$1,$2,$3
+method net/minecraft/world/level/block/LiquidBlockContainer canPlaceLiquid (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z -> static neotinkers/legacy/mc/LegacyBlocks canPlaceLiquid
+method net/minecraft/world/SimpleContainer createTag ()Lnet/minecraft/nbt/ListTag; -> static neotinkers/legacy/mc/LegacyBlocks createTag
+method net/minecraft/world/SimpleContainer fromTag (Lnet/minecraft/nbt/ListTag;)V -> static neotinkers/legacy/mc/LegacyBlocks fromTag
+# holders: Forge let code call get() on a Holder
+method net/minecraft/core/Holder get ()Ljava/lang/Object; -> value
+# NBT files and JSON text need explicit limits and registries in 1.21
+method net/minecraft/nbt/NbtIo readCompressed (Ljava/io/File;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyText readCompressed
+method net/minecraft/nbt/NbtIo readCompressed (Ljava/io/InputStream;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyText readCompressed
+method net/minecraft/nbt/NbtIo writeCompressed (Lnet/minecraft/nbt/CompoundTag;Ljava/io/File;)V -> static neotinkers/legacy/mc/LegacyText writeCompressed
+method net/minecraft/network/chat/Component$Serializer toJson (Lnet/minecraft/network/chat/Component;)Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyText toJson
+method net/minecraft/network/chat/Component$Serializer fromJson (Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent; -> static neotinkers/legacy/mc/LegacyText fromJson
+# enchantment rarity became a weight
+type net/minecraft/world/item/enchantment/Enchantment$Rarity neotinkers/legacy/mc/LegacyEnchantmentRarity
+method net/minecraft/world/item/enchantment/Enchantment getRarity ()Lnet/minecraft/world/item/enchantment/Enchantment$Rarity; -> static neotinkers/legacy/mc/LegacyEnchantmentRarity of
+
+# --- items ---
+override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V -> appendHoverText (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V args $0,$1:neotinkers/legacy/mc/LegacyItems.level,$2,$3 superargs $0,$1:neotinkers/legacy/mc/LegacyItems.tooltipContext,$2,$3
+override net/minecraft/world/level/block/Block appendHoverText (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V -> appendHoverText (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V args $0,$1:neotinkers/legacy/mc/LegacyItems.blockGetter,$2,$3 superargs $0,$1:neotinkers/legacy/mc/LegacyItems.tooltipContextOf,$2,$3
+method net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V -> static neotinkers/legacy/mc/LegacyItems appendHoverText
+override net/minecraft/world/item/Item getUseDuration (Lnet/minecraft/world/item/ItemStack;)I -> getUseDuration (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)I args $0 superargs $0,null
+method net/minecraft/world/item/Item getUseDuration (Lnet/minecraft/world/item/ItemStack;)I -> static neotinkers/legacy/mc/LegacyItems getUseDuration
+override net/minecraft/world/item/ArrowItem createArrow (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/projectile/AbstractArrow; -> createArrow (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow; args $0,$1,$2 superargs $0,$1,$2,null
+method net/minecraft/world/item/ArrowItem createArrow (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/projectile/AbstractArrow; -> static neotinkers/legacy/mc/LegacyItems createArrow
+method net/minecraft/world/food/FoodProperties$Builder saturationMod (F)Lnet/minecraft/world/food/FoodProperties$Builder; -> saturationModifier
+method net/minecraft/world/food/FoodProperties$Builder alwaysEat ()Lnet/minecraft/world/food/FoodProperties$Builder; -> alwaysEdible
+dropped net/minecraft/world/item/Item getRarity (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;
+dropped net/minecraft/world/item/Item verifyTagAfterLoad (Lnet/minecraft/nbt/CompoundTag;)V
+dropped net/minecraft/world/item/Item canBeDepleted ()Z
+
+# --- blocks and block entities ---
+method net/minecraft/world/level/block/state/BlockBehaviour$Properties copy (Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; -> ofFullCopy
+override net/minecraft/world/level/block/state/BlockBehaviour use (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; -> useWithoutItem (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; args $0,$1,$2,$3,neotinkers/legacy/mc/LegacyBlocks.mainHand(),$4 superargs $0,$1,$2,$3,$5
+override net/minecraft/world/level/block/entity/BlockEntity load (Lnet/minecraft/nbt/CompoundTag;)V -> loadAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V args $0 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries()
+override net/minecraft/world/level/block/entity/BlockEntity saveAdditional (Lnet/minecraft/nbt/CompoundTag;)V -> saveAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V args $0 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries()
+method net/minecraft/world/level/block/entity/BlockEntity saveWithoutMetadata ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks saveWithoutMetadata
+method net/minecraft/world/level/block/entity/BlockEntity saveWithFullMetadata ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks saveWithFullMetadata
+override net/minecraft/world/level/block/entity/BlockEntity getUpdateTag ()Lnet/minecraft/nbt/CompoundTag; -> getUpdateTag (Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag; args - pre $0:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs neotinkers/legacy/mc/LegacyContext.registries()
+method net/minecraft/core/dispenser/BlockSource getLevel ()Lnet/minecraft/server/level/ServerLevel; -> level
+method net/minecraft/core/BlockSource getLevel ()Lnet/minecraft/server/level/ServerLevel; -> level
+method net/minecraft/core/BlockSource getPos ()Lnet/minecraft/core/BlockPos; -> pos
+method net/minecraft/core/BlockSource getBlockState ()Lnet/minecraft/world/level/block/state/BlockState; -> state
+
+# --- entities ---
 method net/minecraft/world/entity/Entity setSecondsOnFire (I)V -> static neotinkers/legacy/mc/LegacyEntity setSecondsOnFire
+override net/minecraft/world/entity/Entity defineSynchedData ()V -> defineSynchedData (Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V args - pre $0:neotinkers/legacy/mc/LegacyEntity.pushDataBuilder superargs neotinkers/legacy/mc/LegacyEntity.dataBuilder()
+method net/minecraft/network/syncher/SynchedEntityData define (Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V -> static neotinkers/legacy/mc/LegacyEntity define
+method net/minecraft/world/entity/player/Player startAutoSpinAttack (I)V -> static neotinkers/legacy/mc/LegacyEntity startAutoSpinAttack
+method net/minecraft/world/entity/projectile/AbstractArrow setShotFromCrossbow (Z)V -> static neotinkers/legacy/mc/LegacyEntity setShotFromCrossbow super
+method net/minecraft/world/entity/projectile/AbstractArrow setKnockback (I)V -> static neotinkers/legacy/mc/LegacyEntity setKnockback super
+method net/minecraft/world/entity/projectile/AbstractArrow getKnockback ()I -> static neotinkers/legacy/mc/LegacyEntity getKnockback super
+method net/minecraft/world/entity/Entity gameEvent (Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/mc/LegacyEntity gameEvent
+method net/minecraft/world/entity/Entity gameEvent (Lnet/minecraft/world/level/gameevent/GameEvent;)V -> static neotinkers/legacy/mc/LegacyEntity gameEvent
+dropped net/minecraft/world/entity/Entity getAddEntityPacket ()Lnet/minecraft/network/protocol/Packet;
+# Forge patched an ignoredEntities set into arrows; NeoForge has none, legacy code keeps its own per arrow
+field net/minecraft/world/entity/projectile/AbstractArrow ignoredEntities Lit/unimi/dsi/fastutil/ints/IntOpenHashSet; -> static neotinkers/legacy/mc/LegacyEntity ignoredEntities
+# the thrown trident's item is the arrow pickup stack in 1.21
+field net/minecraft/world/entity/projectile/ThrownTrident tridentItem Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyEntity tridentItem
+dropped net/minecraft/world/entity/projectile/AbstractArrow setKnockback (I)V
 
-# chat components on the network need registry access in 1.21
+# --- network: chat components need registry access in 1.21 ---
 method net/minecraft/network/FriendlyByteBuf writeComponent (Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeComponent
 method net/minecraft/network/FriendlyByteBuf readComponent ()Lnet/minecraft/network/chat/Component; -> static neotinkers/legacy/mc/LegacyNetwork readComponent
+method net/minecraft/network/FriendlyByteBuf writeItem (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeItem
+method net/minecraft/network/FriendlyByteBuf readItem ()Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyNetwork readItem
+method net/minecraft/network/FriendlyByteBuf writeNbt (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeNbt
+
+# --- client: screens and widgets ---
+override net/minecraft/client/gui/components/events/GuiEventListener mouseScrolled (DDD)Z -> mouseScrolled (DDDD)Z args $0,$1,$3 superargs $0,$1,neotinkers/legacy/mc/LegacyGui.noScroll(),$2
+method net/minecraft/client/gui/components/events/GuiEventListener mouseScrolled (DDD)Z -> static neotinkers/legacy/mc/LegacyGui mouseScrolled
+override net/minecraft/client/gui/screens/Screen renderBackground (Lnet/minecraft/client/gui/GuiGraphics;)V -> renderBackground (Lnet/minecraft/client/gui/GuiGraphics;IIF)V args $0
+method net/minecraft/client/gui/screens/Screen renderBackground (Lnet/minecraft/client/gui/GuiGraphics;)V -> static neotinkers/legacy/mc/LegacyGui renderBackground
+method net/minecraft/client/gui/components/EditBox moveCursorToEnd ()V -> static neotinkers/legacy/mc/LegacyGui moveCursorToEnd
+method net/minecraft/client/gui/components/EditBox moveCursorToStart ()V -> static neotinkers/legacy/mc/LegacyGui moveCursorToStart
+method net/minecraft/client/Minecraft getDeltaFrameTime ()F -> static neotinkers/legacy/mc/LegacyClient deltaFrameTime
+method net/minecraft/client/Minecraft getPartialTick ()F -> static neotinkers/legacy/mc/LegacyClient partialTick
+method net/minecraft/client/renderer/Sheets armorTrimsSheet ()Lnet/minecraft/client/renderer/RenderType; -> static neotinkers/legacy/mc/LegacyClient armorTrimsSheet
+method com/mojang/blaze3d/vertex/PoseStack mulPoseMatrix (Lorg/joml/Matrix4f;)V -> mulPose
+
+# --- client: vertex building (1.21 setters, no endVertex) ---
+method com/mojang/blaze3d/vertex/VertexConsumer vertex (DDD)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> static neotinkers/legacy/mc/LegacyClient vertex
+method com/mojang/blaze3d/vertex/VertexConsumer vertex (Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> addVertex
+method com/mojang/blaze3d/vertex/VertexConsumer color (IIII)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setColor
+method com/mojang/blaze3d/vertex/VertexConsumer color (FFFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setColor
+method com/mojang/blaze3d/vertex/VertexConsumer color (I)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setColor
+method com/mojang/blaze3d/vertex/VertexConsumer uv (FF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv
+method com/mojang/blaze3d/vertex/VertexConsumer overlayCoords (I)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setOverlay
+method com/mojang/blaze3d/vertex/VertexConsumer overlayCoords (II)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv1
+method com/mojang/blaze3d/vertex/VertexConsumer uv2 (I)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setLight
+method com/mojang/blaze3d/vertex/VertexConsumer uv2 (II)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv2
+method com/mojang/blaze3d/vertex/VertexConsumer normal (FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setNormal
+method com/mojang/blaze3d/vertex/VertexConsumer normal (Lorg/joml/Matrix3f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> static neotinkers/legacy/mc/LegacyClient normal
+method com/mojang/blaze3d/vertex/VertexConsumer endVertex ()V -> static neotinkers/legacy/mc/LegacyClient endVertex
+override net/minecraft/client/model/Model renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V args $0,$1,$2,$3,$4:neotinkers/legacy/mc/LegacyClient.red,$4:neotinkers/legacy/mc/LegacyClient.green,$4:neotinkers/legacy/mc/LegacyClient.blue,$4:neotinkers/legacy/mc/LegacyClient.alpha
+method net/minecraft/client/model/Model renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> static neotinkers/legacy/mc/LegacyClient renderToBuffer
 
 ########## 5. Tinkers and Mantle ##########
+
+# effects: attribute modifiers take Holders and ResourceLocation ids
+method slimeknights/tconstruct/common/TinkerEffect addAttributeModifier (Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lslimeknights/tconstruct/common/TinkerEffect; -> static neotinkers/legacy/tinkers/LegacyTinkers addAttributeModifier
+method slimeknights/tconstruct/library/tools/helper/TooltipBuilder addWithAttribute (Lslimeknights/tconstruct/library/tools/stat/INumericToolStat;Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lslimeknights/tconstruct/library/tools/helper/TooltipBuilder; -> static neotinkers/legacy/tinkers/LegacyTinkers addWithAttribute
+# punch and impaling are data driven modifiers now (DynamicModifier is a StaticModifier, so callers keep working)
+field slimeknights/tconstruct/tools/TinkerModifiers punch Lslimeknights/tconstruct/library/modifiers/util/StaticModifier; -> punch Lslimeknights/tconstruct/library/modifiers/util/DynamicModifier;
+field slimeknights/tconstruct/tools/TinkerModifiers impaling Lslimeknights/tconstruct/library/modifiers/util/StaticModifier; -> impaling Lslimeknights/tconstruct/library/modifiers/util/DynamicModifier;
+# entity modifier data: the capability is a data attachment in Neo Tinkers
+field slimeknights/tconstruct/library/tools/capability/TinkerDataCapability CAPABILITY Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/tinkers/LegacyTinkers tinkerDataCapability
+# tool capabilities are registered by Neo Tinkers for every modifiable item; per stack providers are gone
+new slimeknights/tconstruct/library/tools/capability/ToolCapabilityProvider (Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/tinkers/LegacyTinkers toolCapabilityProvider
+unused initCapabilities

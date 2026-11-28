@@ -34,7 +34,7 @@ public final class LegacyRules {
 
     /** A method or field rule. {@code desc} may be {@code *} for renames that apply to every descriptor. */
     public record MemberRule(boolean field, String owner, String name, String desc, Action action, String newOwner,
-                             String newName, String newDesc, int line) {
+                             String newName, String newDesc, boolean superSafe, int line) {
         public boolean anyDesc() {
             return "*".equals(desc);
         }
@@ -64,8 +64,28 @@ public final class LegacyRules {
      * @param args    one source per old argument
      * @param retOwner converter for the return value (old to new), null for identity
      */
+    /**
+     * An addon method overriding {@code owner.name oldDesc} also gets a bridge with {@code newName newDesc} that
+     * converts its arguments and calls the old method. Super calls to the old member are bridged the same way.
+     *
+     * @param args          one source per old argument, built from the new arguments
+     * @param retOwner      converter for the return value (old to new; {@code ()new} when the old method is void), null for identity
+     * @param pre           static void calls made with new arguments before the old method runs (to stash context)
+     * @param superArgs     one source per new argument, built from the old arguments, for super calls; null to invert {@code args}
+     * @param superRetOwner converter for a super call's return value (new to old), null for identity
+     */
     public record OverrideRule(String owner, String name, String oldDesc, String newName, String newDesc, List<ArgSource> args,
-                               String retOwner, String retName, int line) {
+                               String retOwner, String retName, List<ArgSource> pre, List<ArgSource> superArgs,
+                               String superRetOwner, String superRetName, int line) {
+    }
+
+    /**
+     * A super or this constructor call (no NEW to replace) whose signature changed: the arguments on the stack are
+     * adapted with a few stack operations, then the new constructor is called.
+     *
+     * @param ops "swap" or {@code conv:owner.method:desc} (a static call on the top value), applied in order
+     */
+    public record SuperCtorRule(String owner, String oldDesc, String newDesc, List<String> ops, int line) {
     }
 
     private final Map<String, String> exactTypes = new LinkedHashMap<>();
@@ -75,8 +95,18 @@ public final class LegacyRules {
     private final Map<String, List<MemberRule>> fields = new HashMap<>();
     private final Map<String, List<MemberRule>> constructors = new HashMap<>();
     private final Map<String, List<OverrideRule>> overrides = new HashMap<>();
-    /** owner -> old field descriptors whose static fields are Holders in 1.21.1 (read and unwrap with value()). */
+    /** owner + oldDesc -> super/this constructor adapter. */
+    private final Map<String, SuperCtorRule> superCtors = new HashMap<>();
+    /** owner + " " + old field descriptor -> field names (empty: every field) that are Holders in 1.21.1. */
     private final Map<String, java.util.Set<String>> unwrap = new HashMap<>();
+    /** owner + " " + old field descriptor -> the 1.21.1 field descriptor (a Holder type). */
+    private final Map<String, String> unwrapDesc = new HashMap<>();
+    /** owner + " " + old field descriptor -> {resolverOwner, resolverName}: the field is a ResourceKey in 1.21.1. */
+    private final Map<String, String[]> resolve = new HashMap<>();
+    /** owner.name+oldDesc of overrides deliberately not bridged (the 1.21.1 default behaviour is right). */
+    private final java.util.Set<String> dropped = new java.util.HashSet<>();
+    /** Names of Forge hooks that are never called on NeoForge. */
+    private final java.util.Set<String> unused = new java.util.HashSet<>();
     private final List<String> errors = new ArrayList<>();
     private int count;
 
@@ -157,15 +187,17 @@ public final class LegacyRules {
                 MemberRule rule;
                 if (t[5].equals("static")) {
                     need(t, 8);
-                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], null, line);
+                    // trailing "super": the helper never calls back into the addon, so super calls may use it too
+                    boolean superSafe = t.length > 8 && t[8].equals("super");
+                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], null, superSafe, line);
                 } else if (t.length >= 8) {
                     // new owner, new name and new descriptor given
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, t[5].equals("=") ? owner : t[5], t[6], t[7], line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, t[5].equals("=") ? owner : t[5], t[6], t[7], false, line);
                 } else if (t.length == 7) {
                     // new name and new descriptor
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], t[6], line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], t[6], false, line);
                 } else {
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], null, line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], null, false, line);
                 }
                 if (rule.action() == Action.STATIC && rule.anyDesc()) {
                     throw new IllegalArgumentException("a static redirect needs an exact descriptor");
@@ -179,24 +211,31 @@ public final class LegacyRules {
                     throw new IllegalArgumentException("expected 'static' after ->");
                 }
                 constructors.computeIfAbsent(t[1], k -> new ArrayList<>())
-                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], null, line));
+                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], null, false, line));
             }
             case "override" -> {
                 need(t, 7);
                 arrow(t, 4);
                 String owner = t[1], name = t[2], oldDesc = t[3], newName = t[5], newDesc = t[6];
-                List<ArgSource> args = null;
-                String retOwner = null, retName = null;
+                List<ArgSource> args = null, pre = List.of(), superArgs = null;
+                String retOwner = null, retName = null, superRetOwner = null, superRetName = null;
                 for (int i = 7; i < t.length; i += 2) {
                     need(t, i + 2);
-                    if (t[i].equals("args")) {
-                        args = parseArgs(t[i + 1]);
-                    } else if (t[i].equals("ret")) {
-                        String[] c = splitConv(t[i + 1]);
-                        retOwner = c[0];
-                        retName = c[1];
-                    } else {
-                        throw new IllegalArgumentException("unknown override option " + t[i]);
+                    switch (t[i]) {
+                        case "args" -> args = parseArgs(t[i + 1]);
+                        case "pre" -> pre = parseArgs(t[i + 1]);
+                        case "superargs" -> superArgs = parseArgs(t[i + 1]);
+                        case "ret" -> {
+                            String[] c = splitConv(t[i + 1]);
+                            retOwner = c[0];
+                            retName = c[1];
+                        }
+                        case "superret" -> {
+                            String[] c = splitConv(t[i + 1]);
+                            superRetOwner = c[0];
+                            superRetName = c[1];
+                        }
+                        default -> throw new IllegalArgumentException("unknown override option " + t[i]);
                     }
                 }
                 if (args == null) {
@@ -210,12 +249,47 @@ public final class LegacyRules {
                     throw new IllegalArgumentException("args lists " + args.size() + " sources but the old method takes "
                             + Descriptors.argCount(oldDesc));
                 }
+                if (superArgs != null && superArgs.size() != Descriptors.argCount(newDesc)) {
+                    throw new IllegalArgumentException("superargs lists " + superArgs.size() + " sources but the new method takes "
+                            + Descriptors.argCount(newDesc));
+                }
                 overrides.computeIfAbsent(name + oldDesc, k -> new ArrayList<>())
-                        .add(new OverrideRule(owner, name, oldDesc, newName, newDesc, List.copyOf(args), retOwner, retName, line));
+                        .add(new OverrideRule(owner, name, oldDesc, newName, newDesc, List.copyOf(args), retOwner, retName,
+                                List.copyOf(pre), superArgs == null ? null : List.copyOf(superArgs), superRetOwner, superRetName, line));
+            }
+            case "superctor" -> {
+                // superctor <owner> <old desc> -> <new desc> ops op,op,...   (op: swap | conv:owner.method:desc)
+                need(t, 7);
+                arrow(t, 3);
+                if (!t[5].equals("ops")) {
+                    throw new IllegalArgumentException("expected ops after the new descriptor");
+                }
+                superCtors.put(t[1] + t[2], new SuperCtorRule(t[1], t[2], t[4], List.of(t[6].split(",")), line));
             }
             case "unwrap" -> {
+                // unwrap <owner> <old field desc> [NAME,NAME,... | *] [new holder desc, default Lnet/minecraft/core/Holder;]
                 need(t, 3);
-                unwrap.computeIfAbsent(t[1], k -> new java.util.HashSet<>()).add(t[2]);
+                java.util.Set<String> names = unwrap.computeIfAbsent(t[1] + " " + t[2], k -> new java.util.HashSet<>());
+                if (t.length > 3 && !t[3].equals("*")) {
+                    names.addAll(List.of(t[3].split(",")));
+                }
+                unwrapDesc.put(t[1] + " " + t[2], t.length > 4 ? t[4] : "Lnet/minecraft/core/Holder;");
+            }
+            case "resolve" -> {
+                // resolve <owner> <old field desc> -> <helperOwner> <helperName>: helper takes the ResourceKey
+                need(t, 6);
+                arrow(t, 3);
+                resolve.put(t[1] + " " + t[2], new String[] {t[4], t[5]});
+            }
+            case "unused" -> {
+                // unused <method name>: a Forge 1.20.1 hook NeoForge never calls, so code in addon overrides of it never runs
+                need(t, 2);
+                unused.add(t[1]);
+            }
+            case "dropped" -> {
+                // dropped <owner> <name> <old desc>: an override with no 1.21.1 counterpart that is fine to lose
+                need(t, 4);
+                dropped.add(t[1] + "." + t[2] + t[3]);
             }
             default -> throw new IllegalArgumentException("unknown rule kind " + t[0]);
         }
@@ -323,14 +397,51 @@ public final class LegacyRules {
         return constructors.getOrDefault(owner, Collections.emptyList());
     }
 
+    public SuperCtorRule superCtorRule(String owner, String oldDesc) {
+        return superCtors.get(owner + oldDesc);
+    }
+
     public List<OverrideRule> overrideRules(String nameAndOldDesc) {
         return overrides.getOrDefault(nameAndOldDesc, Collections.emptyList());
     }
 
-    /** True when static fields of {@code owner} with old descriptor {@code desc} are Holders in 1.21.1. */
-    public boolean unwraps(String owner, String desc) {
-        java.util.Set<String> d = unwrap.get(owner);
-        return d != null && d.contains(desc);
+    /** True when the static field {@code owner.name} with old descriptor {@code desc} is a Holder in 1.21.1. */
+    public boolean unwraps(String owner, String name, String desc) {
+        java.util.Set<String> names = unwrap.get(owner + " " + desc);
+        return names != null && (names.isEmpty() || names.contains(name));
+    }
+
+    /** The 1.21.1 descriptor of an unwrapped field. */
+    public String unwrapDesc(String owner, String desc) {
+        return unwrapDesc.getOrDefault(owner + " " + desc, "Lnet/minecraft/core/Holder;");
+    }
+
+    /** {resolverOwner, resolverName} when static fields of {@code owner} with old descriptor {@code desc} are ResourceKeys now. */
+    public String[] resolver(String owner, String desc) {
+        return resolve.get(owner + " " + desc);
+    }
+
+    /** True when code in a method of this name never runs (an override of a Forge hook NeoForge does not call). */
+    public boolean isUnusedHook(String methodName) {
+        return unused.contains(methodName);
+    }
+
+    /** True when a lost override {@code name + finalDesc} is one a {@code dropped} rule says is fine to lose. */
+    public boolean isDroppedOverride(String nameAndFinalDesc) {
+        for (String d : dropped) {
+            int dot = d.lastIndexOf('.', d.indexOf('('));
+            String nd = d.substring(dot + 1);
+            int paren = nd.indexOf('(');
+            if ((nd.substring(0, paren) + mapDesc(nd.substring(paren))).equals(nameAndFinalDesc)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Old overrides (final owner names are not used: {@code owner.name+desc} as written in the rule). */
+    public java.util.Set<String> droppedOverrides() {
+        return java.util.Collections.unmodifiableSet(dropped);
     }
 
     public boolean hasOverrides() {

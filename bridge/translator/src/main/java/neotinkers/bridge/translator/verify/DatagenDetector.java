@@ -29,7 +29,8 @@ import java.util.Set;
  */
 public final class DatagenDetector {
     private static final String GATHER_DATA = "Lnet/minecraftforge/data/event/GatherDataEvent;";
-    private static final Set<String> DATAGEN_BASES = Set.of("net/minecraft/data/DataProvider", "net/minecraft/data/recipes/RecipeBuilder");
+    private static final Set<String> DATAGEN_BASES = Set.of("net/minecraft/data/DataProvider", "net/minecraft/data/recipes/RecipeBuilder",
+            "net/minecraft/data/loot/LootTableSubProvider", "net/minecraft/data/loot/BlockLootSubProvider", "net/minecraft/data/loot/EntityLootSubProvider");
     private static final String[] FORGE_DATAGEN_PACKAGES = {
         "net/minecraftforge/common/data/", "net/minecraftforge/client/model/generators/", "net/minecraftforge/data/"
     };

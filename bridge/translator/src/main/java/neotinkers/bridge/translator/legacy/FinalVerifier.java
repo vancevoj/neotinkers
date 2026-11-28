@@ -303,7 +303,8 @@ public final class FinalVerifier {
             }
             ClassInfo s = lookup.find(n);
             if (s == null) {
-                continue;
+                // a supertype from a mod that is not installed: nothing can be said about what is overridden
+                return;
             }
             for (ClassInfo.MemberInfo m : s.methods()) {
                 declaredAbove.add(m.name() + m.desc());

@@ -1,0 +1,245 @@
+package neotinkers.bridge.translator;
+
+import neotinkers.bridge.translator.legacy.Hierarchy;
+import neotinkers.bridge.translator.legacy.LegacyRules;
+import neotinkers.bridge.translator.legacy.LegacyTranslator;
+import neotinkers.bridge.translator.remap.RemappedClass;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The legacy rewrite on small synthetic classes: every rule kind, checked on the output bytecode. */
+class LegacyRewriteTest {
+    private static final String RL = "net/minecraft/resources/ResourceLocation";
+    private static final String STACK = "net/minecraft/world/item/ItemStack";
+    private static final String TAG = "net/minecraft/nbt/CompoundTag";
+    private static final String ENTITY = "net/minecraft/world/entity/LivingEntity";
+    private static final String PLAYER = "net/minecraft/world/entity/player/Player";
+    private static final String EFFECT = "net/minecraft/world/effect/MobEffect";
+    private static final String ITEM = "net/minecraft/world/item/Item";
+
+    private static final String RULES = """
+            type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
+            type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
+            new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
+            method net/minecraft/world/item/ItemStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static legacy/Stacks getTag
+            method net/minecraft/world/entity/LivingEntity hasEffect (Lnet/minecraft/world/effect/MobEffect;)Z -> static legacy/Effects hasEffect
+            method net/minecraft/core/OldSource getPos ()I -> pos
+            unwrap net/minecraft/world/effect/MobEffects Lnet/minecraft/world/effect/MobEffect;
+            override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level superargs $0:legacy/Items.context
+            """;
+
+    /** Target hierarchy: Player extends LivingEntity, Item is a class, NewSource is a class (OldSource was an interface). */
+    private static Hierarchy.Node target(String name) {
+        return switch (name) {
+            case PLAYER -> new Hierarchy.Node(ENTITY, List.of(), false);
+            case ENTITY, ITEM, STACK, RL, "net/minecraft/core/dispenser/NewSource" -> new Hierarchy.Node("java/lang/Object", List.of(), false);
+            default -> null;
+        };
+    }
+
+    private static Map<String, ClassNode> translate(ClassNode... classes) {
+        Map<String, RemappedClass> in = new LinkedHashMap<>();
+        for (ClassNode c : classes) {
+            ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            c.accept(cw);
+            ClassNode copy = new ClassNode();
+            new ClassReader(cw.toByteArray()).accept(copy, 0);
+            in.put(c.name, new RemappedClass(c.name, copy, Set.of(), cw.toByteArray()));
+        }
+        LegacyRules rules = LegacyRules.parse(RULES);
+        assertTrue(rules.errors().isEmpty(), rules.errors().toString());
+        LegacyTranslator.Result r = new LegacyTranslator(rules, LegacyRewriteTest::target).translate(in);
+        Map<String, ClassNode> out = new LinkedHashMap<>();
+        r.classes().forEach((name, bytes) -> {
+            ClassNode n = new ClassNode();
+            new ClassReader(bytes).accept(n, 0);
+            out.put(name, n);
+        });
+        return out;
+    }
+
+    private static ClassNode newClass(String name, String superName) {
+        ClassNode c = new ClassNode();
+        c.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, name, null, superName, null);
+        return c;
+    }
+
+    private static MethodNode method(ClassNode c, String name) {
+        for (MethodNode m : c.methods) {
+            if (m.name.equals(name)) {
+                return m;
+            }
+        }
+        throw new AssertionError("no method " + name + " in " + c.name);
+    }
+
+    private static List<AbstractInsnNode> insns(MethodNode m) {
+        List<AbstractInsnNode> out = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) {
+            if (i.getOpcode() >= 0) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void constructorBecomesFactoryAndNewDupIsRemoved() {
+        ClassNode c = newClass("addon/A", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "id", "()L" + RL + ";", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, RL);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitLdcInsn("a");
+        mv.visitLdcInsn("b");
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, RL, "<init>", "(Ljava/lang/String;Ljava/lang/String;)V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        MethodNode m = method(translate(c).get("addon/A"), "id");
+        List<AbstractInsnNode> code = insns(m);
+        assertFalse(code.stream().anyMatch(i -> i instanceof TypeInsnNode), "NEW must be gone");
+        MethodInsnNode call = (MethodInsnNode) code.get(2);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("fromNamespaceAndPath", call.name);
+        assertEquals("(Ljava/lang/String;Ljava/lang/String;)L" + RL + ";", call.desc);
+    }
+
+    @Test
+    void instanceCallBecomesStaticHelperAndSubclassOwnersMatch() {
+        ClassNode c = newClass("addon/B", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "f", "(L" + STACK + ";L" + PLAYER + ";L" + EFFECT + ";)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, STACK, "getTag", "()L" + TAG + ";", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitVarInsn(Opcodes.ALOAD, 2);
+        // owner is the subclass, the rule is written for LivingEntity
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, PLAYER, "hasEffect", "(L" + EFFECT + ";)Z", false);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        List<AbstractInsnNode> code = insns(method(translate(c).get("addon/B"), "f"));
+        MethodInsnNode getTag = (MethodInsnNode) code.get(1);
+        assertEquals("legacy/Stacks", getTag.owner);
+        assertEquals("(L" + STACK + ";)L" + TAG + ";", getTag.desc);
+        MethodInsnNode hasEffect = (MethodInsnNode) code.get(5);
+        assertEquals("legacy/Effects", hasEffect.owner);
+        assertEquals(Opcodes.INVOKESTATIC, hasEffect.getOpcode());
+        assertEquals("(L" + ENTITY + ";L" + EFFECT + ";)Z", hasEffect.desc);
+    }
+
+    @Test
+    void holderConstantIsUnwrapped() {
+        ClassNode c = newClass("addon/C", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "e", "()L" + EFFECT + ";", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/world/effect/MobEffects", "WITHER", "L" + EFFECT + ";");
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        List<AbstractInsnNode> code = insns(method(translate(c).get("addon/C"), "e"));
+        assertEquals("Lnet/minecraft/core/Holder;", ((FieldInsnNode) code.get(0)).desc);
+        assertEquals("value", ((MethodInsnNode) code.get(1)).name);
+        assertEquals(EFFECT, ((TypeInsnNode) code.get(2)).desc);
+    }
+
+    @Test
+    void overrideGetsBridgeAndSuperCallGetsConverted() {
+        ClassNode c = newClass("addon/MyItem", ITEM);
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC, "appendHoverText", "(Lnet/minecraft/world/level/Level;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, ITEM, "appendHoverText", "(Lnet/minecraft/world/level/Level;)V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(c).get("addon/MyItem");
+        MethodNode bridge = out.methods.stream()
+                .filter(m -> m.name.equals("appendHoverText") && m.desc.equals("(Lnet/minecraft/world/item/Item$TooltipContext;)V"))
+                .findFirst().orElse(null);
+        assertNotNull(bridge, "new signature bridge missing");
+        List<AbstractInsnNode> b = insns(bridge);
+        assertEquals("level", ((MethodInsnNode) b.get(2)).name);
+        assertEquals("(Lnet/minecraft/world/level/Level;)V", ((MethodInsnNode) b.get(3)).desc);
+        MethodNode old = out.methods.stream()
+                .filter(m -> m.name.equals("appendHoverText") && m.desc.equals("(Lnet/minecraft/world/level/Level;)V")).findFirst().orElseThrow();
+        MethodInsnNode superCall = (MethodInsnNode) insns(old).get(2);
+        assertEquals("addon/MyItem", superCall.owner);
+        assertTrue(superCall.name.startsWith("legacy$super$appendHoverText"));
+        MethodNode superBridge = method(out, superCall.name);
+        List<AbstractInsnNode> sb = insns(superBridge);
+        assertEquals("context", ((MethodInsnNode) sb.get(2)).name);
+        MethodInsnNode realSuper = (MethodInsnNode) sb.get(3);
+        assertEquals(ITEM, realSuper.owner);
+        assertEquals("(Lnet/minecraft/world/item/Item$TooltipContext;)V", realSuper.desc);
+    }
+
+    @Test
+    void callsResolvingToAddonCodeAreLeftAlone() {
+        // addon/Base extends Item and declares the old method; addon/Sub calls super on it: no bridge, no loop
+        ClassNode base = newClass("addon/Base", ITEM);
+        MethodVisitor mv = base.visitMethod(Opcodes.ACC_PUBLIC, "appendHoverText", "(Lnet/minecraft/world/level/Level;)V", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode sub = newClass("addon/Sub", "addon/Base");
+        mv = sub.visitMethod(Opcodes.ACC_PUBLIC, "appendHoverText", "(Lnet/minecraft/world/level/Level;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "addon/Base", "appendHoverText", "(Lnet/minecraft/world/level/Level;)V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(base, sub).get("addon/Sub");
+        MethodNode old = out.methods.stream()
+                .filter(m -> m.name.equals("appendHoverText") && m.desc.equals("(Lnet/minecraft/world/level/Level;)V")).findFirst().orElseThrow();
+        MethodInsnNode call = (MethodInsnNode) insns(old).get(2);
+        assertEquals("addon/Base", call.owner);
+        assertEquals("appendHoverText", call.name);
+    }
+
+    @Test
+    void interfaceTurnedClassGetsInvokeVirtual() {
+        ClassNode c = newClass("addon/D", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "p", "(Lnet/minecraft/core/OldSource;)I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, "net/minecraft/core/OldSource", "getPos", "()I", true);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(c).get("addon/D");
+        MethodNode m = method(out, "p");
+        assertEquals("(Lnet/minecraft/core/dispenser/NewSource;)I", m.desc);
+        MethodInsnNode call = (MethodInsnNode) insns(m).get(1);
+        assertEquals(Opcodes.INVOKEVIRTUAL, call.getOpcode());
+        assertEquals("net/minecraft/core/dispenser/NewSource", call.owner);
+        assertEquals("pos", call.name);
+        assertFalse(call.itf);
+    }
+}
