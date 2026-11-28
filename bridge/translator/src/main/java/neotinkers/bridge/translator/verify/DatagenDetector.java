@@ -48,6 +48,20 @@ public final class DatagenDetector {
         return classes.contains(cls) || methods.contains(cls + "." + m.name + m.desc);
     }
 
+    /** Method level check by name only (descriptors change when types are renamed). */
+    public boolean isDatagen(String cls, String methodName) {
+        if (classes.contains(cls)) {
+            return true;
+        }
+        String prefix = cls + "." + methodName + "(";
+        for (String m : methods) {
+            if (m.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public int datagenClassCount() {
         return classes.size();
     }

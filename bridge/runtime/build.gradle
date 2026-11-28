@@ -1,0 +1,34 @@
+// The legacy runtime: a NeoForge 21.1 mod that rebuilds the Forge 1.20.1 API pieces NeoForge removed, plus static helpers
+// for Minecraft calls that changed between 1.20.1 and 1.21.1. Translated addon code calls into it; the rules that point
+// there live in translator/src/main/resources/neotinkers/bridge/legacy-rules.txt. Shipped inside the engine jar and only
+// added to the game when a code addon loads.
+plugins {
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+// the root build applies the plain java setup; MDG adds Minecraft and NeoForge
+neoForge {
+    version = '21.1.266'
+}
+
+configurations {
+    // Neo Tinkers and Neo Mantle are only compiled against; at runtime they are the real installed mods
+    compileOnly.extendsFrom(tinkers)
+    tinkers
+}
+
+// Versions of the sibling builds, read from the Neo Tinkers gradle.properties next to this bridge
+def neoProps = new Properties()
+file('../../gradle.properties').withInputStream { neoProps.load(it) }
+def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-${neoProps.mod_version}-v${neoProps.fork_version}.jar"
+def defaultMantle = "../../../Mantle/build/libs/NeoMantle-1.21.1-${neoProps.mantle_version}-v1.28.jar"
+
+dependencies {
+    // -PneoTinkersJar=... and -PneoMantleJar=... override the defaults (the sibling builds)
+    tinkers files(project.findProperty('neoTinkersJar') ?: defaultTinkers)
+    tinkers files(project.findProperty('neoMantleJar') ?: defaultMantle)
+}
+
+jar {
+    archiveFileName = 'neotinkers-legacy-runtime.jar'
+}

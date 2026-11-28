@@ -1,0 +1,400 @@
+package neotinkers.bridge.translator.legacy;
+
+import neotinkers.bridge.translator.verify.ClassInfo;
+import neotinkers.bridge.translator.verify.ClassLookup;
+import neotinkers.bridge.translator.verify.Resolver;
+import neotinkers.bridge.translator.verify.TargetClasspath;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Checks translated classes against the real target: every class, method and field they reference must exist in
+ * Minecraft 1.21.1, NeoForge, Neo Tinkers, Neo Mantle, the legacy runtime or the addon itself. Also finds concrete
+ * classes that no longer implement an abstract method of a supertype, and methods that used to override a Minecraft
+ * method but no longer override anything (they would silently never be called).
+ */
+public final class FinalVerifier {
+    public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE }
+
+    /** One problem; {@code ref} is the referenced symbol, {@code cls} and {@code method} where the addon uses it. */
+    public record Issue(Kind kind, String ref, String cls, String method) {
+        public String where() {
+            return method.isEmpty() ? cls : cls + "." + method;
+        }
+
+        @Override
+        public String toString() {
+            return kind + " " + ref + " (in " + where() + ")";
+        }
+    }
+
+    private FinalVerifier() {
+    }
+
+    /**
+     * @param classes    final internal name to class bytes
+     * @param srgMethods final class name to {@code name + desc} (final names) of methods that overrode Minecraft
+     *                   methods in 1.20.1; may be empty
+     */
+    public static List<Issue> verify(Map<String, byte[]> classes, TargetClasspath target, Map<String, Set<String>> srgMethods) {
+        Map<String, ClassInfo> own = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> e : classes.entrySet()) {
+            own.put(e.getKey(), ClassInfo.read(e.getValue(), "addon"));
+        }
+        ClassLookup lookup = new ClassLookup(own, Map.of(), target);
+        Resolver resolver = new Resolver(lookup);
+        Set<String> seen = new HashSet<>();
+        List<Issue> issues = new ArrayList<>();
+        for (Map.Entry<String, byte[]> e : classes.entrySet()) {
+            String cls = e.getKey();
+            new ClassReader(e.getValue()).accept(new Collector(cls, resolver, lookup, issues, seen), ClassReader.SKIP_FRAMES);
+            ClassInfo ci = own.get(cls);
+            if (!ci.isInterface() && !ci.isAbstract()) {
+                checkAbstract(ci, lookup, issues);
+            }
+            Set<String> srg = srgMethods.getOrDefault(cls, Set.of());
+            if (!srg.isEmpty()) {
+                checkOverrides(cls, ci, e.getValue(), srg, lookup, issues);
+            }
+        }
+        return issues;
+    }
+
+    /** Collects every reference of one class and resolves it. */
+    private static final class Collector extends ClassVisitor {
+        private final String cls;
+        private final Resolver resolver;
+        private final ClassLookup lookup;
+        private final List<Issue> issues;
+        private final Set<String> seen;
+        private String method = "";
+
+        Collector(String cls, Resolver resolver, ClassLookup lookup, List<Issue> issues, Set<String> seen) {
+            super(Opcodes.ASM9);
+            this.cls = cls;
+            this.resolver = resolver;
+            this.lookup = lookup;
+            this.issues = issues;
+            this.seen = seen;
+        }
+
+
+        private void type(String internalName) {
+            if (internalName == null) {
+                return;
+            }
+            String n = internalName;
+            while (n.startsWith("[")) {
+                n = n.substring(1);
+            }
+            if (n.startsWith("L") && n.endsWith(";")) {
+                n = n.substring(1, n.length() - 1);
+            } else if (n.length() == 1) {
+                return;
+            }
+            if (lookup.find(n) == null && seen.add("C" + n)) {
+                issues.add(new Issue(Kind.MISSING_CLASS, n, cls, method));
+            }
+        }
+
+        private void desc(String desc) {
+            Type t = Type.getType(desc);
+            if (t.getSort() == Type.METHOD) {
+                for (Type a : t.getArgumentTypes()) {
+                    descType(a);
+                }
+                descType(t.getReturnType());
+            } else {
+                descType(t);
+            }
+        }
+
+        private void descType(Type t) {
+            if (t.getSort() == Type.ARRAY) {
+                t = t.getElementType();
+            }
+            if (t.getSort() == Type.OBJECT) {
+                type(t.getInternalName());
+            }
+        }
+
+        @Override
+        public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+            type(superName);
+            if (interfaces != null) {
+                for (String i : interfaces) {
+                    type(i);
+                }
+            }
+        }
+
+        @Override
+        public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+            desc(descriptor);
+            return null;
+        }
+
+        @Override
+        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+            method = name;
+            desc(descriptor);
+            return new MethodVisitor(Opcodes.ASM9) {
+                @Override
+                public void visitTypeInsn(int opcode, String type) {
+                    type(type.startsWith("[") ? type : type);
+                }
+
+                @Override
+                public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
+                    field(owner, name, descriptor);
+                }
+
+                @Override
+                public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+                    method(owner, name, descriptor, isInterface);
+                }
+
+                @Override
+                public void visitInvokeDynamicInsn(String name, String descriptor, Handle bsm, Object... args) {
+                    handle(bsm);
+                    for (Object a : args) {
+                        if (a instanceof Handle h) {
+                            handle(h);
+                        } else if (a instanceof Type t) {
+                            if (t.getSort() == Type.METHOD) {
+                                desc(t.getDescriptor());
+                            } else {
+                                descType(t);
+                            }
+                        }
+                    }
+                }
+
+                @Override
+                public void visitLdcInsn(Object value) {
+                    if (value instanceof Type t && t.getSort() != Type.METHOD) {
+                        descType(t);
+                    } else if (value instanceof Handle h) {
+                        handle(h);
+                    }
+                }
+
+                @Override
+                public void visitMultiANewArrayInsn(String descriptor, int numDimensions) {
+                    desc(descriptor);
+                }
+
+                @Override
+                public void visitTryCatchBlock(org.objectweb.asm.Label start, org.objectweb.asm.Label end, org.objectweb.asm.Label handler, String type) {
+                    type(type);
+                }
+            };
+        }
+
+        private void handle(Handle h) {
+            if (h.getTag() <= Opcodes.H_PUTSTATIC) {
+                field(h.getOwner(), h.getName(), h.getDesc());
+            } else {
+                method(h.getOwner(), h.getName(), h.getDesc(), h.isInterface());
+            }
+        }
+
+        private void field(String owner, String name, String descriptor) {
+            if (!seen.add("F" + owner + "." + name + ":" + descriptor)) {
+                return;
+            }
+            Resolver.Resolution r = resolver.field(owner, name, descriptor);
+            report(r, owner + "." + name + ":" + descriptor, Kind.MISSING_FIELD);
+        }
+
+        private void method(String owner, String name, String descriptor, boolean itf) {
+            if (!seen.add("M" + owner + "." + name + descriptor + itf)) {
+                return;
+            }
+            Resolver.Resolution r = resolver.method(owner, name, descriptor, itf);
+            report(r, owner + "." + name + descriptor, Kind.MISSING_METHOD);
+        }
+
+        private void report(Resolver.Resolution r, String ref, Kind missingKind) {
+            switch (r.status()) {
+                case FOUND, UNKNOWN_HIERARCHY -> {
+                }
+                case MISSING_CLASS -> {
+                    if (seen.add("C" + r.missingClass())) {
+                        issues.add(new Issue(Kind.MISSING_CLASS, r.missingClass(), cls, method));
+                    }
+                }
+                case MISSING_MEMBER -> issues.add(new Issue(missingKind, ref, cls, method));
+                case INCOMPATIBLE_KIND -> issues.add(new Issue(Kind.WRONG_KIND, ref, cls, method));
+            }
+        }
+    }
+
+    /** Abstract methods of supertypes (outside the addon) that the class and its supers do not implement. */
+    private static void checkAbstract(ClassInfo c, ClassLookup lookup, List<Issue> issues) {
+        Map<String, String> abstracts = new LinkedHashMap<>();
+        Set<String> implemented = new HashSet<>();
+        Set<String> visited = new HashSet<>();
+        List<ClassInfo> todo = new ArrayList<>();
+        todo.add(c);
+        while (!todo.isEmpty()) {
+            ClassInfo cur = todo.remove(todo.size() - 1);
+            if (!visited.add(cur.name())) {
+                continue;
+            }
+            for (ClassInfo.MemberInfo m : cur.methods()) {
+                if (m.isStatic() || m.isPrivate() || m.name().startsWith("<")) {
+                    continue;
+                }
+                String key = m.name() + m.desc();
+                if (m.isAbstract()) {
+                    abstracts.putIfAbsent(key, cur.name());
+                } else {
+                    implemented.add(key);
+                }
+            }
+            if (cur.superName() != null) {
+                ClassInfo s = lookup.find(cur.superName());
+                if (s != null) {
+                    todo.add(s);
+                }
+            }
+            for (String i : cur.interfaces()) {
+                ClassInfo s = lookup.find(i);
+                if (s != null) {
+                    todo.add(s);
+                }
+            }
+        }
+        for (Map.Entry<String, String> a : abstracts.entrySet()) {
+            if (!implemented.contains(a.getKey()) && !lookup.isOwn(a.getValue())) {
+                issues.add(new Issue(Kind.UNIMPLEMENTED, a.getValue() + "." + a.getKey(), c.name(), ""));
+            }
+        }
+    }
+
+    /** Methods that overrode a Minecraft method in 1.20.1 and now override nothing, unless a bridge covers them. */
+    private static void checkOverrides(String cls, ClassInfo c, byte[] bytes, Set<String> srg, ClassLookup lookup, List<Issue> issues) {
+        Set<String> declaredAbove = new HashSet<>();
+        Set<String> visited = new HashSet<>();
+        List<String> todo = new ArrayList<>();
+        if (c.superName() != null) {
+            todo.add(c.superName());
+        }
+        todo.addAll(c.interfaces());
+        while (!todo.isEmpty()) {
+            String n = todo.remove(todo.size() - 1);
+            if (!visited.add(n)) {
+                continue;
+            }
+            ClassInfo s = lookup.find(n);
+            if (s == null) {
+                continue;
+            }
+            for (ClassInfo.MemberInfo m : s.methods()) {
+                declaredAbove.add(m.name() + m.desc());
+            }
+            if (s.superName() != null) {
+                todo.add(s.superName());
+            }
+            todo.addAll(s.interfaces());
+        }
+        Set<String> bridged = bridgedMethods(cls, bytes);
+        for (String m : new LinkedHashSet<>(srg)) {
+            if (!declaredAbove.contains(m) && !bridged.contains(m) && c.method(name(m), desc(m)) != null) {
+                issues.add(new Issue(Kind.LOST_OVERRIDE, cls + "." + m, cls, name(m)));
+            }
+        }
+    }
+
+    /** {@code name + desc} of own methods called from synthetic methods of the same class (override bridges). */
+    private static Set<String> bridgedMethods(String cls, byte[] bytes) {
+        Set<String> out = new HashSet<>();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if ((access & Opcodes.ACC_SYNTHETIC) == 0) {
+                    return null;
+                }
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String n, String d, boolean itf) {
+                        if (owner.equals(cls) && opcode != Opcodes.INVOKESTATIC) {
+                            out.add(n + d);
+                        }
+                    }
+                };
+            }
+        }, ClassReader.SKIP_FRAMES);
+        return out;
+    }
+
+    private static String name(String nameAndDesc) {
+        return nameAndDesc.substring(0, nameAndDesc.indexOf('('));
+    }
+
+    private static String desc(String nameAndDesc) {
+        return nameAndDesc.substring(nameAndDesc.indexOf('('));
+    }
+
+    /** Where an issue matters. */
+    public enum Scope {
+        /** Code that runs in game: blocks the addon (or the feature) */
+        RUNTIME,
+        /** Only runs during data generation, never in game */
+        DATAGEN,
+        /** Integration with another mod that is not installed; only runs when that mod is present */
+        OPTIONAL_MOD
+    }
+
+    /** Namespaces the bridge provides; a missing class elsewhere belongs to some other mod. */
+    private static final String[] PLATFORM = {"java/", "javax/", "jdk/", "sun/", "net/minecraft/", "com/mojang/", "net/neoforged/",
+        "slimeknights/", "neotinkers/", "it/unimi/", "com/google/", "org/apache/", "org/slf4j/", "io/netty/", "org/joml/",
+        "org/lwjgl/", "org/objectweb/", "cpw/", "net/minecraftforge/"};
+
+    public static Scope scope(Issue i, java.util.function.BiPredicate<String, String> datagen, java.util.function.Predicate<String> ownClass) {
+        if (datagen.test(i.cls(), i.method())) {
+            return Scope.DATAGEN;
+        }
+        String ref = i.ref();
+        String owner = i.kind() == Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));
+        if (!owner.isEmpty() && !ownClass.test(owner)) {
+            boolean platform = false;
+            for (String p : PLATFORM) {
+                if (owner.startsWith(p)) {
+                    platform = true;
+                    break;
+                }
+            }
+            if (!platform) {
+                return Scope.OPTIONAL_MOD;
+            }
+        }
+        return Scope.RUNTIME;
+    }
+
+    /** Groups issues by referenced symbol, most common first: the work list for new rules. */
+    public static Map<String, Integer> histogram(List<Issue> issues) {
+        Map<String, Integer> h = new HashMap<>();
+        for (Issue i : issues) {
+            h.merge(i.kind() + " " + i.ref(), 1, Integer::sum);
+        }
+        Map<String, Integer> sorted = new LinkedHashMap<>();
+        h.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        return sorted;
+    }
+}
