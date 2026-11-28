@@ -1,3 +1,10 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
 // Neo Tinkers Addon Bridge: standalone build, not part of the Neo Tinkers mod build.
 rootProject.name = 'neotinkers-bridge'
 
@@ -5,5 +12,7 @@ include 'translator'
 include 'check'
 include 'shell'
 include 'engine'
+// the legacy runtime: Forge 1.20.1 pieces rebuilt on NeoForge 21.1, a NeoForge mod (P3, experimental)
+include 'runtime'
 // test-only: the probe mod and the failing engine used by the P2 gate; never shipped
 include 'testmods'

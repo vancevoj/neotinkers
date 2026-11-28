@@ -1,0 +1,62 @@
+# Neo Tinkers addon bridge: legacy rewrite rules (Forge 1.20.1 / Minecraft 1.20.1 -> NeoForge 21.1 / Minecraft 1.21.1)
+# Format: bridge/docs/code-addons.md section 2. Names are Mojang 1.20.1 names with the addon's own Forge types.
+# Sections: 3 Minecraft types, 4 Minecraft members, 5 Tinkers and Mantle. Forge rules (1, 2): legacy-rules-forge.txt.
+
+########## 3. Minecraft types ##########
+
+type net/minecraft/world/level/pathfinder/BlockPathTypes   net/minecraft/world/level/pathfinder/PathType
+
+########## 4. Minecraft members ##########
+
+# ResourceLocation constructors are private in 1.21
+new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
+new net/minecraft/resources/ResourceLocation (Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation parse
+
+# registry constants that are Holders now
+unwrap net/minecraft/world/effect/MobEffects Lnet/minecraft/world/effect/MobEffect;
+unwrap net/minecraft/world/entity/ai/attributes/Attributes Lnet/minecraft/world/entity/ai/attributes/Attribute;
+
+# attribute modifiers: operations renamed, UUID ids replaced by ResourceLocation ids
+field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation ADDITION * -> ADD_VALUE
+field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation MULTIPLY_BASE * -> ADD_MULTIPLIED_BASE
+field net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation MULTIPLY_TOTAL * -> ADD_MULTIPLIED_TOTAL
+new net/minecraft/world/entity/ai/attributes/AttributeModifier (Ljava/util/UUID;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V -> static neotinkers/legacy/mc/LegacyAttributes modifier
+new net/minecraft/world/entity/ai/attributes/AttributeModifier (Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V -> static neotinkers/legacy/mc/LegacyAttributes modifier
+method net/minecraft/world/entity/ai/attributes/AttributeModifier getAmount ()D -> amount
+method net/minecraft/world/entity/ai/attributes/AttributeModifier getOperation ()Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation; -> operation
+method net/minecraft/world/entity/ai/attributes/AttributeModifier getId ()Ljava/util/UUID; -> static neotinkers/legacy/mc/LegacyAttributes uuid
+method net/minecraft/world/entity/ai/attributes/AttributeModifier getName ()Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyAttributes name
+
+# entity attribute and effect calls take Holders now
+method net/minecraft/world/entity/LivingEntity getAttribute (Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance; -> static neotinkers/legacy/mc/LegacyAttributes getAttribute
+method net/minecraft/world/entity/LivingEntity getAttributeValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> static neotinkers/legacy/mc/LegacyAttributes getAttributeValue
+method net/minecraft/world/entity/LivingEntity getAttributeBaseValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> static neotinkers/legacy/mc/LegacyAttributes getAttributeBaseValue
+method net/minecraft/world/entity/LivingEntity hasEffect (Lnet/minecraft/world/effect/MobEffect;)Z -> static neotinkers/legacy/mc/LegacyEffects hasEffect
+method net/minecraft/world/entity/LivingEntity getEffect (Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance; -> static neotinkers/legacy/mc/LegacyEffects getEffect
+method net/minecraft/world/entity/LivingEntity removeEffect (Lnet/minecraft/world/effect/MobEffect;)Z -> static neotinkers/legacy/mc/LegacyEffects removeEffect
+method net/minecraft/world/effect/MobEffectInstance getEffect ()Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/LegacyEffects effectOf
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;)V -> static neotinkers/legacy/mc/LegacyEffects instance
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;I)V -> static neotinkers/legacy/mc/LegacyEffects instance
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;II)V -> static neotinkers/legacy/mc/LegacyEffects instance
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
+new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
+
+# item stack NBT is data components now: tags are emulated over minecraft:custom_data
+method net/minecraft/world/item/ItemStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getTag
+method net/minecraft/world/item/ItemStack getOrCreateTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getOrCreateTag
+method net/minecraft/world/item/ItemStack hasTag ()Z -> static neotinkers/legacy/mc/LegacyItemStack hasTag
+method net/minecraft/world/item/ItemStack setTag (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyItemStack setTag
+method net/minecraft/world/item/ItemStack getTagElement (Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getTagElement
+method net/minecraft/world/item/ItemStack getOrCreateTagElement (Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getOrCreateTagElement
+method net/minecraft/world/item/ItemStack removeTagKey (Ljava/lang/String;)V -> static neotinkers/legacy/mc/LegacyItemStack removeTagKey
+method net/minecraft/world/item/ItemStack addTagElement (Ljava/lang/String;Lnet/minecraft/nbt/Tag;)V -> static neotinkers/legacy/mc/LegacyItemStack addTagElement
+method net/minecraft/world/item/ItemStack hurtAndBreak (ILnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/mc/LegacyItemStack hurtAndBreak
+
+# entities
+method net/minecraft/world/entity/Entity setSecondsOnFire (I)V -> static neotinkers/legacy/mc/LegacyEntity setSecondsOnFire
+
+# chat components on the network need registry access in 1.21
+method net/minecraft/network/FriendlyByteBuf writeComponent (Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeComponent
+method net/minecraft/network/FriendlyByteBuf readComponent ()Lnet/minecraft/network/chat/Component; -> static neotinkers/legacy/mc/LegacyNetwork readComponent
+
+########## 5. Tinkers and Mantle ##########

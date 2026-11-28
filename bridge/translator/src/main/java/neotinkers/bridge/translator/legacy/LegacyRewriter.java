@@ -1,0 +1,560 @@
+package neotinkers.bridge.translator.legacy;
+
+import neotinkers.bridge.translator.legacy.LegacyRules.Action;
+import neotinkers.bridge.translator.legacy.LegacyRules.ArgSource;
+import neotinkers.bridge.translator.legacy.LegacyRules.MemberRule;
+import neotinkers.bridge.translator.legacy.LegacyRules.OverrideRule;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Applies the member rules of {@link LegacyRules} to one class tree (old names, after the SRG remap): renames,
+ * static helper redirects, constructor factories, override bridges, super call bridges and the Forge style mod
+ * constructor. Type renames happen afterwards in {@link LegacyTranslator}.
+ * <p>
+ * Every change is counted and every reference a rule could not handle is recorded, so the report can say exactly
+ * what was rewritten and what is left.
+ */
+public final class LegacyRewriter {
+    /** Forge's mod annotation and loading context, as the addon has them (before type renames). */
+    static final String FORGE_MOD = "Lnet/minecraftforge/fml/common/Mod;";
+    static final String FORGE_CONTEXT = "net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext";
+
+    private final LegacyRules rules;
+    private final Hierarchy hierarchy;
+
+    /** Totals across all classes this rewriter handled. */
+    private final Map<String, Integer> counts = new LinkedHashMap<>();
+    private final List<String> problems = new ArrayList<>();
+
+    public LegacyRewriter(LegacyRules rules, Hierarchy hierarchy) {
+        this.rules = rules;
+        this.hierarchy = hierarchy;
+    }
+
+    public Map<String, Integer> counts() {
+        return counts;
+    }
+
+    /** References no rule could handle (super calls to changed members and similar), with the class they are in. */
+    public List<String> problems() {
+        return problems;
+    }
+
+    private void count(String what) {
+        counts.merge(what, 1, Integer::sum);
+    }
+
+    /** Rewrites the class in place. Returns true when anything changed. */
+    public boolean rewrite(ClassNode c) {
+        int before = total();
+        renameAnnotationEnums(c);
+        Map<String, MethodNode> superBridges = new LinkedHashMap<>();
+        for (MethodNode m : new ArrayList<>(c.methods)) {
+            if (m.instructions != null && m.instructions.size() > 0) {
+                rewriteMethod(c, m, superBridges);
+            }
+        }
+        c.methods.addAll(superBridges.values());
+        addOverrideBridges(c);
+        adaptModConstructor(c);
+        return total() != before;
+    }
+
+    private int total() {
+        int t = 0;
+        for (int v : counts.values()) {
+            t += v;
+        }
+        return t;
+    }
+
+    /* Owner matching */
+
+    private boolean ownerMatches(String ruleOwner, String insnOwner) {
+        String finalRule = rules.mapType(ruleOwner);
+        String finalOwner = insnOwner.startsWith("[") ? insnOwner : rules.mapType(insnOwner);
+        return finalRule.equals(finalOwner) || ruleOwner.equals(insnOwner) || hierarchy.isSubtype(finalOwner, finalRule);
+    }
+
+    private MemberRule methodRule(String owner, String name, String desc) {
+        for (MemberRule r : rules.methodRules(name)) {
+            if ((r.anyDesc() || r.desc().equals(desc)) && ownerMatches(r.owner(), owner)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private MemberRule fieldRule(String owner, String name, String desc) {
+        for (MemberRule r : rules.fieldRules(name)) {
+            if ((r.anyDesc() || r.desc().equals(desc)) && ownerMatches(r.owner(), owner)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private MemberRule constructorRule(String owner, String desc) {
+        for (MemberRule r : rules.constructorRules(owner)) {
+            if (r.desc().equals(desc)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private OverrideRule overrideRule(String owner, String name, String oldDesc) {
+        for (OverrideRule r : rules.overrideRules(name + oldDesc)) {
+            if (ownerMatches(r.owner(), owner)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /* Annotations */
+
+    private void renameAnnotationEnums(ClassNode c) {
+        renameEnums(c.visibleAnnotations);
+        renameEnums(c.invisibleAnnotations);
+        for (MethodNode m : c.methods) {
+            renameEnums(m.visibleAnnotations);
+            renameEnums(m.invisibleAnnotations);
+        }
+        for (FieldNode f : c.fields) {
+            renameEnums(f.visibleAnnotations);
+            renameEnums(f.invisibleAnnotations);
+        }
+    }
+
+    private void renameEnums(List<AnnotationNode> list) {
+        if (list == null) {
+            return;
+        }
+        for (AnnotationNode a : list) {
+            renameEnumValues(a.values);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void renameEnumValues(List<Object> values) {
+        if (values == null) {
+            return;
+        }
+        for (int i = 1; i < values.size(); i += 2) {
+            Object v = values.get(i);
+            if (v instanceof String[] e && e.length == 2) {
+                String owner = Type.getType(e[0]).getInternalName();
+                MemberRule r = fieldRule(owner, e[1], e[0]);
+                if (r != null && r.action() == Action.RENAME) {
+                    values.set(i, new String[] {e[0], r.newName()});
+                    count("annotation enum value renamed");
+                }
+            } else if (v instanceof AnnotationNode nested) {
+                renameEnumValues(nested.values);
+            } else if (v instanceof List<?> l) {
+                List<Object> copy = new ArrayList<>((List<Object>) l);
+                for (int j = 0; j < copy.size(); j++) {
+                    Object x = copy.get(j);
+                    if (x instanceof String[] e && e.length == 2) {
+                        String owner = Type.getType(e[0]).getInternalName();
+                        MemberRule r = fieldRule(owner, e[1], e[0]);
+                        if (r != null && r.action() == Action.RENAME) {
+                            copy.set(j, new String[] {e[0], r.newName()});
+                            count("annotation enum value renamed");
+                        }
+                    } else if (x instanceof AnnotationNode nested) {
+                        renameEnumValues(nested.values);
+                    }
+                }
+                values.set(i, copy);
+            }
+        }
+    }
+
+    /* Method bodies */
+
+    private void rewriteMethod(ClassNode c, MethodNode m, Map<String, MethodNode> superBridges) {
+        InsnList insns = m.instructions;
+        // NEW instructions of types with constructor rules, most recent last (javac nests them strictly)
+        Map<String, Deque<TypeInsnNode>> pendingNew = new HashMap<>();
+        for (AbstractInsnNode insn = insns.getFirst(); insn != null; ) {
+            AbstractInsnNode next = insn.getNext();
+            if (insn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW && !rules.constructorRules(t.desc).isEmpty()) {
+                pendingNew.computeIfAbsent(t.desc, k -> new ArrayDeque<>()).push(t);
+            } else if (insn instanceof MethodInsnNode mi) {
+                rewriteCall(c, m, mi, pendingNew, superBridges);
+            } else if (insn instanceof FieldInsnNode fi) {
+                rewriteField(insns, fi);
+            } else if (insn instanceof InvokeDynamicInsnNode indy) {
+                rewriteIndy(indy);
+            } else if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof Handle h) {
+                Handle r = rewriteHandle(h);
+                if (r != h) {
+                    ldc.cst = r;
+                }
+            }
+            insn = next;
+        }
+    }
+
+    private void rewriteCall(ClassNode c, MethodNode m, MethodInsnNode mi, Map<String, Deque<TypeInsnNode>> pendingNew,
+                             Map<String, MethodNode> superBridges) {
+        if (mi.name.equals("<init>")) {
+            MemberRule r = constructorRule(mi.owner, mi.desc);
+            if (r == null) {
+                return;
+            }
+            Deque<TypeInsnNode> stack = pendingNew.get(mi.owner);
+            TypeInsnNode newInsn = stack == null ? null : stack.poll();
+            if (newInsn == null || !(newInsn.getNext() instanceof InsnNode dup) || dup.getOpcode() != Opcodes.DUP) {
+                problems.add(c.name + "." + m.name + ": super or this constructor call to " + mi.owner + mi.desc
+                        + " has no factory equivalent");
+                return;
+            }
+            m.instructions.remove(dup);
+            m.instructions.remove(newInsn);
+            mi.setOpcode(Opcodes.INVOKESTATIC);
+            mi.owner = r.newOwner();
+            mi.name = r.newName();
+            mi.desc = Descriptors.factory(r.owner(), r.desc());
+            mi.itf = false;
+            count("constructor to factory");
+            return;
+        }
+        MemberRule r = methodRule(mi.owner, mi.name, mi.desc);
+        if (r == null) {
+            if (mi.getOpcode() == Opcodes.INVOKESPECIAL && !mi.owner.equals(c.name)) {
+                OverrideRule ov = overrideRule(mi.owner, mi.name, mi.desc);
+                if (ov != null) {
+                    bridgeSuperCall(c, m, mi, ov, superBridges);
+                }
+            }
+            return;
+        }
+        if (mi.getOpcode() == Opcodes.INVOKESPECIAL && r.action() == Action.STATIC) {
+            OverrideRule ov = overrideRule(mi.owner, mi.name, mi.desc);
+            if (ov != null) {
+                bridgeSuperCall(c, m, mi, ov, superBridges);
+            } else {
+                problems.add(c.name + "." + m.name + ": super call to " + mi.owner + "." + mi.name + mi.desc
+                        + " changed and has no bridge");
+            }
+            return;
+        }
+        switch (r.action()) {
+            case RENAME -> {
+                if (!r.newOwner().equals(r.owner())) {
+                    mi.owner = r.newOwner();
+                }
+                mi.name = r.newName();
+                if (r.newDesc() != null) {
+                    mi.desc = r.newDesc();
+                }
+                count("method renamed");
+            }
+            case STATIC -> {
+                String helperDesc = mi.getOpcode() == Opcodes.INVOKESTATIC ? mi.desc : Descriptors.withReceiver(r.owner(), mi.desc);
+                mi.setOpcode(Opcodes.INVOKESTATIC);
+                mi.owner = r.newOwner();
+                mi.name = r.newName();
+                mi.desc = helperDesc;
+                mi.itf = false;
+                count("call to static helper");
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void rewriteField(InsnList insns, FieldInsnNode fi) {
+        MemberRule r = fieldRule(fi.owner, fi.name, fi.desc);
+        if (r == null) {
+            if (fi.getOpcode() == Opcodes.GETSTATIC && rules.unwraps(fi.owner, fi.desc)) {
+                // registry constants that became Holders: read the holder and unwrap it to the old value type
+                String valueType = Type.getType(fi.desc).getInternalName();
+                fi.desc = "Lnet/minecraft/core/Holder;";
+                InsnList after = new InsnList();
+                after.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/core/Holder", "value", "()Ljava/lang/Object;", true));
+                after.add(new TypeInsnNode(Opcodes.CHECKCAST, valueType));
+                insns.insert(fi, after);
+                count("holder constant unwrapped");
+            }
+            return;
+        }
+        if (r.action() == Action.RENAME) {
+            if (!r.newOwner().equals(r.owner())) {
+                fi.owner = r.newOwner();
+            }
+            fi.name = r.newName();
+            if (r.newDesc() != null) {
+                fi.desc = r.newDesc();
+            }
+            count("field renamed");
+            return;
+        }
+        boolean isStatic = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.PUTSTATIC;
+        boolean get = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.GETFIELD;
+        String desc = get ? Descriptors.fieldGetter(r.owner(), fi.desc, isStatic) : Descriptors.fieldSetter(r.owner(), fi.desc, isStatic);
+        String name = get ? r.newName() : "set" + Character.toUpperCase(r.newName().charAt(0)) + r.newName().substring(1);
+        insns.set(fi, new MethodInsnNode(Opcodes.INVOKESTATIC, r.newOwner(), name, desc, false));
+        count("field access to static helper");
+    }
+
+    private void rewriteIndy(InvokeDynamicInsnNode indy) {
+        for (int i = 0; i < indy.bsmArgs.length; i++) {
+            if (indy.bsmArgs[i] instanceof Handle h) {
+                Handle r = rewriteHandle(h);
+                if (r != h) {
+                    indy.bsmArgs[i] = r;
+                }
+            }
+        }
+    }
+
+    /** Method references and lambdas: the implementation handle follows the same rules as a call. */
+    private Handle rewriteHandle(Handle h) {
+        switch (h.getTag()) {
+            case Opcodes.H_NEWINVOKESPECIAL -> {
+                MemberRule r = constructorRule(h.getOwner(), h.getDesc());
+                if (r != null) {
+                    count("constructor reference to factory");
+                    return new Handle(Opcodes.H_INVOKESTATIC, r.newOwner(), r.newName(), Descriptors.factory(r.owner(), r.desc()), false);
+                }
+            }
+            case Opcodes.H_INVOKEVIRTUAL, Opcodes.H_INVOKEINTERFACE, Opcodes.H_INVOKESTATIC -> {
+                MemberRule r = methodRule(h.getOwner(), h.getName(), h.getDesc());
+                if (r != null) {
+                    if (r.action() == Action.RENAME) {
+                        count("method reference renamed");
+                        return new Handle(h.getTag(), r.newOwner().equals(r.owner()) ? h.getOwner() : r.newOwner(), r.newName(),
+                                r.newDesc() != null ? r.newDesc() : h.getDesc(), h.isInterface());
+                    }
+                    if (r.action() == Action.STATIC) {
+                        count("method reference to static helper");
+                        String desc = h.getTag() == Opcodes.H_INVOKESTATIC ? h.getDesc() : Descriptors.withReceiver(r.owner(), h.getDesc());
+                        return new Handle(Opcodes.H_INVOKESTATIC, r.newOwner(), r.newName(), desc, false);
+                    }
+                }
+            }
+            case Opcodes.H_GETFIELD, Opcodes.H_GETSTATIC -> {
+                MemberRule r = fieldRule(h.getOwner(), h.getName(), h.getDesc());
+                if (r != null && r.action() == Action.RENAME) {
+                    count("field reference renamed");
+                    return new Handle(h.getTag(), h.getOwner(), r.newName(), r.newDesc() != null ? r.newDesc() : h.getDesc(), h.isInterface());
+                }
+            }
+            default -> {
+            }
+        }
+        return h;
+    }
+
+    /* Bridges */
+
+    /**
+     * {@code super.oldMethod(args)} where the member changed: calls go through a private bridge that converts the
+     * arguments the way the override rule describes and does the super call with the new descriptor.
+     */
+    private void bridgeSuperCall(ClassNode c, MethodNode m, MethodInsnNode mi, OverrideRule ov, Map<String, MethodNode> superBridges) {
+        String bridgeName = "legacy$super$" + ov.name() + "$" + Integer.toHexString((mi.owner + ov.oldDesc()).hashCode());
+        String key = bridgeName + ov.oldDesc();
+        if (!superBridges.containsKey(key)) {
+            MethodNode b = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC, bridgeName, ov.oldDesc(), null, null);
+            // the new member is reached with the new descriptor; old args are converted to new ones by inverse rules
+            // only identity mappings can be inverted here, so a super bridge needs a rule whose args are all plain
+            Type[] oldArgs = Type.getArgumentTypes(ov.oldDesc());
+            Type[] newArgs = Type.getArgumentTypes(ov.newDesc());
+            int[] oldIndexForNew = new int[newArgs.length];
+            java.util.Arrays.fill(oldIndexForNew, -1);
+            for (int i = 0; i < ov.args().size(); i++) {
+                ArgSource a = ov.args().get(i);
+                if (a.newIndex() >= 0 && a.convOwner() == null) {
+                    oldIndexForNew[a.newIndex()] = i;
+                }
+            }
+            InsnList code = b.instructions;
+            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            int[] slots = slots(oldArgs, 1);
+            for (int j = 0; j < newArgs.length; j++) {
+                int oi = oldIndexForNew[j];
+                if (oi >= 0) {
+                    code.add(new VarInsnNode(oldArgs[oi].getOpcode(Opcodes.ILOAD), slots[oi]));
+                } else {
+                    // a new argument with no plain old source: pass the default for its type
+                    code.add(defaultValue(newArgs[j]));
+                    count("super bridge default argument");
+                }
+            }
+            code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, mi.owner, ov.newName(), ov.newDesc(), mi.itf));
+            Type oldRet = Type.getReturnType(ov.oldDesc());
+            Type newRet = Type.getReturnType(ov.newDesc());
+            if (oldRet.getSort() == Type.VOID) {
+                if (newRet.getSize() == 1) {
+                    code.add(new InsnNode(Opcodes.POP));
+                } else if (newRet.getSize() == 2) {
+                    code.add(new InsnNode(Opcodes.POP2));
+                }
+                code.add(new InsnNode(Opcodes.RETURN));
+            } else {
+                code.add(new InsnNode(oldRet.getOpcode(Opcodes.IRETURN)));
+            }
+            superBridges.put(key, b);
+            count("super call bridge");
+        }
+        mi.setOpcode(Opcodes.INVOKESPECIAL);
+        mi.owner = c.name;
+        mi.name = bridgeName;
+        mi.desc = ov.oldDesc();
+        mi.itf = (c.access & Opcodes.ACC_INTERFACE) != 0;
+    }
+
+    /** For each addon override of an old signature, add the new signature as a bridge to it. */
+    private void addOverrideBridges(ClassNode c) {
+        if (!rules.hasOverrides()) {
+            return;
+        }
+        List<MethodNode> added = new ArrayList<>();
+        for (MethodNode m : c.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) {
+                continue;
+            }
+            for (OverrideRule ov : rules.overrideRules(m.name + m.desc)) {
+                String finalOwner = rules.mapType(ov.owner());
+                if (!hierarchy.isSubtype(rules.mapType(c.name), finalOwner) || rules.mapType(c.name).equals(finalOwner)) {
+                    continue;
+                }
+                if (hasMethod(c, ov.newName(), ov.newDesc()) || hasMethod(added, ov.newName(), ov.newDesc())) {
+                    continue;
+                }
+                added.add(overrideBridge(c, m, ov));
+                count("override bridge");
+            }
+        }
+        c.methods.addAll(added);
+    }
+
+    private MethodNode overrideBridge(ClassNode c, MethodNode old, OverrideRule ov) {
+        int access = (old.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_SYNTHETIC;
+        MethodNode b = new MethodNode(access, ov.newName(), ov.newDesc(), null, null);
+        Type[] newArgs = Type.getArgumentTypes(ov.newDesc());
+        Type[] oldArgs = Type.getArgumentTypes(ov.oldDesc());
+        int[] slots = slots(newArgs, 1);
+        InsnList code = b.instructions;
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < ov.args().size(); i++) {
+            ArgSource a = ov.args().get(i);
+            if (a.newIndex() >= 0) {
+                code.add(new VarInsnNode(newArgs[a.newIndex()].getOpcode(Opcodes.ILOAD), slots[a.newIndex()]));
+                if (a.convOwner() != null) {
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, a.convOwner(), a.convName(),
+                            "(" + newArgs[a.newIndex()].getDescriptor() + ")" + oldArgs[i].getDescriptor(), false));
+                }
+            } else if (a.convOwner() != null) {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, a.convOwner(), a.convName(), "()" + oldArgs[i].getDescriptor(), false));
+            } else {
+                code.add(defaultValue(oldArgs[i]));
+            }
+        }
+        boolean itf = (c.access & Opcodes.ACC_INTERFACE) != 0;
+        code.add(new MethodInsnNode(itf ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, c.name, old.name, old.desc, itf));
+        Type oldRet = Type.getReturnType(ov.oldDesc());
+        Type newRet = Type.getReturnType(ov.newDesc());
+        if (ov.retOwner() != null) {
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ov.retOwner(), ov.retName(),
+                    "(" + oldRet.getDescriptor() + ")" + newRet.getDescriptor(), false));
+        }
+        code.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        return b;
+    }
+
+    /**
+     * Forge 47 mods may take the loading context as their only constructor argument; NeoForge would not call that,
+     * so a no-argument constructor that passes the legacy context is added.
+     */
+    private void adaptModConstructor(ClassNode c) {
+        if (!hasAnnotation(c.visibleAnnotations, FORGE_MOD) && !hasAnnotation(c.invisibleAnnotations, FORGE_MOD)) {
+            return;
+        }
+        String ctxDesc = "(L" + FORGE_CONTEXT + ";)V";
+        if (hasMethod(c, "<init>", "()V") || !hasMethod(c, "<init>", ctxDesc)) {
+            return;
+        }
+        MethodNode ctor = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        ctor.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        ctor.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, FORGE_CONTEXT, "get", "()L" + FORGE_CONTEXT + ";", false));
+        ctor.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, c.name, "<init>", ctxDesc, false));
+        ctor.instructions.add(new InsnNode(Opcodes.RETURN));
+        c.methods.add(ctor);
+        count("mod constructor adapted");
+    }
+
+    /* Helpers */
+
+    private static boolean hasAnnotation(List<AnnotationNode> list, String desc) {
+        if (list != null) {
+            for (AnnotationNode a : list) {
+                if (a.desc.equals(desc)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasMethod(ClassNode c, String name, String desc) {
+        return hasMethod(c.methods, name, desc);
+    }
+
+    private static boolean hasMethod(List<MethodNode> methods, String name, String desc) {
+        for (MethodNode m : methods) {
+            if (m.name.equals(name) && m.desc.equals(desc)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int[] slots(Type[] args, int first) {
+        int[] s = new int[args.length];
+        int slot = first;
+        for (int i = 0; i < args.length; i++) {
+            s[i] = slot;
+            slot += args[i].getSize();
+        }
+        return s;
+    }
+
+    private static AbstractInsnNode defaultValue(Type t) {
+        return switch (t.getSort()) {
+            case Type.BOOLEAN, Type.CHAR, Type.BYTE, Type.SHORT, Type.INT -> new InsnNode(Opcodes.ICONST_0);
+            case Type.LONG -> new InsnNode(Opcodes.LCONST_0);
+            case Type.FLOAT -> new InsnNode(Opcodes.FCONST_0);
+            case Type.DOUBLE -> new InsnNode(Opcodes.DCONST_0);
+            default -> new InsnNode(Opcodes.ACONST_NULL);
+        };
+    }
+}
