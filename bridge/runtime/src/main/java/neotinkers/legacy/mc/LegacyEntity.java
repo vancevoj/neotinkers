@@ -108,6 +108,22 @@ public final class LegacyEntity {
         return entity.level() instanceof ServerLevel level ? entity.getExperienceReward(level, null) : 0;
     }
 
+    private static java.lang.reflect.Method pierceSetter;
+
+    /** {@code arrow.setPierceLevel(level)}: private in 1.21.1 (piercing comes from enchantment effects). */
+    public static void setPierceLevel(AbstractArrow arrow, byte level) {
+        try {
+            if (pierceSetter == null) {
+                java.lang.reflect.Method m = AbstractArrow.class.getDeclaredMethod("setPierceLevel", byte.class);
+                m.setAccessible(true);
+                pierceSetter = m;
+            }
+            pierceSetter.invoke(arrow, level);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot set the pierce level of " + arrow, e);
+        }
+    }
+
     /** {@code entity.handleInsidePortal(pos)}: 1.21.1 portals tell the entity which portal it is in. */
     public static void handleInsidePortal(Entity entity, net.minecraft.core.BlockPos pos) {
         entity.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, pos);

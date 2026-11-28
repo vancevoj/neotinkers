@@ -153,7 +153,20 @@ public final class CodeAddonTranslator {
         Set<String> optional = new TreeSet<>();
         int datagenCount = 0;
         int clientOnly = 0;
-        for (FinalVerifier.Issue i : FinalVerifier.verify(classes.classes(), target, srg)) {
+        // members the addon's own access transformer opens (it is applied in game)
+        Set<String> opened = new HashSet<>();
+        if (remapped.accessTransformer() != null) {
+            for (neotinkers.bridge.translator.jar.AccessTransformer.Entry e : remapped.accessTransformer().entries()) {
+                if (e.isClass() || e.level().equals("private")) {
+                    continue;
+                }
+                String owner = rules.mapType(e.className().replace('.', '/'));
+                opened.add(owner + "." + (e.isWildcard() ? "*" : e.isMethod() ? e.member() + rules.mapDesc(e.desc()) : e.member()));
+            }
+        }
+        java.util.function.BiPredicate<String, String> isOpened = (owner, member) -> opened.contains(owner + "." + member)
+                || opened.contains(owner + ".*");
+        for (FinalVerifier.Issue i : FinalVerifier.verify(classes.classes(), target, srg, isOpened)) {
             if (rules.isUnusedHook(i.method())) {
                 continue;
             }

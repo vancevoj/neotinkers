@@ -61,4 +61,27 @@ public final class LegacyClient {
                                       float r, float g, float b, float a) {
         model.renderToBuffer(pose, consumer, light, overlay, FastColor.ARGB32.colorFromFloat(a, r, g, b));
     }
+
+    /** Collector for {@code initializeClient} style hooks: keeps the last accepted value, like Forge did. */
+    public static java.util.function.Consumer<?> collector() {
+        return new LastWins();
+    }
+
+    /** Hands the collected value (if any) to the real consumer, once. */
+    @SuppressWarnings("unchecked")
+    public static void flush(java.util.function.Consumer<?> collector, java.util.function.Consumer<?> target) {
+        Object v = ((LastWins) collector).value;
+        if (v != null) {
+            ((java.util.function.Consumer<Object>) target).accept(v);
+        }
+    }
+
+    private static final class LastWins implements java.util.function.Consumer<Object> {
+        private Object value;
+
+        @Override
+        public void accept(Object o) {
+            value = o;
+        }
+    }
 }

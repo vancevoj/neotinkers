@@ -34,4 +34,13 @@ public final class LegacyText {
     public static MutableComponent fromJson(String json) {
         return Component.Serializer.fromJson(json, LegacyContext.registries());
     }
+
+    /**
+     * {@code new Component.Serializer()}: the 1.20.1 Gson adapter for components. 1.21.1 has no such adapter (the class
+     * only holds static helpers); legacy code passes it to Gson builders, which Neo Mantle covers for books. Null is
+     * returned and the book registration skips it.
+     */
+    public static net.minecraft.network.chat.Component.Serializer componentSerializer() {
+        return null;
+    }
 }
