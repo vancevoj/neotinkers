@@ -58,6 +58,15 @@ public final class FinalVerifier {
      *                   methods in 1.20.1; may be empty
      */
     public static List<Issue> verify(Map<String, byte[]> classes, TargetClasspath target, Map<String, Set<String>> srgMethods) {
+        return verify(classes, target, srgMethods, (owner, member) -> false);
+    }
+
+    /**
+     * @param opened members the addon's access transformer opens: {@code (declaring class, name)} for fields and
+     *               {@code (declaring class, name + desc)} for methods, final names
+     */
+    public static List<Issue> verify(Map<String, byte[]> classes, TargetClasspath target, Map<String, Set<String>> srgMethods,
+                                     java.util.function.BiPredicate<String, String> opened) {
         Map<String, ClassInfo> own = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             own.put(e.getKey(), ClassInfo.read(e.getValue(), "addon"));
@@ -70,7 +79,7 @@ public final class FinalVerifier {
         Map<String, Map<String, String>> news = new HashMap<>();
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             String cls = e.getKey();
-            Collector col = new Collector(cls, resolver, lookup, issues, seen);
+            Collector col = new Collector(cls, resolver, lookup, issues, seen, opened);
             new ClassReader(e.getValue()).accept(col, ClassReader.SKIP_FRAMES);
             if (!col.missingSupers.isEmpty()) {
                 missingSupers.put(cls, col.missingSupers);
@@ -115,8 +124,12 @@ public final class FinalVerifier {
         /** Addon or other classes this class creates with NEW, and the first method doing it. */
         final Map<String, String> created = new HashMap<>();
 
-        Collector(String cls, Resolver resolver, ClassLookup lookup, List<Issue> issues, Set<String> seen) {
+        private final java.util.function.BiPredicate<String, String> opened;
+
+        Collector(String cls, Resolver resolver, ClassLookup lookup, List<Issue> issues, Set<String> seen,
+                  java.util.function.BiPredicate<String, String> opened) {
             super(Opcodes.ASM9);
+            this.opened = opened;
             this.cls = cls;
             this.resolver = resolver;
             this.lookup = lookup;
@@ -273,7 +286,15 @@ public final class FinalVerifier {
 
         private void report(Resolver.Resolution r, String ref, Kind missingKind) {
             switch (r.status()) {
-                case FOUND, UNKNOWN_HIERARCHY -> {
+                case FOUND -> {
+                    // a member that exists but became private (a 1.20.1 public constructor such as Component.Serializer)
+                    if (r.member() != null && (r.member().access() & Opcodes.ACC_PRIVATE) != 0 && r.declaring() != null
+                            && !"addon".equals(r.declaring().source())
+                            && !opened.test(r.declaring().name(), missingKind == Kind.MISSING_FIELD ? r.member().name() : r.member().name() + r.member().desc())) {
+                        issues.add(new Issue(missingKind, ref + " (private in 1.21.1)", cls, method));
+                    }
+                }
+                case UNKNOWN_HIERARCHY -> {
                 }
                 case MISSING_CLASS -> {
                     if (seen.add("C" + r.missingClass())) {

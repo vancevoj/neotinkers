@@ -118,6 +118,7 @@ public final class LegacyRewriter {
         adaptModConstructor(c);
         dropListenersOfMissingEvents(c);
         dropEmptySubscriber(c);
+        collectConsumerHooks(c);
         return total() != before;
     }
 
@@ -715,6 +716,43 @@ public final class LegacyRewriter {
         ctor.instructions.add(new InsnNode(Opcodes.RETURN));
         c.methods.add(ctor);
         count("mod constructor adapted");
+    }
+
+    /**
+     * Overrides of consumer hooks ({@code initializeClient}) that may accept more than once: Forge kept the last value,
+     * NeoForge throws on the second. The override is renamed and a wrapper runs it against a collector.
+     */
+    private void collectConsumerHooks(ClassNode c) {
+        if ((c.access & Opcodes.ACC_INTERFACE) != 0) {
+            return;
+        }
+        for (String[] hook : rules.collectHooks()) {
+            MethodNode m = null;
+            for (MethodNode x : c.methods) {
+                if (x.name.equals(hook[1]) && x.desc.equals(hook[2]) && (x.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0) {
+                    m = x;
+                }
+            }
+            if (m == null || !hierarchy.isSubtype(rules.mapType(c.name), rules.mapType(hook[0]))) {
+                continue;
+            }
+            String legacyName = "neotinkers$" + m.name;
+            m.name = legacyName;
+            m.access = (m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;
+            MethodNode w = new MethodNode(Opcodes.ACC_PUBLIC, hook[1], hook[2], null, null);
+            InsnList code = w.instructions;
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "neotinkers/legacy/mc/LegacyClient", "collector", "()Ljava/util/function/Consumer;", false));
+            code.add(new VarInsnNode(Opcodes.ASTORE, 2));
+            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            code.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, c.name, legacyName, hook[2], false));
+            code.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "neotinkers/legacy/mc/LegacyClient", "flush", "(Ljava/util/function/Consumer;Ljava/util/function/Consumer;)V", false));
+            code.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(w);
+            count("consumer hook made last value wins");
+        }
     }
 
     /**

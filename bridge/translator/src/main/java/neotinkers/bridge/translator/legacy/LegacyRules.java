@@ -112,6 +112,8 @@ public final class LegacyRules {
     private final java.util.Set<String> dropped = new java.util.HashSet<>();
     /** {@code owner.name} of methods whose mixin injections are dropped (the feature is lost, the addon still loads). */
     private final java.util.Set<String> droppedInjections = new java.util.HashSet<>();
+    /** {@code owner name desc} of consumer hooks whose overrides get Forge's "last accepted value wins" behaviour. */
+    private final List<String[]> collectHooks = new ArrayList<>();
     /** Names of Forge hooks that are never called on NeoForge. */
     private final java.util.Set<String> unused = new java.util.HashSet<>();
     private final List<String> errors = new ArrayList<>();
@@ -299,6 +301,12 @@ public final class LegacyRules {
                 need(t, 4);
                 dropped.add(t[1] + "." + t[2] + t[3]);
             }
+            case "collect" -> {
+                // collect <owner> <name> <desc>: an override that hands values to a Consumer may call accept more than once,
+                // Forge kept the last value, NeoForge throws: the override runs against a collector, the last value goes on
+                need(t, 4);
+                collectHooks.add(new String[] {t[1], t[2], t[3]});
+            }
             case "dropinject" -> {
                 // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
                 need(t, 3);
@@ -455,6 +463,10 @@ public final class LegacyRules {
     /** Old overrides (final owner names are not used: {@code owner.name+desc} as written in the rule). */
     public java.util.Set<String> droppedOverrides() {
         return java.util.Collections.unmodifiableSet(dropped);
+    }
+
+    public List<String[]> collectHooks() {
+        return Collections.unmodifiableList(collectHooks);
     }
 
     /** True when injections into {@code owner.name} are to be dropped (owner as the addon names it). */

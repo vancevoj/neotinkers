@@ -1,0 +1,145 @@
+package neotinkers.bridge.translator;
+
+import neotinkers.bridge.translator.legacy.Hierarchy;
+import neotinkers.bridge.translator.legacy.LegacyRules;
+import neotinkers.bridge.translator.legacy.LegacyTranslator;
+import neotinkers.bridge.translator.remap.RemappedClass;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Mixin rewriting, listeners of missing events and data generation stubs, on small synthetic classes. */
+class LegacyMixinTest {
+    private static final String ITEM = "net/minecraft/world/item/Item";
+    private static final String SWORD = "net/minecraft/world/item/SwordItem";
+    private static final String LEVEL = "Lnet/minecraft/world/level/Level;";
+    private static final String CONTEXT = "Lnet/minecraft/world/item/Item$TooltipContext;";
+    private static final String CI = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+    private static final String RULES = """
+            override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level
+            method net/minecraft/world/item/Item oldName ()V -> newName
+            """;
+
+    private static Hierarchy.Node target(String name) {
+        return switch (name) {
+            case SWORD -> new Hierarchy.Node(ITEM, List.of(), false);
+            case ITEM, "net/minecraft/world/level/Level" -> new Hierarchy.Node("java/lang/Object", List.of(), false);
+            default -> null;
+        };
+    }
+
+    private static Map<String, ClassNode> translate(java.util.function.UnaryOperator<LegacyTranslator> setup, Map<String, Map<String, String>> refmap,
+                                                    ClassNode... classes) {
+        Map<String, RemappedClass> in = new LinkedHashMap<>();
+        for (ClassNode c : classes) {
+            ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            c.accept(cw);
+            ClassNode copy = new ClassNode();
+            new ClassReader(cw.toByteArray()).accept(copy, 0);
+            in.put(c.name, new RemappedClass(c.name, copy, Set.of(), cw.toByteArray()));
+        }
+        LegacyRules rules = LegacyRules.parse(RULES);
+        assertTrue(rules.errors().isEmpty(), rules.errors().toString());
+        LegacyTranslator t = setup.apply(new LegacyTranslator(rules, LegacyMixinTest::target).withRefmap(refmap));
+        Map<String, ClassNode> out = new LinkedHashMap<>();
+        t.translate(in).classes().forEach((name, bytes) -> {
+            ClassNode n = new ClassNode();
+            new ClassReader(bytes).accept(n, 0);
+            out.put(name, n);
+        });
+        return out;
+    }
+
+    private static ClassNode cls(String name) {
+        ClassNode c = new ClassNode();
+        c.version = Opcodes.V17;
+        c.access = Opcodes.ACC_PUBLIC;
+        c.name = name;
+        c.superName = "java/lang/Object";
+        return c;
+    }
+
+    private static MethodNode method(int access, String name, String desc) {
+        MethodNode m = new MethodNode(access, name, desc, null, null);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        return m;
+    }
+
+    private static AnnotationNode annotation(String desc, Object... values) {
+        AnnotationNode a = new AnnotationNode(desc);
+        a.values = new ArrayList<>(List.of(values));
+        return a;
+    }
+
+    private static MethodNode find(ClassNode c, String name) {
+        return c.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElse(null);
+    }
+
+    @Test
+    void injectIntoChangedHookIsRetargetedWithBridgeHandler() {
+        ClassNode mixin = cls("a/SwordMixin");
+        mixin.visibleAnnotations = new ArrayList<>(List.of(annotation("Lorg/spongepowered/asm/mixin/Mixin;", "value", List.of(Type.getObjectType(SWORD)))));
+        MethodNode handler = method(Opcodes.ACC_PRIVATE, "onTooltip", "(" + LEVEL + CI + ")V");
+        AnnotationNode at = annotation("Lorg/spongepowered/asm/mixin/injection/At;", "value", "HEAD");
+        handler.visibleAnnotations = new ArrayList<>(List.of(annotation("Lorg/spongepowered/asm/mixin/injection/Inject;",
+                "method", List.of("tooltip"), "at", List.of(at))));
+        mixin.methods.add(handler);
+        Map<String, Map<String, String>> refmap = new HashMap<>();
+        refmap.put("a/SwordMixin", new HashMap<>(Map.of("tooltip", "L" + SWORD + ";appendHoverText(" + LEVEL + ")V")));
+
+        ClassNode out = translate(t -> t, refmap, mixin).get("a/SwordMixin");
+        assertEquals("L" + SWORD + ";appendHoverText(" + CONTEXT + ")V", refmap.get("a/SwordMixin").get("tooltip"));
+        MethodNode bridge = find(out, "onTooltip$neotinkersBridge");
+        assertNotNull(bridge, "bridge handler");
+        assertEquals("(" + CONTEXT + CI + ")V", bridge.desc);
+        assertNotNull(bridge.visibleAnnotations, "the @Inject moved to the bridge");
+        assertNull(find(out, "onTooltip").visibleAnnotations == null ? null : find(out, "onTooltip").visibleAnnotations.stream()
+                .filter(a -> a.desc.endsWith("Inject;")).findFirst().orElse(null), "old handler keeps no @Inject");
+    }
+
+    @Test
+    void listenerForMissingEventIsRemoved() {
+        ClassNode c = cls("a/Events");
+        String sub = "Lnet/minecraftforge/eventbus/api/SubscribeEvent;";
+        MethodNode missing = method(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onSwim", "(Lbe/florens/Missing;)V");
+        missing.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(sub)));
+        MethodNode present = method(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onLevel", "(" + LEVEL + ")V");
+        present.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(sub)));
+        c.methods.add(missing);
+        c.methods.add(present);
+        ClassNode out = translate(t -> t, new HashMap<>(), c).get("a/Events");
+        assertNull(find(out, "onSwim"));
+        assertNotNull(find(out, "onLevel"));
+    }
+
+    @Test
+    void dataGenerationInstanceMethodsAreStubbedStaticsKept() {
+        ClassNode c = cls("a/Recipes");
+        c.methods.add(method(Opcodes.ACC_PUBLIC, "buildRecipes", "()V"));
+        c.methods.add(method(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "register", "()V"));
+        ClassNode out = translate(t -> t.withStubs((cls, m) -> cls.equals("a/Recipes") && (m.access & Opcodes.ACC_STATIC) == 0),
+                new HashMap<>(), c).get("a/Recipes");
+        MethodNode stubbed = find(out, "buildRecipes");
+        assertTrue(stubbed.instructions.getFirst() instanceof TypeInsnNode t && t.desc.equals("java/lang/UnsupportedOperationException"));
+        assertEquals(Opcodes.RETURN, find(out, "register").instructions.getFirst().getOpcode());
+    }
+}

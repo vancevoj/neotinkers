@@ -146,3 +146,8 @@ method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/com
 method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
 method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
 method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability super superGetCapability
+
+# client extensions: an item or block may accept a second extension (after super); Forge kept the last, NeoForge throws
+collect net/minecraftforge/common/extensions/IForgeItem initializeClient (Ljava/util/function/Consumer;)V
+collect net/minecraftforge/common/extensions/IForgeBlock initializeClient (Ljava/util/function/Consumer;)V
+collect net/minecraftforge/fluids/FluidType initializeClient (Ljava/util/function/Consumer;)V
