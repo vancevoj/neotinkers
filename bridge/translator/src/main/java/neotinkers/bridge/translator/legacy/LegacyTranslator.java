@@ -65,7 +65,7 @@ public final class LegacyTranslator {
             nodes.put(copy.name, copy);
         }
         Hierarchy hierarchy = new Hierarchy(nodes, rules, target);
-        LegacyRewriter rewriter = new LegacyRewriter(rules, hierarchy);
+        LegacyRewriter rewriter = new LegacyRewriter(rules, hierarchy, nodes);
         Remapper types = new Remapper() {
             @Override
             public String map(String internalName) {

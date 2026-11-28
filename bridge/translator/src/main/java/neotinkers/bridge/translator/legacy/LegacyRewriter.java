@@ -44,14 +44,38 @@ public final class LegacyRewriter {
 
     private final LegacyRules rules;
     private final Hierarchy hierarchy;
+    /** The addon's classes by old name, to leave calls alone that resolve to the addon's own methods. */
+    private final Map<String, ClassNode> addon;
 
     /** Totals across all classes this rewriter handled. */
     private final Map<String, Integer> counts = new LinkedHashMap<>();
     private final List<String> problems = new ArrayList<>();
 
-    public LegacyRewriter(LegacyRules rules, Hierarchy hierarchy) {
+    public LegacyRewriter(LegacyRules rules, Hierarchy hierarchy, Map<String, ClassNode> addonClasses) {
         this.rules = rules;
         this.hierarchy = hierarchy;
+        this.addon = addonClasses;
+    }
+
+    /**
+     * True when {@code owner} or one of its addon superclasses declares the method itself: such a call reaches addon
+     * code (an override of the old signature), so redirecting or bridging it would skip that code or loop.
+     */
+    private boolean declaredInAddon(String owner, String name, String desc) {
+        String c = owner;
+        while (c != null) {
+            ClassNode n = addon.get(c);
+            if (n == null) {
+                return false;
+            }
+            for (MethodNode m : n.methods) {
+                if (m.name.equals(name) && m.desc.equals(desc)) {
+                    return true;
+                }
+            }
+            c = n.superName;
+        }
+        return false;
     }
 
     public Map<String, Integer> counts() {
@@ -221,18 +245,54 @@ public final class LegacyRewriter {
         }
     }
 
+    /**
+     * A type rename can turn an interface into a class or back (1.20.1 {@code BlockSource} was an interface, the
+     * 1.21.1 one is a record): calls on it get the invoke instruction that matches the final owner.
+     */
+    private void fixInvokeKind(MethodInsnNode mi) {
+        if (mi.getOpcode() != Opcodes.INVOKEVIRTUAL && mi.getOpcode() != Opcodes.INVOKEINTERFACE) {
+            return;
+        }
+        String finalOwner = rules.mapType(mi.owner);
+        if (finalOwner.equals(mi.owner) || finalOwner.startsWith("[")) {
+            return;
+        }
+        Hierarchy.Node n = hierarchy.node(finalOwner);
+        if (n == null) {
+            return;
+        }
+        if (n.isInterface() && mi.getOpcode() == Opcodes.INVOKEVIRTUAL) {
+            mi.setOpcode(Opcodes.INVOKEINTERFACE);
+            mi.itf = true;
+            count("invoke kind fixed");
+        } else if (!n.isInterface() && mi.getOpcode() == Opcodes.INVOKEINTERFACE) {
+            mi.setOpcode(Opcodes.INVOKEVIRTUAL);
+            mi.itf = false;
+            count("invoke kind fixed");
+        }
+    }
+
     private void rewriteCall(ClassNode c, MethodNode m, MethodInsnNode mi, Map<String, Deque<TypeInsnNode>> pendingNew,
                              Map<String, MethodNode> superBridges) {
+        rewriteCall0(c, m, mi, pendingNew, superBridges);
+        fixInvokeKind(mi);
+    }
+
+    private void rewriteCall0(ClassNode c, MethodNode m, MethodInsnNode mi, Map<String, Deque<TypeInsnNode>> pendingNew,
+                              Map<String, MethodNode> superBridges) {
         if (mi.name.equals("<init>")) {
             MemberRule r = constructorRule(mi.owner, mi.desc);
             if (r == null) {
+                adaptSuperConstructor(m, mi);
                 return;
             }
             Deque<TypeInsnNode> stack = pendingNew.get(mi.owner);
             TypeInsnNode newInsn = stack == null ? null : stack.poll();
             if (newInsn == null || !(newInsn.getNext() instanceof InsnNode dup) || dup.getOpcode() != Opcodes.DUP) {
-                problems.add(c.name + "." + m.name + ": super or this constructor call to " + mi.owner + mi.desc
-                        + " has no factory equivalent");
+                if (!adaptSuperConstructor(m, mi)) {
+                    problems.add(c.name + "." + m.name + ": super or this constructor call to " + mi.owner + mi.desc
+                            + " has no factory equivalent");
+                }
                 return;
             }
             m.instructions.remove(dup);
@@ -245,6 +305,9 @@ public final class LegacyRewriter {
             count("constructor to factory");
             return;
         }
+        if (mi.getOpcode() != Opcodes.INVOKESTATIC && declaredInAddon(mi.owner, mi.name, mi.desc)) {
+            return;
+        }
         MemberRule r = methodRule(mi.owner, mi.name, mi.desc);
         if (r == null) {
             if (mi.getOpcode() == Opcodes.INVOKESPECIAL && !mi.owner.equals(c.name)) {
@@ -255,7 +318,7 @@ public final class LegacyRewriter {
             }
             return;
         }
-        if (mi.getOpcode() == Opcodes.INVOKESPECIAL && r.action() == Action.STATIC) {
+        if (mi.getOpcode() == Opcodes.INVOKESPECIAL && r.action() == Action.STATIC && !r.superSafe()) {
             OverrideRule ov = overrideRule(mi.owner, mi.name, mi.desc);
             if (ov != null) {
                 bridgeSuperCall(c, m, mi, ov, superBridges);
@@ -291,21 +354,18 @@ public final class LegacyRewriter {
     }
 
     private void rewriteField(InsnList insns, FieldInsnNode fi) {
+        String origOwner = fi.owner, origName = fi.name, origDesc = fi.desc;
         MemberRule r = fieldRule(fi.owner, fi.name, fi.desc);
-        if (r == null) {
-            if (fi.getOpcode() == Opcodes.GETSTATIC && rules.unwraps(fi.owner, fi.desc)) {
-                // registry constants that became Holders: read the holder and unwrap it to the old value type
-                String valueType = Type.getType(fi.desc).getInternalName();
-                fi.desc = "Lnet/minecraft/core/Holder;";
-                InsnList after = new InsnList();
-                after.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/core/Holder", "value", "()Ljava/lang/Object;", true));
-                after.add(new TypeInsnNode(Opcodes.CHECKCAST, valueType));
-                insns.insert(fi, after);
-                count("holder constant unwrapped");
-            }
+        if (r != null && r.action() == Action.STATIC) {
+            boolean isStatic = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.PUTSTATIC;
+            boolean get = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.GETFIELD;
+            String desc = get ? Descriptors.fieldGetter(r.owner(), fi.desc, isStatic) : Descriptors.fieldSetter(r.owner(), fi.desc, isStatic);
+            String name = get ? r.newName() : "set" + Character.toUpperCase(r.newName().charAt(0)) + r.newName().substring(1);
+            insns.set(fi, new MethodInsnNode(Opcodes.INVOKESTATIC, r.newOwner(), name, desc, false));
+            count("field access to static helper");
             return;
         }
-        if (r.action() == Action.RENAME) {
+        if (r != null) {
             if (!r.newOwner().equals(r.owner())) {
                 fi.owner = r.newOwner();
             }
@@ -314,14 +374,29 @@ public final class LegacyRewriter {
                 fi.desc = r.newDesc();
             }
             count("field renamed");
+        }
+        if (fi.getOpcode() != Opcodes.GETSTATIC) {
             return;
         }
-        boolean isStatic = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.PUTSTATIC;
-        boolean get = fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.GETFIELD;
-        String desc = get ? Descriptors.fieldGetter(r.owner(), fi.desc, isStatic) : Descriptors.fieldSetter(r.owner(), fi.desc, isStatic);
-        String name = get ? r.newName() : "set" + Character.toUpperCase(r.newName().charAt(0)) + r.newName().substring(1);
-        insns.set(fi, new MethodInsnNode(Opcodes.INVOKESTATIC, r.newOwner(), name, desc, false));
-        count("field access to static helper");
+        if (rules.unwraps(origOwner, origName, origDesc)) {
+            // registry constants that became Holders: read the holder and unwrap it to the old value type
+            String valueType = Type.getType(origDesc).getInternalName();
+            fi.desc = rules.unwrapDesc(origOwner, origDesc);
+            InsnList after = new InsnList();
+            after.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/core/Holder", "value", "()Ljava/lang/Object;", true));
+            after.add(new TypeInsnNode(Opcodes.CHECKCAST, valueType));
+            insns.insert(fi, after);
+            count("holder constant unwrapped");
+            return;
+        }
+        String[] resolver = rules.resolver(origOwner, origDesc);
+        if (resolver != null) {
+            // data driven registry entries (enchantments): the constant is a ResourceKey, resolved at use time
+            fi.desc = "Lnet/minecraft/resources/ResourceKey;";
+            insns.insert(fi, new MethodInsnNode(Opcodes.INVOKESTATIC, resolver[0], resolver[1],
+                    "(Lnet/minecraft/resources/ResourceKey;)" + origDesc, false));
+            count("registry key constant resolved");
+        }
     }
 
     private void rewriteIndy(InvokeDynamicInsnNode indy) {
@@ -373,6 +448,30 @@ public final class LegacyRewriter {
         return h;
     }
 
+    /** Applies a superctor rule to a super/this constructor call; false when there is none. */
+    private boolean adaptSuperConstructor(MethodNode m, MethodInsnNode mi) {
+        LegacyRules.SuperCtorRule sr = rules.superCtorRule(mi.owner, mi.desc);
+        if (sr == null) {
+            return false;
+        }
+        InsnList before = new InsnList();
+        for (String op : sr.ops()) {
+            if (op.equals("swap")) {
+                before.add(new InsnNode(Opcodes.SWAP));
+            } else if (op.startsWith("conv:")) {
+                String[] parts = op.substring(5).split(":", 2);
+                int dot = parts[0].lastIndexOf('.');
+                before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, parts[0].substring(0, dot), parts[0].substring(dot + 1), parts[1], false));
+            } else {
+                throw new IllegalStateException("unknown superctor op " + op + " (line " + sr.line() + ")");
+            }
+        }
+        m.instructions.insertBefore(mi, before);
+        mi.desc = sr.newDesc();
+        count("super constructor adapted");
+        return true;
+    }
+
     /* Bridges */
 
     /**
@@ -400,11 +499,21 @@ public final class LegacyRewriter {
             code.add(new VarInsnNode(Opcodes.ALOAD, 0));
             int[] slots = slots(oldArgs, 1);
             for (int j = 0; j < newArgs.length; j++) {
-                int oi = oldIndexForNew[j];
-                if (oi >= 0) {
+                ArgSource src = ov.superArgs() == null ? null : ov.superArgs().get(j);
+                if (src != null && src.newIndex() >= 0) {
+                    // superargs indices refer to the OLD arguments
+                    code.add(new VarInsnNode(oldArgs[src.newIndex()].getOpcode(Opcodes.ILOAD), slots[src.newIndex()]));
+                    if (src.convOwner() != null) {
+                        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, src.convOwner(), src.convName(),
+                                "(" + oldArgs[src.newIndex()].getDescriptor() + ")" + newArgs[j].getDescriptor(), false));
+                    }
+                } else if (src != null && src.convOwner() != null) {
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, src.convOwner(), src.convName(), "()" + newArgs[j].getDescriptor(), false));
+                } else if (src == null && oldIndexForNew[j] >= 0) {
+                    int oi = oldIndexForNew[j];
                     code.add(new VarInsnNode(oldArgs[oi].getOpcode(Opcodes.ILOAD), slots[oi]));
                 } else {
-                    // a new argument with no plain old source: pass the default for its type
+                    // a new argument with no source: pass the default for its type
                     code.add(defaultValue(newArgs[j]));
                     count("super bridge default argument");
                 }
@@ -412,7 +521,11 @@ public final class LegacyRewriter {
             code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, mi.owner, ov.newName(), ov.newDesc(), mi.itf));
             Type oldRet = Type.getReturnType(ov.oldDesc());
             Type newRet = Type.getReturnType(ov.newDesc());
-            if (oldRet.getSort() == Type.VOID) {
+            if (ov.superRetOwner() != null && oldRet.getSort() != Type.VOID) {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ov.superRetOwner(), ov.superRetName(),
+                        "(" + newRet.getDescriptor() + ")" + oldRet.getDescriptor(), false));
+                code.add(new InsnNode(oldRet.getOpcode(Opcodes.IRETURN)));
+            } else if (oldRet.getSort() == Type.VOID) {
                 if (newRet.getSize() == 1) {
                     code.add(new InsnNode(Opcodes.POP));
                 } else if (newRet.getSize() == 2) {
@@ -464,6 +577,11 @@ public final class LegacyRewriter {
         Type[] oldArgs = Type.getArgumentTypes(ov.oldDesc());
         int[] slots = slots(newArgs, 1);
         InsnList code = b.instructions;
+        for (ArgSource p : ov.pre()) {
+            // stash context the old method has no parameter for (registry provider, entity data builder...)
+            code.add(new VarInsnNode(newArgs[p.newIndex()].getOpcode(Opcodes.ILOAD), slots[p.newIndex()]));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, p.convOwner(), p.convName(), "(" + newArgs[p.newIndex()].getDescriptor() + ")V", false));
+        }
         code.add(new VarInsnNode(Opcodes.ALOAD, 0));
         for (int i = 0; i < ov.args().size(); i++) {
             ArgSource a = ov.args().get(i);
@@ -484,8 +602,10 @@ public final class LegacyRewriter {
         Type oldRet = Type.getReturnType(ov.oldDesc());
         Type newRet = Type.getReturnType(ov.newDesc());
         if (ov.retOwner() != null) {
-            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ov.retOwner(), ov.retName(),
-                    "(" + oldRet.getDescriptor() + ")" + newRet.getDescriptor(), false));
+            String convDesc = oldRet.getSort() == Type.VOID ? "()" + newRet.getDescriptor() : "(" + oldRet.getDescriptor() + ")" + newRet.getDescriptor();
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ov.retOwner(), ov.retName(), convDesc, false));
+        } else if (oldRet.getSort() != Type.VOID && newRet.getSort() == Type.VOID) {
+            code.add(new InsnNode(oldRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
         }
         code.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
         return b;

@@ -31,9 +31,14 @@ public final class MetadataTranslator {
     /**
      * @param descriptionNote   line appended to every mod description (null for none)
      * @param lowCodeIfNoClasses write {@code lowcodefml} for jars without class files, so no entrypoint is needed
+     * @param runtimeDependency  mod id every translated mod requires and loads after (the legacy runtime for code addons), or null
      */
-    public record Options(String descriptionNote, boolean lowCodeIfNoClasses) {
-        public static final Options DEFAULT = new Options(null, false);
+    public record Options(String descriptionNote, boolean lowCodeIfNoClasses, String runtimeDependency) {
+        public static final Options DEFAULT = new Options(null, false, null);
+
+        public Options(String descriptionNote, boolean lowCodeIfNoClasses) {
+            this(descriptionNote, lowCodeIfNoClasses, null);
+        }
     }
 
     public Result translate(JarModel jar, TargetVersions tv) {
@@ -140,6 +145,17 @@ public final class MetadataTranslator {
                 if (d.raw().get(extra) instanceof String s) {
                     w.kv(extra, s);
                 }
+            }
+        }
+
+        if (options.runtimeDependency() != null) {
+            for (String modId : src.modIds()) {
+                w.blank().arrayTable("dependencies." + TomlWriter.key(modId));
+                w.kv("modId", options.runtimeDependency());
+                w.kv("type", "required");
+                w.kv("versionRange", "*");
+                w.kv("ordering", "AFTER");
+                w.kv("side", "BOTH");
             }
         }
 

@@ -1,0 +1,145 @@
+package neotinkers.legacy.mc;
+
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gameevent.GameEvent;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** Entity calls that changed in 1.21.1. */
+public final class LegacyEntity {
+    private static final ThreadLocal<SynchedEntityData.Builder> DATA_BUILDER = new ThreadLocal<>();
+    /** Knockback is enchantment driven in 1.21.1; legacy code that sets it keeps reading back its own value. */
+    private static final Map<AbstractArrow, Integer> KNOCKBACK = new WeakHashMap<>();
+    /** Forge's per arrow ignoredEntities set, kept apart from the vanilla piercing set. */
+    private static final Map<AbstractArrow, IntOpenHashSet> IGNORED = new WeakHashMap<>();
+    private static final java.lang.invoke.MethodHandle SET_PICKUP;
+
+    static {
+        java.lang.invoke.MethodHandle h;
+        try {
+            h = java.lang.invoke.MethodHandles.privateLookupIn(AbstractArrow.class, java.lang.invoke.MethodHandles.lookup())
+                    .findVirtual(AbstractArrow.class, "setPickupItemStack", java.lang.invoke.MethodType.methodType(void.class, ItemStack.class));
+        } catch (ReflectiveOperationException e) {
+            h = null;
+        }
+        SET_PICKUP = h;
+    }
+
+    private LegacyEntity() {
+    }
+
+    public static void setSecondsOnFire(Entity entity, int seconds) {
+        entity.igniteForSeconds(seconds);
+    }
+
+    /**
+     * 1.21.1 hands {@code defineSynchedData} a builder; the bridge stashes it here before calling the legacy
+     * no-argument method, whose {@code entityData.define(...)} calls then land in {@link #define}.
+     */
+    public static void pushDataBuilder(SynchedEntityData.Builder builder) {
+        DATA_BUILDER.set(builder);
+    }
+
+    public static SynchedEntityData.Builder dataBuilder() {
+        return DATA_BUILDER.get();
+    }
+
+    /** {@code entityData.define(key, value)}: the entity data does not exist yet in 1.21.1 (its field is still null). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void define(SynchedEntityData data, EntityDataAccessor key, Object value) {
+        SynchedEntityData.Builder builder = DATA_BUILDER.get();
+        if (builder == null) {
+            throw new IllegalStateException("legacy entity data defined outside defineSynchedData: " + key);
+        }
+        builder.define(key, value);
+    }
+
+    public static void startAutoSpinAttack(Player player, int ticks) {
+        player.startAutoSpinAttack(ticks, 8.0F, ItemStack.EMPTY);
+    }
+
+    /** Whether an arrow came from a crossbow is derived from its weapon in 1.21.1. */
+    public static void setShotFromCrossbow(AbstractArrow arrow, boolean fromCrossbow) {
+    }
+
+    public static void setKnockback(AbstractArrow arrow, int knockback) {
+        synchronized (KNOCKBACK) {
+            KNOCKBACK.put(arrow, knockback);
+        }
+    }
+
+    public static int getKnockback(AbstractArrow arrow) {
+        synchronized (KNOCKBACK) {
+            return KNOCKBACK.getOrDefault(arrow, 0);
+        }
+    }
+
+    public static void gameEvent(Entity entity, GameEvent event, Entity source) {
+        entity.gameEvent(BuiltInRegistries.GAME_EVENT.wrapAsHolder(event), source);
+    }
+
+    public static void gameEvent(Entity entity, GameEvent event) {
+        entity.gameEvent(BuiltInRegistries.GAME_EVENT.wrapAsHolder(event));
+    }
+
+    /** The break animation and sound; 1.21.1 takes the broken item, which legacy callers have already used up. */
+    public static void broadcastBreakEvent(LivingEntity entity, EquipmentSlot slot) {
+        entity.onEquippedItemBroken(entity.getItemBySlot(slot).getItem(), slot);
+    }
+
+    public static void broadcastBreakEvent(LivingEntity entity, InteractionHand hand) {
+        broadcastBreakEvent(entity, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+    }
+
+    public static int getExperienceReward(LivingEntity entity) {
+        return entity.level() instanceof ServerLevel level ? entity.getExperienceReward(level, null) : 0;
+    }
+
+    public static boolean canChangeDimensions(Entity entity) {
+        return entity.canChangeDimensions(entity.level(), entity.level());
+    }
+
+    public static IntOpenHashSet ignoredEntities(AbstractArrow arrow) {
+        synchronized (IGNORED) {
+            return IGNORED.computeIfAbsent(arrow, a -> new IntOpenHashSet());
+        }
+    }
+
+    public static void setIgnoredEntities(AbstractArrow arrow, IntOpenHashSet set) {
+        synchronized (IGNORED) {
+            if (set == null) {
+                IGNORED.remove(arrow);
+            } else {
+                IGNORED.put(arrow, set);
+            }
+        }
+    }
+
+    public static ItemStack tridentItem(ThrownTrident trident) {
+        return trident.getPickupItemStackOrigin();
+    }
+
+    public static void setTridentItem(ThrownTrident trident, ItemStack stack) {
+        if (SET_PICKUP == null) {
+            return;
+        }
+        try {
+            SET_PICKUP.invoke((AbstractArrow) trident, stack);
+        } catch (Throwable t) {
+            throw new IllegalStateException("could not set the trident item", t);
+        }
+    }
+}

@@ -8,12 +8,17 @@ dependencies {
     testImplementation 'net.neoforged.fancymodloader:loader:4.0.24'
 }
 
-// engine classes plus the translator library; ASM, Gson and slf4j come from the game's service and boot layers
+// engine classes plus the translator library; ASM, Gson and slf4j come from the game's service and boot layers.
+// The legacy runtime mod (bridge/runtime) rides along as a resource; the engine adds it to the game for code addons.
 tasks.register('engineJar', Jar) {
     archiveFileName = 'engine.jar'
     destinationDirectory = layout.buildDirectory.dir('engine')
     from sourceSets.main.output
     from(project(':translator').sourceSets.main.output)
+    from(project(':runtime').tasks.named('jar')) {
+        into 'neotinkers/bridge/engine'
+        rename { 'legacy-runtime.jar' }
+    }
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }
