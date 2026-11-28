@@ -31,7 +31,7 @@ import java.util.Set;
  * {@code @Shadow}, {@code @Overwrite}, {@code @Accessor} and {@code @Invoker}. Selectors go through the
  * (remapped) refmap exactly like Mixin does. Locals, ordinals and slices are not checked.
  */
-final class MixinChecker {
+public final class MixinChecker {
     private static final Set<String> INJECTORS = Set.of("Inject", "Redirect", "ModifyVariable", "ModifyArg", "ModifyArgs",
             "ModifyConstant", "WrapOperation", "WrapWithCondition", "ModifyExpressionValue", "ModifyReturnValue",
             "ModifyReceiver", "WrapMethod");
@@ -45,11 +45,19 @@ final class MixinChecker {
     private final List<MixinIssue> issues = new ArrayList<>();
 
     MixinChecker(TargetClasspath target, Resolver resolver, ForgeCoverage forge, JarModel jar, AddonRemapper.Result remapped) {
+        this(target, resolver, forge, jar, remapped.refmaps());
+    }
+
+    /**
+     * @param refmaps refmaps by jar path, already in the names the classes use (for translated addons: after the
+     *                legacy rewrite, so the check sees exactly what Mixin will see in game)
+     */
+    public MixinChecker(TargetClasspath target, Resolver resolver, ForgeCoverage forge, JarModel jar, Map<String, JsonObject> refmaps) {
         this.target = target;
         this.resolver = resolver;
         this.forge = forge;
         this.jar = jar;
-        for (JsonObject rm : remapped.refmaps().values()) {
+        for (JsonObject rm : refmaps.values()) {
             JsonObject mappings = Json.obj(rm, "mappings");
             if (mappings == null) {
                 continue;
@@ -68,7 +76,7 @@ final class MixinChecker {
         }
     }
 
-    List<MixinIssue> check(Map<String, ClassNode> own) {
+    public List<MixinIssue> check(Map<String, ClassNode> own) {
         for (String cfgName : jar.mixinConfigNames()) {
             MixinConfig cfg = jar.mixinConfigs().get(cfgName);
             if (cfg == null || !cfg.present()) {

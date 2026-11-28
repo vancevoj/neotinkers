@@ -72,7 +72,9 @@ public final class LegacyScanMain {
         Map<String, Integer> all = new HashMap<>();
         Map<String, Set<String>> users = new HashMap<>();
         try (TargetClasspath target = tb.build()) {
-            LegacyTranslator translator = new LegacyTranslator(rules, LegacyTranslator.nodes(target::get));
+            // the exact pipeline the engine runs in game (rewrite, data generation stubs, verification, mixins)
+            neotinkers.bridge.translator.legacy.CodeAddonTranslator translator = new neotinkers.bridge.translator.legacy.CodeAddonTranslator(table, rules);
+            neotinkers.bridge.translator.meta.TargetVersions versions = neotinkers.bridge.translator.meta.TargetVersions.of("*", "*");
             for (Path p : addons) {
                 String name = p.getFileName().toString();
                 JarModel jar;
@@ -82,49 +84,22 @@ public final class LegacyScanMain {
                     o.println("== " + name + ": unreadable " + e);
                     continue;
                 }
-                AddonRemapper.Result remapped = new AddonRemapper(table).remap(jar);
-                LegacyTranslator.Result r = translator.translate(remapped.classes());
-                Map<String, Set<String>> srg = new HashMap<>();
-                for (RemappedClass rc : remapped.classes().values()) {
-                    Set<String> s = new HashSet<>();
-                    for (String m : rc.srgMethods()) {
-                        String n = m.substring(0, m.indexOf('('));
-                        s.add(n + mapDesc(rules, m.substring(m.indexOf('('))));
-                    }
-                    srg.put(rules.mapType(rc.name()), s);
-                }
-                List<FinalVerifier.Issue> all0 = FinalVerifier.verify(r.classes(), target, srg);
-                Map<String, org.objectweb.asm.tree.ClassNode> own = new LinkedHashMap<>();
-                Map<String, neotinkers.bridge.translator.verify.ClassInfo> ownInfo = new LinkedHashMap<>();
-                for (RemappedClass rc : remapped.classes().values()) {
-                    own.put(rc.name(), rc.node());
-                    ownInfo.put(rc.name(), neotinkers.bridge.translator.verify.ClassInfo.of(rc.node(), "addon"));
-                }
-                neotinkers.bridge.translator.verify.DatagenDetector datagen = neotinkers.bridge.translator.verify.DatagenDetector.detect(own,
-                        new neotinkers.bridge.translator.verify.Resolver(new neotinkers.bridge.translator.verify.ClassLookup(ownInfo, Map.of(), target)),
-                        new neotinkers.bridge.translator.verify.ForgeCoverage(target));
-                List<FinalVerifier.Issue> issues = new ArrayList<>();
-                int dg = 0, opt = 0;
-                Set<String> optionalMods = new java.util.TreeSet<>();
-                for (FinalVerifier.Issue i : all0) {
-                    if (rules.isUnusedHook(i.method())) {
-                        continue;
-                    }
-                    if (i.kind() == FinalVerifier.Kind.LOST_OVERRIDE && rules.isDroppedOverride(i.ref().substring(i.ref().lastIndexOf('.', i.ref().indexOf('(')) + 1))) {
-                        continue;
-                    }
-                    switch (FinalVerifier.scope(i, datagen::isDatagen, r.classes()::containsKey)) {
-                        case DATAGEN -> dg++;
-                        case OPTIONAL_MOD -> {
-                            opt++;
-                            String ref = i.ref();
-                            optionalMods.add(ref.contains("/") ? ref.substring(0, ref.indexOf('/', ref.indexOf('/') + 1) < 0 ? ref.length() : ref.indexOf('/', ref.indexOf('/') + 1)) : ref);
-                        }
-                        case CLIENT_ONLY -> dg += 0;
-                        case RUNTIME -> issues.add(i);
+                neotinkers.bridge.translator.legacy.CodeAddonTranslator.Result res = translator.translate(jar, target, versions, "scan");
+                List<FinalVerifier.Issue> issues = res.runtimeIssues();
+                int dg = res.datagenIssues();
+                int opt = res.optionalMods().size();
+                Set<String> optionalMods = res.optionalMods();
+                int classCount = 0;
+                for (String e : res.jar().entries().keySet()) {
+                    if (e.endsWith(".class")) {
+                        classCount++;
                     }
                 }
-                o.println("== " + name + ": " + r.classes().size() + " classes, " + r.rewrittenClasses() + " rewritten, "
+                final int classes = classCount;
+                record R(Map<String, Integer> counts, List<String> problems) {
+                }
+                R r = new R(res.counts(), res.problems());
+                o.println("== " + name + ": " + classes + " classes, "
                         + issues.size() + " runtime issues (+" + dg + " datagen, +" + opt + " optional mod " + optionalMods + "), changes " + r.counts());
                 for (String pr : r.problems()) {
                     o.println("   problem: " + pr);

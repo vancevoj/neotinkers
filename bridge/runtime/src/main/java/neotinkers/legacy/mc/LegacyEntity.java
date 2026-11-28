@@ -108,6 +108,25 @@ public final class LegacyEntity {
         return entity.level() instanceof ServerLevel level ? entity.getExperienceReward(level, null) : 0;
     }
 
+    /** {@code entity.handleInsidePortal(pos)}: 1.21.1 portals tell the entity which portal it is in. */
+    public static void handleInsidePortal(Entity entity, net.minecraft.core.BlockPos pos) {
+        entity.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, pos);
+    }
+
+    /** {@code TheEndGatewayBlockEntity.canEntityTeleport(entity)} as in 1.20.1. */
+    public static boolean canEntityTeleport(Entity entity) {
+        return net.minecraft.world.entity.EntitySelector.NO_SPECTATORS.test(entity) && !entity.getRootVehicle().isOnPortalCooldown();
+    }
+
+    /** {@code TheEndGatewayBlockEntity.teleportEntity(...)}: the gateway now teleports through the portal logic. */
+    public static void teleportEntity(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                                      net.minecraft.world.level.block.state.BlockState state, Entity entity,
+                                      net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
+        if (!level.isClientSide) {
+            entity.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY, pos);
+        }
+    }
+
     public static boolean canChangeDimensions(Entity entity) {
         return entity.canChangeDimensions(entity.level(), entity.level());
     }

@@ -136,6 +136,18 @@ final class JsonRules {
 
     /** Top level {@code conditions} with loading conditions (entries carry {@code type}) become neoforge:conditions. */
     private static void loadingConditions(JsonObject o, Ctx ctx) {
+        // Mantle 1.20.1 recipes could carry one loading condition under "condition"; NeoForge only reads its own key
+        if (ctx.category == Category.RECIPE && o.has("condition") && o.get("condition").isJsonObject()
+                && o.getAsJsonObject("condition").has("type")) {
+            JsonObject cond = o.remove("condition").getAsJsonObject();
+            JsonArray list = Json.array(o, "neoforge:conditions");
+            if (list == null) {
+                list = new JsonArray();
+                o.add("neoforge:conditions", list);
+            }
+            list.add(cond);
+            ctx.changed = true;
+        }
         // Tinkers' own JSON (fluid effects, mob equipment, ...) uses a "conditions" field of its own that kept its name
         for (String key : ctx.category == Category.TINKERING ? List.of("forge:conditions") : List.of("conditions", "forge:conditions")) {
             JsonArray a = Json.array(o, key);
@@ -434,7 +446,9 @@ final class JsonRules {
                 }
             }
         }
-        if ((ctx.category == Category.TINKERING || fn != null || "modifiers".equals(parentKey)) && Json.isString(o.get("operation"))) {
+        // attribute modifier operations only: Tinkers' stat modules have operations of their own with the same names
+        if ((ctx.category == Category.TINKERING || fn != null || "modifiers".equals(parentKey)) && Json.isString(o.get("operation"))
+                && o.has("attribute")) {
             String op = OPERATION_RENAMES.get(o.get("operation").getAsString());
             if (op != null) {
                 o.addProperty("operation", op);

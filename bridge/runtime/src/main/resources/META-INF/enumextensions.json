@@ -1,0 +1,148 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_0",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_0"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_1",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_1"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_2",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_2"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_3",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_3"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_4",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_4"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_5",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_5"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_6",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_6"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_1H_7",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "ONE_7"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_0",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_0"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_1",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_1"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_2",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_2"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_3",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_3"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_4",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_4"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_5",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_5"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_6",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_6"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "NEOTINKERS_LEGACY_POSE_2H_7",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
+        "field": "TWO_7"
+      }
+    }
+  ]
+}

@@ -34,7 +34,12 @@ public final class LegacyRules {
 
     /** A method or field rule. {@code desc} may be {@code *} for renames that apply to every descriptor. */
     public record MemberRule(boolean field, String owner, String name, String desc, Action action, String newOwner,
-                             String newName, String newDesc, boolean superSafe, int line) {
+                             String newName, String newDesc, String superName, int line) {
+        /** True when super calls to the member may use a static helper ({@link #superName()}). */
+        public boolean superSafe() {
+            return superName != null;
+        }
+
         public boolean anyDesc() {
             return "*".equals(desc);
         }
@@ -105,6 +110,8 @@ public final class LegacyRules {
     private final Map<String, String[]> resolve = new HashMap<>();
     /** owner.name+oldDesc of overrides deliberately not bridged (the 1.21.1 default behaviour is right). */
     private final java.util.Set<String> dropped = new java.util.HashSet<>();
+    /** {@code owner.name} of methods whose mixin injections are dropped (the feature is lost, the addon still loads). */
+    private final java.util.Set<String> droppedInjections = new java.util.HashSet<>();
     /** Names of Forge hooks that are never called on NeoForge. */
     private final java.util.Set<String> unused = new java.util.HashSet<>();
     private final List<String> errors = new ArrayList<>();
@@ -187,17 +194,18 @@ public final class LegacyRules {
                 MemberRule rule;
                 if (t[5].equals("static")) {
                     need(t, 8);
-                    // trailing "super": the helper never calls back into the addon, so super calls may use it too
-                    boolean superSafe = t.length > 8 && t[8].equals("super");
-                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], null, superSafe, line);
+                    // trailing "super": the helper never calls back into the addon, so super calls may use it too;
+                    // "super name": super calls use that other helper (same shape), for helpers that would recurse
+                    String superName = t.length > 8 && t[8].equals("super") ? (t.length > 9 ? t[9] : t[7]) : null;
+                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], null, superName, line);
                 } else if (t.length >= 8) {
                     // new owner, new name and new descriptor given
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, t[5].equals("=") ? owner : t[5], t[6], t[7], false, line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, t[5].equals("=") ? owner : t[5], t[6], t[7], null, line);
                 } else if (t.length == 7) {
                     // new name and new descriptor
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], t[6], false, line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], t[6], null, line);
                 } else {
-                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], null, false, line);
+                    rule = new MemberRule(field, owner, name, desc, Action.RENAME, owner, t[5], null, null, line);
                 }
                 if (rule.action() == Action.STATIC && rule.anyDesc()) {
                     throw new IllegalArgumentException("a static redirect needs an exact descriptor");
@@ -211,7 +219,7 @@ public final class LegacyRules {
                     throw new IllegalArgumentException("expected 'static' after ->");
                 }
                 constructors.computeIfAbsent(t[1], k -> new ArrayList<>())
-                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], null, false, line));
+                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], null, null, line));
             }
             case "override" -> {
                 need(t, 7);
@@ -290,6 +298,11 @@ public final class LegacyRules {
                 // dropped <owner> <name> <old desc>: an override with no 1.21.1 counterpart that is fine to lose
                 need(t, 4);
                 dropped.add(t[1] + "." + t[2] + t[3]);
+            }
+            case "dropinject" -> {
+                // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
+                need(t, 3);
+                droppedInjections.add(t[1] + "." + t[2]);
             }
             default -> throw new IllegalArgumentException("unknown rule kind " + t[0]);
         }
@@ -442,6 +455,11 @@ public final class LegacyRules {
     /** Old overrides (final owner names are not used: {@code owner.name+desc} as written in the rule). */
     public java.util.Set<String> droppedOverrides() {
         return java.util.Collections.unmodifiableSet(dropped);
+    }
+
+    /** True when injections into {@code owner.name} are to be dropped (owner as the addon names it). */
+    public boolean isDroppedInjection(String owner, String name) {
+        return droppedInjections.contains(owner + "." + name);
     }
 
     public boolean hasOverrides() {

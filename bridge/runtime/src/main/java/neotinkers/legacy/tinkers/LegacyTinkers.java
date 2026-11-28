@@ -1,10 +1,13 @@
 package neotinkers.legacy.tinkers;
 
+import neotinkers.legacy.forge.common.capabilities.Capability;
 import neotinkers.legacy.mc.LegacyAttributes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.tconstruct.common.TinkerEffect;
+import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider;
 import slimeknights.tconstruct.library.tools.helper.TooltipBuilder;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
@@ -13,7 +16,22 @@ import java.util.UUID;
 
 /** The few places where the Neo Tinkers API differs from Tinkers' Construct 3 for 1.20.1. */
 public final class LegacyTinkers {
+    /** Tinkers' entity modifier data, a data attachment in Neo Tinkers, reached the way 1.20.1 code asks for it. */
+    private static final Capability<TinkerDataCapability.Holder> TINKER_DATA = Capability.forEntity("tconstruct:modifier_data",
+            entity -> entity instanceof LivingEntity living ? TinkerDataCapability.getData(living) : null);
+
     private LegacyTinkers() {
+    }
+
+    /** {@code TinkerDataCapability.CAPABILITY}: {@code entity.getCapability(it)} answers with the entity's attachment. */
+    public static Capability<TinkerDataCapability.Holder> tinkerDataCapability() {
+        return TINKER_DATA;
+    }
+
+    /** Mantle's {@code SynchronizedDeferredRegister.create(IForgeRegistry, modId)}: Neo Mantle takes the registry key. */
+    public static <T> slimeknights.mantle.registration.deferred.SynchronizedDeferredRegister<T> synchronizedRegister(
+            neotinkers.legacy.forge.registries.IForgeRegistry<T> registry, String modId) {
+        return slimeknights.mantle.registration.deferred.SynchronizedDeferredRegister.create(registry.getRegistryKey(), modId);
     }
 
     /** The legacy modifier id was a UUID string. */

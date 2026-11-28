@@ -37,6 +37,8 @@ public final class DatagenDetector {
 
     private final Set<String> classes = new HashSet<>();
     private final Set<String> methods = new HashSet<>();
+    /** Static methods by class ({@code name + desc}); static members of a datagen class may be used in game. */
+    private final Map<String, Set<String>> staticMethods = new HashMap<>();
 
     private DatagenDetector() {
     }
@@ -45,22 +47,40 @@ public final class DatagenDetector {
         return classes.contains(cls);
     }
 
+    /**
+     * True for code that only runs in data generation. In a data generation class (a provider, a recipe builder, the
+     * datagen package) that is every instance method and constructor; its static methods and initializer count only
+     * when data generation code alone calls them, because addons keep registries and constants there
+     * (a recipe provider holding the recipe serializer register).
+     */
     public boolean isDatagen(String cls, MethodNode m) {
-        return classes.contains(cls) || methods.contains(cls + "." + m.name + m.desc);
+        if (methods.contains(cls + "." + m.name + m.desc)) {
+            return true;
+        }
+        return classes.contains(cls) && (m.access & Opcodes.ACC_STATIC) == 0;
     }
 
     /** Method level check by name only (descriptors change when types are renamed). */
     public boolean isDatagen(String cls, String methodName) {
-        if (classes.contains(cls)) {
-            return true;
-        }
         String prefix = cls + "." + methodName + "(";
         for (String m : methods) {
             if (m.startsWith(prefix)) {
                 return true;
             }
         }
-        return false;
+        if (!classes.contains(cls)) {
+            return false;
+        }
+        if (methodName.isEmpty()) {
+            // class level references (supertypes, field types) of a data generation class
+            return true;
+        }
+        for (String s : staticMethods.getOrDefault(cls, Set.of())) {
+            if (s.startsWith(methodName + "(")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int datagenClassCount() {
@@ -92,6 +112,9 @@ public final class DatagenDetector {
         for (ClassNode c : own.values()) {
             for (MethodNode m : c.methods) {
                 String key = c.name + "." + m.name + m.desc;
+                if ((m.access & Opcodes.ACC_STATIC) != 0) {
+                    d.staticMethods.computeIfAbsent(c.name, k -> new HashSet<>()).add(m.name + m.desc);
+                }
                 byKey.put(key, m);
                 classOf.put(key, c.name);
                 if (m.desc.contains(GATHER_DATA)) {
@@ -127,15 +150,17 @@ public final class DatagenDetector {
             for (Map.Entry<String, MethodNode> e : byKey.entrySet()) {
                 String key = e.getKey();
                 String cls = classOf.get(key);
-                if (d.classes.contains(cls) || d.methods.contains(key)) {
+                MethodNode m = e.getValue();
+                if (d.methods.contains(key) || (d.classes.contains(cls) && (m.access & Opcodes.ACC_STATIC) == 0)) {
                     continue;
                 }
-                MethodNode m = e.getValue();
-                if ((m.access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC)) == 0) {
+                // private and synthetic (lambda) methods, and static helpers such as a loot table provider factory;
+                // instance methods that are not private may be overrides called from outside the addon
+                if ((m.access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_STATIC)) == 0 || isEntryPoint(m)) {
                     continue;
                 }
                 Set<String> cs = callers.get(key);
-                if (cs != null && !cs.isEmpty() && cs.stream().allMatch(k -> d.classes.contains(classOf.get(k)) || d.methods.contains(k))) {
+                if (cs != null && !cs.isEmpty() && cs.stream().allMatch(k -> d.isDatagenKey(k, classOf.get(k), byKey.get(k)))) {
                     d.methods.add(key);
                     changed = true;
                 }
@@ -145,13 +170,30 @@ public final class DatagenDetector {
                     continue;
                 }
                 Set<String> refs = classRefs.get(c.name);
-                if (refs != null && !refs.isEmpty() && refs.stream().allMatch(k -> d.classes.contains(classOf.get(k)) || d.methods.contains(k))) {
+                if (refs != null && !refs.isEmpty() && refs.stream().allMatch(k -> d.isDatagenKey(k, classOf.get(k), byKey.get(k)))) {
                     d.classes.add(c.name);
                     changed = true;
                 }
             }
         }
         return d;
+    }
+
+    private boolean isDatagenKey(String key, String cls, MethodNode m) {
+        return methods.contains(key) || (classes.contains(cls) && m != null && (m.access & Opcodes.ACC_STATIC) == 0);
+    }
+
+    /** Static methods other code reaches without a call from the addon: event handlers and the like. */
+    private static boolean isEntryPoint(MethodNode m) {
+        if (m.name.equals("<clinit>") || m.name.equals("main")) {
+            return true;
+        }
+        for (java.util.List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list != null && !list.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean extendsDatagenBase(String name, Map<String, ClassNode> own, Resolver resolver, ForgeCoverage forge) {

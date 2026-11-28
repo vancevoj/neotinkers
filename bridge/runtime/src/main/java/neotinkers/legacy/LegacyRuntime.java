@@ -1,5 +1,6 @@
 package neotinkers.legacy;
 
+import neotinkers.legacy.forge.LegacyForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
@@ -16,5 +17,6 @@ public final class LegacyRuntime {
 
     public LegacyRuntime(IEventBus modBus) {
         LOG.info("Neo Tinkers legacy runtime loaded (Forge 1.20.1 addon support, experimental)");
+        LegacyForge.init(modBus);
     }
 }

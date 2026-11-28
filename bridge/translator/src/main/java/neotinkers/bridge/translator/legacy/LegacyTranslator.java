@@ -30,6 +30,37 @@ public final class LegacyTranslator {
 
     private final LegacyRules rules;
     private final Function<String, Hierarchy.Node> target;
+    private java.util.function.BiPredicate<String, String> declaresMethod = (cls, method) -> false;
+    private java.util.function.BiPredicate<String, org.objectweb.asm.tree.MethodNode> stub = (cls, method) -> false;
+    private Function<String, List<String>> methodsOf = cls -> List.of();
+    private Map<String, Map<String, String>> refmap = new HashMap<>();
+
+    /** Method names and descriptors (final) declared by a class outside the addon, for mixin retargets. */
+    public LegacyTranslator withMethodList(Function<String, List<String>> methodsOf) {
+        this.methodsOf = methodsOf;
+        return this;
+    }
+
+    /** Refmap entries by mixin class (key to selector), updated in place when selectors are translated. */
+    public LegacyTranslator withRefmap(Map<String, Map<String, String>> refmap) {
+        this.refmap = refmap;
+        return this;
+    }
+
+    /**
+     * Methods (addon class name before translation) whose body is replaced by a throw: data generation code, which
+     * never runs in game but can still fail class verification on 1.21.1 (a 1.20.1 type that is no longer a subtype).
+     */
+    public LegacyTranslator withStubs(java.util.function.BiPredicate<String, org.objectweb.asm.tree.MethodNode> stub) {
+        this.stub = stub;
+        return this;
+    }
+
+    /** Lets mixin bridges know which target classes declare a hook themselves (final class name, name + descriptor). */
+    public LegacyTranslator withMethodLookup(java.util.function.BiPredicate<String, String> declares) {
+        this.declaresMethod = declares;
+        return this;
+    }
 
     /**
      * @param target final internal name to node for every class outside the addon (Minecraft, NeoForge, Tinkers,
@@ -65,7 +96,7 @@ public final class LegacyTranslator {
             nodes.put(copy.name, copy);
         }
         Hierarchy hierarchy = new Hierarchy(nodes, rules, target);
-        LegacyRewriter rewriter = new LegacyRewriter(rules, hierarchy, nodes);
+        LegacyRewriter rewriter = new LegacyRewriter(rules, hierarchy, nodes).withMethodLookup(declaresMethod);
         Remapper types = new Remapper() {
             @Override
             public String map(String internalName) {
@@ -74,8 +105,21 @@ public final class LegacyTranslator {
         };
         Map<String, byte[]> out = new LinkedHashMap<>();
         int rewritten = 0;
+        int stubbed = 0;
+        Map<String, Integer> mixinCounts = new LinkedHashMap<>();
+        LegacyMixins mixins = new LegacyMixins(rules, hierarchy, declaresMethod, methodsOf, refmap, mixinCounts);
         for (ClassNode c : nodes.values()) {
-            boolean changed = rewriter.rewrite(c);
+            boolean mixinChanged = LegacyMixins.isMixin(c) && mixins.rewrite(c);
+            boolean stubs = false;
+            for (org.objectweb.asm.tree.MethodNode m : c.methods) {
+                // static initializers stay: runtime code may read constants of a data generation class
+                if (m.instructions != null && m.instructions.size() > 0 && !m.name.equals("<clinit>") && stub.test(c.name, m)) {
+                    stubBody(m);
+                    stubs = true;
+                    stubbed++;
+                }
+            }
+            boolean changed = rewriter.rewrite(c) | stubs | mixinChanged;
             if (changed) {
                 rewritten++;
             }
@@ -83,7 +127,30 @@ public final class LegacyTranslator {
             c.accept(new ClassRemapper(cw, types));
             out.put(rules.mapType(c.name), cw.toByteArray());
         }
-        return new Result(out, rewriter.counts(), rewriter.problems(), rewritten);
+        Map<String, Integer> counts = new LinkedHashMap<>(rewriter.counts());
+        mixinCounts.forEach((k, v) -> counts.merge(k, v, Integer::sum));
+        if (stubbed > 0) {
+            counts.put("data generation method stubbed", stubbed);
+        }
+        return new Result(out, counts, rewriter.problems(), rewritten);
+    }
+
+    /** {@code throw new UnsupportedOperationException(...)}: valid in constructors too (they may throw before super). */
+    private static void stubBody(org.objectweb.asm.tree.MethodNode m) {
+        org.objectweb.asm.tree.InsnList code = new org.objectweb.asm.tree.InsnList();
+        code.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, "java/lang/UnsupportedOperationException"));
+        code.add(new org.objectweb.asm.tree.InsnNode(Opcodes.DUP));
+        code.add(new org.objectweb.asm.tree.LdcInsnNode("data generation of a Forge 1.20.1 addon does not run on the Neo Tinkers addon bridge"));
+        code.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/UnsupportedOperationException", "<init>", "(Ljava/lang/String;)V", false));
+        code.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ATHROW));
+        m.instructions = code;
+        m.tryCatchBlocks = new java.util.ArrayList<>();
+        m.localVariables = null;
+        m.visibleLocalVariableAnnotations = null;
+        m.invisibleLocalVariableAnnotations = null;
+        m.visibleTypeAnnotations = null;
+        m.invisibleTypeAnnotations = null;
+        m.maxStack = 3;
     }
 
     /** Frames computed against the hierarchy instead of by loading classes. */

@@ -41,6 +41,10 @@ public final class LegacyRewriter {
     /** Forge's mod annotation and loading context, as the addon has them (before type renames). */
     static final String FORGE_MOD = "Lnet/minecraftforge/fml/common/Mod;";
     static final String FORGE_CONTEXT = "net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext";
+    static final String FORGE_SUBSCRIBER = "Lnet/minecraftforge/fml/common/Mod$EventBusSubscriber;";
+    static final String FORGE_SUBSCRIBE_EVENT = "Lnet/minecraftforge/eventbus/api/SubscribeEvent;";
+    static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
 
     private final LegacyRules rules;
     private final Hierarchy hierarchy;
@@ -50,6 +54,14 @@ public final class LegacyRewriter {
     /** Totals across all classes this rewriter handled. */
     private final Map<String, Integer> counts = new LinkedHashMap<>();
     private final List<String> problems = new ArrayList<>();
+
+    /** Whether a class outside the addon (final name) declares a method (name + descriptor); unknown means no. */
+    private java.util.function.BiPredicate<String, String> declaresMethod = (cls, method) -> false;
+
+    public LegacyRewriter withMethodLookup(java.util.function.BiPredicate<String, String> declares) {
+        this.declaresMethod = declares;
+        return this;
+    }
 
     public LegacyRewriter(LegacyRules rules, Hierarchy hierarchy, Map<String, ClassNode> addonClasses) {
         this.rules = rules;
@@ -104,6 +116,8 @@ public final class LegacyRewriter {
         c.methods.addAll(superBridges.values());
         addOverrideBridges(c);
         adaptModConstructor(c);
+        dropListenersOfMissingEvents(c);
+        dropEmptySubscriber(c);
         return total() != before;
     }
 
@@ -341,9 +355,10 @@ public final class LegacyRewriter {
             }
             case STATIC -> {
                 String helperDesc = mi.getOpcode() == Opcodes.INVOKESTATIC ? mi.desc : Descriptors.withReceiver(r.owner(), mi.desc);
+                boolean superCall = mi.getOpcode() == Opcodes.INVOKESPECIAL;
                 mi.setOpcode(Opcodes.INVOKESTATIC);
                 mi.owner = r.newOwner();
-                mi.name = r.newName();
+                mi.name = superCall ? r.superName() : r.newName();
                 mi.desc = helperDesc;
                 mi.itf = false;
                 count("call to static helper");
@@ -550,13 +565,40 @@ public final class LegacyRewriter {
         if (!rules.hasOverrides()) {
             return;
         }
+        List<String> mixinTargets = mixinTargets(c);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : c.methods) {
             if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) {
                 continue;
             }
+            boolean overwrite = !mixinTargets.isEmpty() && (hasAnnotation(m.visibleAnnotations, OVERWRITE) || hasAnnotation(m.invisibleAnnotations, OVERWRITE));
             for (OverrideRule ov : rules.overrideRules(m.name + m.desc)) {
                 String finalOwner = rules.mapType(ov.owner());
+                if (overwrite) {
+                    // an @Overwrite in a mixin overrides the hook in the target class: bridge it in the mixin
+                    String target = null;
+                    for (String t : mixinTargets) {
+                        if (hierarchy.isSubtype(rules.mapType(t), finalOwner) && !rules.mapType(t).equals(finalOwner)) {
+                            target = rules.mapType(t);
+                            break;
+                        }
+                    }
+                    if (target == null || hasMethod(c, ov.newName(), ov.newDesc()) || hasMethod(added, ov.newName(), ov.newDesc())) {
+                        continue;
+                    }
+                    MethodNode b = overrideBridge(c, m, ov);
+                    // Mixin merges synthetic methods differently; the bridge is a normal method, an @Overwrite only
+                    // when the target class declares the new hook itself (otherwise it is added and overrides)
+                    b.access &= ~Opcodes.ACC_SYNTHETIC;
+                    if (declaresMethod.test(target, ov.newName() + ov.newDesc())) {
+                        b.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(OVERWRITE)));
+                    }
+                    added.add(b);
+                    // the old hook no longer exists in the target: keep the method as a plain added method
+                    removeAnnotation(m, OVERWRITE);
+                    count("mixin overwrite bridged");
+                    continue;
+                }
                 if (!hierarchy.isSubtype(rules.mapType(c.name), finalOwner) || rules.mapType(c.name).equals(finalOwner)) {
                     continue;
                 }
@@ -568,6 +610,43 @@ public final class LegacyRewriter {
             }
         }
         c.methods.addAll(added);
+    }
+
+    /** Target classes of a mixin (names as the addon has them), empty for other classes. */
+    static List<String> mixinTargets(ClassNode c) {
+        List<String> out = new ArrayList<>();
+        for (List<AnnotationNode> list : java.util.Arrays.asList(c.visibleAnnotations, c.invisibleAnnotations)) {
+            if (list == null) {
+                continue;
+            }
+            for (AnnotationNode a : list) {
+                if (!a.desc.equals(MIXIN) || a.values == null) {
+                    continue;
+                }
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object v = a.values.get(i + 1);
+                    if (v instanceof List<?> l) {
+                        for (Object o : l) {
+                            if (o instanceof Type t) {
+                                out.add(t.getInternalName());
+                            } else if (o instanceof String s && "targets".equals(a.values.get(i))) {
+                                out.add(s.replace('.', '/'));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void removeAnnotation(MethodNode m, String desc) {
+        if (m.visibleAnnotations != null) {
+            m.visibleAnnotations.removeIf(a -> a.desc.equals(desc));
+        }
+        if (m.invisibleAnnotations != null) {
+            m.invisibleAnnotations.removeIf(a -> a.desc.equals(desc));
+        }
     }
 
     private MethodNode overrideBridge(ClassNode c, MethodNode old, OverrideRule ov) {
@@ -638,6 +717,52 @@ public final class LegacyRewriter {
         count("mod constructor adapted");
     }
 
+    /**
+     * A listener whose event class does not exist (an event of another mod that is not installed, or of a Forge library
+     * the addon bundled) can never be called, but registering its class fails with NoClassDefFoundError (the event bus
+     * reads every method signature of the class). Such methods are removed.
+     */
+    private void dropListenersOfMissingEvents(ClassNode c) {
+        for (MethodNode m : new ArrayList<>(c.methods)) {
+            if (!hasAnnotation(m.visibleAnnotations, FORGE_SUBSCRIBE_EVENT) && !hasAnnotation(m.invisibleAnnotations, FORGE_SUBSCRIBE_EVENT)) {
+                continue;
+            }
+            Type[] args = Type.getArgumentTypes(m.desc);
+            if (args.length != 1 || args[0].getSort() != Type.OBJECT) {
+                continue;
+            }
+            String event = args[0].getInternalName();
+            if (addon.containsKey(event) || hierarchy.node(rules.mapType(event)) != null) {
+                continue;
+            }
+            c.methods.remove(m);
+            count("listener for a missing event dropped");
+        }
+    }
+
+    /**
+     * Forge ignored {@code @Mod.EventBusSubscriber} on a class without static {@code @SubscribeEvent} methods; NeoForge
+     * refuses to load the mod. The annotation is dropped from such classes.
+     */
+    private void dropEmptySubscriber(ClassNode c) {
+        if (!hasAnnotation(c.visibleAnnotations, FORGE_SUBSCRIBER) && !hasAnnotation(c.invisibleAnnotations, FORGE_SUBSCRIBER)) {
+            return;
+        }
+        for (MethodNode m : c.methods) {
+            if ((m.access & Opcodes.ACC_STATIC) != 0 && (hasAnnotation(m.visibleAnnotations, FORGE_SUBSCRIBE_EVENT)
+                    || hasAnnotation(m.invisibleAnnotations, FORGE_SUBSCRIBE_EVENT))) {
+                return;
+            }
+        }
+        if (c.visibleAnnotations != null) {
+            c.visibleAnnotations.removeIf(a -> a.desc.equals(FORGE_SUBSCRIBER));
+        }
+        if (c.invisibleAnnotations != null) {
+            c.invisibleAnnotations.removeIf(a -> a.desc.equals(FORGE_SUBSCRIBER));
+        }
+        count("empty event subscriber annotation dropped");
+    }
+
     /* Helpers */
 
     private static boolean hasAnnotation(List<AnnotationNode> list, String desc) {
@@ -674,7 +799,7 @@ public final class LegacyRewriter {
         return s;
     }
 
-    private static AbstractInsnNode defaultValue(Type t) {
+    static AbstractInsnNode defaultValue(Type t) {
         return switch (t.getSort()) {
             case Type.BOOLEAN, Type.CHAR, Type.BYTE, Type.SHORT, Type.INT -> new InsnNode(Opcodes.ICONST_0);
             case Type.LONG -> new InsnNode(Opcodes.LCONST_0);
