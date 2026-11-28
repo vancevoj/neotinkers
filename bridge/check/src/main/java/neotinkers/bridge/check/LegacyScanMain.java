@@ -120,6 +120,7 @@ public final class LegacyScanMain {
                             String ref = i.ref();
                             optionalMods.add(ref.contains("/") ? ref.substring(0, ref.indexOf('/', ref.indexOf('/') + 1) < 0 ? ref.length() : ref.indexOf('/', ref.indexOf('/') + 1)) : ref);
                         }
+                        case CLIENT_ONLY -> dg += 0;
                         case RUNTIME -> issues.add(i);
                     }
                 }

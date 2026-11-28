@@ -200,10 +200,10 @@ tasks.withType(JavaCompile).configureEach {
 tasks.register('experimentalJar', GradleBuild) {
     group = 'build'
     description = 'Builds the player jar: the addon bridge shell around the plain Neo Tinkers jar.'
-    dependsOn tasks.named('jar')
+    dependsOn project.tasks.named('jar')
     dir = file('bridge')
     tasks = [':shell:shellJar']
-    def plain = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def plain = project.tasks.named('jar', Jar).flatMap { it.archiveFile }
     doFirst {
         startParameter.projectProperties = [
             modJar  : plain.get().asFile.absolutePath,

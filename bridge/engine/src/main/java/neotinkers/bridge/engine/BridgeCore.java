@@ -13,6 +13,7 @@ import neotinkers.bridge.translator.legacy.LegacyRules;
 import neotinkers.bridge.translator.mapping.SrgTable;
 import neotinkers.bridge.translator.meta.MetadataTranslator;
 import neotinkers.bridge.translator.meta.TargetVersions;
+import neotinkers.bridge.translator.verify.ClassSource;
 import neotinkers.bridge.translator.verify.TargetClasspath;
 
 import java.io.IOException;
@@ -47,11 +48,11 @@ public final class BridgeCore {
      */
     public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
                         boolean dedicatedServer, String shellVersion, VerifiedList verified, Path legacyRuntime,
-                        String legacyRuntimeSha256, MappingSource mappings) {
+                        String legacyRuntimeSha256, MappingSource mappings, List<Path> classpath, List<ClassSource> modSources) {
         /** Data addons only (no runtime, no mappings): the P2 behaviour. */
         public Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
                      boolean dedicatedServer, String shellVersion, VerifiedList verified) {
-            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, verified, null, null, null);
+            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, verified, null, null, null, List.of(), List.of());
         }
     }
 
@@ -153,11 +154,24 @@ public final class BridgeCore {
         }
 
         TargetVersions versions = TargetVersions.of(in.nativeMods().get("tconstruct"), in.nativeMods().get("mantle"));
-        TargetClasspath.Builder tb = TargetClasspath.builder().includeJdk(false);
-        in.nativeMods().forEach((id, v) -> tb.addMod(id, v, "loaded"));
         boolean anyCode = works.stream().anyMatch(w -> w.reason == null && w.code);
-        if (anyCode && in.legacyRuntime() != null) {
-            tb.addJar(in.legacyRuntime());
+        // code is verified against the real game: the JDK, every library and mod jar, and the legacy runtime
+        TargetClasspath.Builder tb = TargetClasspath.builder().includeJdk(anyCode);
+        in.nativeMods().forEach((id, v) -> tb.addMod(id, v, "loaded"));
+        if (anyCode) {
+            for (ClassSource source : in.modSources()) {
+                tb.addSource(source, roleOf(source));
+            }
+            for (Path jar : in.classpath()) {
+                try {
+                    tb.addJar(jar);
+                } catch (RuntimeException e) {
+                    log.add("could not index " + jar + " for verification: " + e);
+                }
+            }
+            if (in.legacyRuntime() != null) {
+                tb.addJar(in.legacyRuntime());
+            }
         }
         legacyIds.forEach((id, w) -> tb.addMod(id, "legacy", w.fileName));
         try (TargetClasspath target = tb.build()) {
@@ -265,6 +279,19 @@ public final class BridgeCore {
         w.legacy = new CodeAddonTranslator(table, rules).translate(w.jar, target, versions, Messages.descriptionNote(w.fileName));
         w.translation = w.legacy.jar();
         List<FinalVerifier.Issue> issues = w.legacy.runtimeIssues();
+        Set<String> neededMods = new java.util.TreeSet<>();
+        for (FinalVerifier.Issue i : issues) {
+            if (i.kind() == FinalVerifier.Kind.NEEDS_MOD) {
+                String[] parts = i.ref().split("/");
+                neededMods.add(parts.length > 1 ? parts[parts.length > 2 ? 1 : 0] : i.ref());
+            }
+        }
+        if (!neededMods.isEmpty()) {
+            // a hard dependency the addon never declared: no setting can make it load
+            w.reason = "it needs " + String.join(", ", neededMods) + (neededMods.size() == 1 ? ", which is" : ", which are")
+                    + " not installed (some of its blocks or items build on classes from there)";
+            return false;
+        }
         if (!issues.isEmpty() && !ShellConfig.CODE_LENIENT.equals(in.config().codeAddons())) {
             StringBuilder sb = new StringBuilder();
             sb.append(issues.size()).append(issues.size() == 1 ? " reference" : " references")
@@ -277,6 +304,17 @@ public final class BridgeCore {
             return false;
         }
         return true;
+    }
+
+    private static TargetClasspath.Role roleOf(ClassSource source) {
+        if (source.contains("net/minecraft/world/item/Item")) {
+            return TargetClasspath.Role.MINECRAFT;
+        } else if (source.contains("slimeknights/tconstruct/TConstruct")) {
+            return TargetClasspath.Role.TINKERS;
+        } else if (source.contains("slimeknights/mantle/Mantle")) {
+            return TargetClasspath.Role.MANTLE;
+        }
+        return TargetClasspath.Role.MOD;
     }
 
     /** {@code pkg/Owner.name(desc)} to {@code Owner.name}, short enough for a warning screen. */

@@ -114,6 +114,7 @@ public final class CodeAddonTranslator {
         List<FinalVerifier.Issue> runtime = new ArrayList<>();
         Set<String> optional = new TreeSet<>();
         int datagenCount = 0;
+        int clientOnly = 0;
         for (FinalVerifier.Issue i : FinalVerifier.verify(classes.classes(), target, srg)) {
             if (rules.isUnusedHook(i.method())) {
                 continue;
@@ -125,6 +126,7 @@ public final class CodeAddonTranslator {
             switch (FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey)) {
                 case DATAGEN -> datagenCount++;
                 case OPTIONAL_MOD -> optional.add(namespace(i));
+                case CLIENT_ONLY -> clientOnly++;
                 case RUNTIME -> runtime.add(i);
             }
         }
