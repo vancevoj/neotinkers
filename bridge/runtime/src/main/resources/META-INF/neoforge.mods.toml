@@ -7,6 +7,7 @@ issueTrackerURL = "https://github.com/vancevoj/neotinkers/issues"
 modId = "neotinkers_legacy"
 version = "0.3.0"
 displayName = "Neo Tinkers Legacy Runtime"
+enumExtensions = "META-INF/enumextensions.json"
 authors = "vancevoj"
 description = '''
 Runs Forge 1.20.1 Tinkers' Construct addons on Neo Tinkers: rebuilds the Forge pieces NeoForge removed.

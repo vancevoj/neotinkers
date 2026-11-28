@@ -33,7 +33,9 @@ public final class FinalVerifier {
      * the addon that does not depend on that mod creates it. Loading that class then fails verification, so the other
      * mod is a hard dependency even when the addon does not declare it.
      */
-    public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE, NEEDS_MOD }
+    public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE, NEEDS_MOD,
+        /** A mixin Mixin would refuse to apply (missing target method, field or injection point): the game would crash */
+        MIXIN }
 
     /** One problem; {@code ref} is the referenced symbol, {@code cls} and {@code method} where the addon uses it. */
     public record Issue(Kind kind, String ref, String cls, String method) {
@@ -65,7 +67,7 @@ public final class FinalVerifier {
         Set<String> seen = new HashSet<>();
         List<Issue> issues = new ArrayList<>();
         Map<String, List<String>> missingSupers = new HashMap<>();
-        Map<String, Set<String>> news = new HashMap<>();
+        Map<String, Map<String, String>> news = new HashMap<>();
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             String cls = e.getKey();
             Collector col = new Collector(cls, resolver, lookup, issues, seen);
@@ -84,14 +86,16 @@ public final class FinalVerifier {
             }
         }
         // hard dependencies on mods that are not installed: a self-contained class creating a class that cannot load
-        for (Map.Entry<String, Set<String>> d : news.entrySet()) {
+        for (Map.Entry<String, Map<String, String>> d : news.entrySet()) {
             if (missingSupers.containsKey(d.getKey())) {
                 continue;
             }
-            for (String created : d.getValue()) {
+            for (Map.Entry<String, String> c : d.getValue().entrySet()) {
+                String created = c.getKey();
                 List<String> supers = missingSupers.get(created);
                 if (supers != null && !created.equals(d.getKey())) {
-                    issues.add(new Issue(Kind.NEEDS_MOD, supers.get(0), d.getKey(), "creates " + created));
+                    // "method creates class": the scope check reads the method name before the space
+                    issues.add(new Issue(Kind.NEEDS_MOD, supers.get(0), d.getKey(), c.getValue() + " creates " + created));
                 }
             }
         }
@@ -108,8 +112,8 @@ public final class FinalVerifier {
         private String method = "";
         /** Supertypes of this class that do not exist. */
         final List<String> missingSupers = new ArrayList<>();
-        /** Addon or other classes this class creates with NEW. */
-        final Set<String> created = new HashSet<>();
+        /** Addon or other classes this class creates with NEW, and the first method doing it. */
+        final Map<String, String> created = new HashMap<>();
 
         Collector(String cls, Resolver resolver, ClassLookup lookup, List<Issue> issues, Set<String> seen) {
             super(Opcodes.ASM9);
@@ -191,7 +195,7 @@ public final class FinalVerifier {
                 @Override
                 public void visitTypeInsn(int opcode, String type) {
                     if (opcode == Opcodes.NEW) {
-                        created.add(type);
+                        created.putIfAbsent(type, method);
                     }
                     type(type);
                 }
@@ -402,7 +406,7 @@ public final class FinalVerifier {
         CLIENT_ONLY
     }
 
-    private static final String[] CLIENT = {"net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/",
+    private static final String[] CLIENT = {"net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/", "org/lwjgl/",
         "com/mojang/realmsclient/"};
 
     /** Namespaces the bridge provides; a missing class elsewhere belongs to some other mod. */
@@ -411,8 +415,12 @@ public final class FinalVerifier {
         "org/lwjgl/", "org/objectweb/", "cpw/", "net/minecraftforge/"};
 
     public static Scope scope(Issue i, java.util.function.BiPredicate<String, String> datagen, java.util.function.Predicate<String> ownClass) {
-        if (datagen.test(i.cls(), i.method())) {
+        String method = i.method().indexOf(' ') > 0 ? i.method().substring(0, i.method().indexOf(' ')) : i.method();
+        if (datagen.test(i.cls(), method)) {
             return Scope.DATAGEN;
+        }
+        if (i.kind() == Kind.MIXIN) {
+            return Scope.RUNTIME;
         }
         if (i.kind() == Kind.NEEDS_MOD) {
             return Scope.RUNTIME;

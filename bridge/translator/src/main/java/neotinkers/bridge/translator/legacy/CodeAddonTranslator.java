@@ -12,6 +12,8 @@ import neotinkers.bridge.translator.verify.ClassInfo;
 import neotinkers.bridge.translator.verify.ClassLookup;
 import neotinkers.bridge.translator.verify.DatagenDetector;
 import neotinkers.bridge.translator.verify.ForgeCoverage;
+import neotinkers.bridge.translator.verify.MixinChecker;
+import neotinkers.bridge.translator.verify.MixinIssue;
 import neotinkers.bridge.translator.verify.Resolver;
 import neotinkers.bridge.translator.verify.TargetClasspath;
 import org.objectweb.asm.tree.ClassNode;
@@ -66,7 +68,57 @@ public final class CodeAddonTranslator {
         JarTranslator.TranslatedJar p2 = base.translate(jar, versions, new JarTranslator.Options(
                 new MetadataTranslator.Options(descriptionNote, false, RUNTIME_MOD_ID), true));
 
-        LegacyTranslator legacy = new LegacyTranslator(rules, LegacyTranslator.nodes(target::get));
+        // data generation code never runs in game: found first, then stubbed by the rewrite
+        Map<String, Set<String>> srg = new HashMap<>();
+        Map<String, ClassNode> own = new LinkedHashMap<>();
+        Map<String, ClassInfo> ownInfo = new LinkedHashMap<>();
+        for (RemappedClass rc : remapped.classes().values()) {
+            Set<String> s = new HashSet<>();
+            for (String m : rc.srgMethods()) {
+                int paren = m.indexOf('(');
+                s.add(m.substring(0, paren) + rules.mapDesc(m.substring(paren)));
+            }
+            srg.put(rules.mapType(rc.name()), s);
+            own.put(rc.name(), rc.node());
+            ownInfo.put(rc.name(), ClassInfo.of(rc.node(), "addon"));
+        }
+        DatagenDetector datagen = DatagenDetector.detect(own, new Resolver(new ClassLookup(ownInfo, Map.of(), target)), new ForgeCoverage(target));
+
+        // classes of the Forge libraries the addon bundles (jar in jar): dropped below, so missing in game even when the
+        // loader saw them while looking for mods
+        Set<String> bundled = bundledClasses(jar);
+        java.util.function.Function<String, ClassInfo> visible = name -> bundled.contains(name) ? null : target.get(name);
+        LegacyTranslator legacy = new LegacyTranslator(rules, LegacyTranslator.nodes(visible)).withMethodLookup((cls, nameAndDesc) -> {
+            ClassInfo ci = target.get(cls);
+            int p = nameAndDesc.indexOf('(');
+            return ci != null && p > 0 && ci.method(nameAndDesc.substring(0, p), nameAndDesc.substring(p)) != null;
+        }).withStubs(datagen::isDatagen).withMethodList(cls -> {
+            ClassInfo ci = target.get(cls);
+            List<String> out = new ArrayList<>();
+            if (ci != null) {
+                ci.methods().forEach(m -> out.add(m.name() + m.desc()));
+            }
+            return out;
+        });
+        // refmap selectors by mixin class, translated together with the mixin annotations
+        Map<String, Map<String, String>> refmapEntries = new HashMap<>();
+        for (com.google.gson.JsonObject rm : remapped.refmaps().values()) {
+            com.google.gson.JsonObject mappings = rm.has("mappings") && rm.get("mappings").isJsonObject() ? rm.getAsJsonObject("mappings") : null;
+            if (mappings == null) {
+                continue;
+            }
+            for (Map.Entry<String, com.google.gson.JsonElement> e : mappings.entrySet()) {
+                if (e.getValue().isJsonObject()) {
+                    Map<String, String> m = refmapEntries.computeIfAbsent(e.getKey().replace('.', '/'), k -> new LinkedHashMap<>());
+                    for (Map.Entry<String, com.google.gson.JsonElement> x : e.getValue().getAsJsonObject().entrySet()) {
+                        if (x.getValue().isJsonPrimitive()) {
+                            m.put(x.getKey(), x.getValue().getAsString());
+                        }
+                    }
+                }
+            }
+        }
+        legacy.withRefmap(refmapEntries);
         LegacyTranslator.Result classes = legacy.translate(remapped.classes());
 
         Map<String, byte[]> entries = new LinkedHashMap<>();
@@ -84,7 +136,7 @@ public final class CodeAddonTranslator {
                 continue;
             }
             if (remapped.refmaps().containsKey(name)) {
-                entries.put(name, mapTypesInText(new String(e.getValue(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
+                entries.put(name, mapTypesInText(translatedRefmap(remapped.refmaps().get(name), refmapEntries)).getBytes(StandardCharsets.UTF_8));
             } else if (name.equals(JarModel.AT_PATH)) {
                 entries.put(name, mapTypesInText(new String(e.getValue(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
             } else {
@@ -97,20 +149,6 @@ public final class CodeAddonTranslator {
         JarTranslator.TranslatedJar out = new JarTranslator.TranslatedJar(entries, p2.notes(), p2.dropped(), p2.data());
 
         // verify, and scope every issue: in game, data generation only, or an integration with a missing mod
-        Map<String, Set<String>> srg = new HashMap<>();
-        Map<String, ClassNode> own = new LinkedHashMap<>();
-        Map<String, ClassInfo> ownInfo = new LinkedHashMap<>();
-        for (RemappedClass rc : remapped.classes().values()) {
-            Set<String> s = new HashSet<>();
-            for (String m : rc.srgMethods()) {
-                int paren = m.indexOf('(');
-                s.add(m.substring(0, paren) + rules.mapDesc(m.substring(paren)));
-            }
-            srg.put(rules.mapType(rc.name()), s);
-            own.put(rc.name(), rc.node());
-            ownInfo.put(rc.name(), ClassInfo.of(rc.node(), "addon"));
-        }
-        DatagenDetector datagen = DatagenDetector.detect(own, new Resolver(new ClassLookup(ownInfo, Map.of(), target)), new ForgeCoverage(target));
         List<FinalVerifier.Issue> runtime = new ArrayList<>();
         Set<String> optional = new TreeSet<>();
         int datagenCount = 0;
@@ -130,7 +168,98 @@ public final class CodeAddonTranslator {
                 case RUNTIME -> runtime.add(i);
             }
         }
+        runtime.addAll(verifyMixins(jar, target, entries, remapped.refmaps().keySet(), classes.classes()));
         return new Result(out, runtime, datagenCount, optional, classes.counts(), classes.problems(), droppedNested);
+    }
+
+    /**
+     * Mixins of the translated jar against the real target, with the refmaps and names Mixin will see in game. Mixin
+     * refuses to apply a mixin whose target method, field or required injection point is gone and stops the game, so
+     * every such mixin is a runtime issue (strict mode then skips the addon instead).
+     */
+    private static List<FinalVerifier.Issue> verifyMixins(JarModel jar, TargetClasspath target, Map<String, byte[]> entries,
+                                                          Set<String> refmapNames, Map<String, byte[]> classBytes) {
+        if (jar.mixinConfigNames().isEmpty()) {
+            return List.of();
+        }
+        Map<String, com.google.gson.JsonObject> refmaps = new LinkedHashMap<>();
+        for (String name : refmapNames) {
+            byte[] b = entries.get(name);
+            if (b != null) {
+                neotinkers.bridge.translator.util.Json.parseObject(b).ifPresent(o -> refmaps.put(name, o));
+            }
+        }
+        Map<String, ClassNode> nodes = new LinkedHashMap<>();
+        Map<String, ClassInfo> info = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> e : classBytes.entrySet()) {
+            ClassNode n = new ClassNode();
+            new org.objectweb.asm.ClassReader(e.getValue()).accept(n, org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            nodes.put(e.getKey(), n);
+            info.put(e.getKey(), ClassInfo.of(n, "addon"));
+        }
+        Resolver resolver = new Resolver(new ClassLookup(info, Map.of(), target));
+        List<FinalVerifier.Issue> out = new ArrayList<>();
+        for (MixinIssue m : new MixinChecker(target, resolver, new ForgeCoverage(target), jar, refmaps).check(nodes)) {
+            if (m.severity() != MixinIssue.Severity.FATAL) {
+                continue;
+            }
+            String ref = m.target() == null ? m.config() : m.selector() == null ? m.target() : m.target() + "." + m.selector();
+            String where = (m.injector() == null ? m.kind().name() : m.injector()) + (m.detail() == null ? "" : " " + m.detail());
+            out.add(new FinalVerifier.Issue(FinalVerifier.Kind.MIXIN, ref, m.mixin() == null ? m.config() : m.mixin(), where));
+        }
+        return out;
+    }
+
+    /** Class names inside the addon's nested jars ({@code META-INF/jarjar/*.jar}). */
+    private static Set<String> bundledClasses(JarModel jar) {
+        Set<String> out = new HashSet<>();
+        for (Map.Entry<String, byte[]> e : jar.entries().entrySet()) {
+            if (!e.getKey().startsWith("META-INF/jarjar/") || !e.getKey().endsWith(".jar")) {
+                continue;
+            }
+            try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(e.getValue()))) {
+                for (java.util.zip.ZipEntry z; (z = zin.getNextEntry()) != null; ) {
+                    String n = z.getName();
+                    if (n.endsWith(".class") && !n.startsWith("META-INF/")) {
+                        out.add(n.substring(0, n.length() - ".class".length()));
+                    }
+                }
+            } catch (java.io.IOException ignored) {
+                // an unreadable nested jar contributes nothing
+            }
+        }
+        return out;
+    }
+
+    /** A refmap with the selectors the mixin rewrite translated, in every mapping context it has. */
+    private static String translatedRefmap(com.google.gson.JsonObject original, Map<String, Map<String, String>> translated) {
+        com.google.gson.JsonObject rm = original.deepCopy();
+        java.util.List<com.google.gson.JsonObject> sections = new ArrayList<>();
+        if (rm.has("mappings") && rm.get("mappings").isJsonObject()) {
+            sections.add(rm.getAsJsonObject("mappings"));
+        }
+        if (rm.has("data") && rm.get("data").isJsonObject()) {
+            for (Map.Entry<String, com.google.gson.JsonElement> ctx : rm.getAsJsonObject("data").entrySet()) {
+                if (ctx.getValue().isJsonObject()) {
+                    sections.add(ctx.getValue().getAsJsonObject());
+                }
+            }
+        }
+        for (com.google.gson.JsonObject section : sections) {
+            for (Map.Entry<String, com.google.gson.JsonElement> e : section.entrySet()) {
+                Map<String, String> t = translated.get(e.getKey().replace('.', '/'));
+                if (t == null || !e.getValue().isJsonObject()) {
+                    continue;
+                }
+                com.google.gson.JsonObject m = e.getValue().getAsJsonObject();
+                for (Map.Entry<String, String> x : t.entrySet()) {
+                    if (m.has(x.getKey())) {
+                        m.addProperty(x.getKey(), x.getValue());
+                    }
+                }
+            }
+        }
+        return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(rm);
     }
 
     /** Type renames inside refmaps and access transformer lines (descriptors written as text). */

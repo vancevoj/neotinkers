@@ -172,6 +172,10 @@ method net/minecraft/core/BlockSource getBlockState ()Lnet/minecraft/world/level
 
 # --- entities ---
 method net/minecraft/world/entity/Entity setSecondsOnFire (I)V -> static neotinkers/legacy/mc/LegacyEntity setSecondsOnFire
+# portals: entities are told which portal they are in (setAsInsidePortal); the gateway teleports through it too
+method net/minecraft/world/entity/Entity handleInsidePortal (Lnet/minecraft/core/BlockPos;)V -> static neotinkers/legacy/mc/LegacyEntity handleInsidePortal
+method net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity canEntityTeleport (Lnet/minecraft/world/entity/Entity;)Z -> static neotinkers/legacy/mc/LegacyEntity canEntityTeleport
+method net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity teleportEntity (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/entity/TheEndGatewayBlockEntity;)V -> static neotinkers/legacy/mc/LegacyEntity teleportEntity
 override net/minecraft/world/entity/Entity defineSynchedData ()V -> defineSynchedData (Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V args - pre $0:neotinkers/legacy/mc/LegacyEntity.pushDataBuilder superargs neotinkers/legacy/mc/LegacyEntity.dataBuilder()
 method net/minecraft/network/syncher/SynchedEntityData define (Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V -> static neotinkers/legacy/mc/LegacyEntity define
 method net/minecraft/world/entity/player/Player startAutoSpinAttack (I)V -> static neotinkers/legacy/mc/LegacyEntity startAutoSpinAttack
@@ -205,6 +209,19 @@ method net/minecraft/client/Minecraft getDeltaFrameTime ()F -> static neotinkers
 method net/minecraft/client/Minecraft getPartialTick ()F -> static neotinkers/legacy/mc/LegacyClient partialTick
 method net/minecraft/client/renderer/Sheets armorTrimsSheet ()Lnet/minecraft/client/renderer/RenderType; -> static neotinkers/legacy/mc/LegacyClient armorTrimsSheet
 method com/mojang/blaze3d/vertex/PoseStack mulPoseMatrix (Lorg/joml/Matrix4f;)V -> mulPose
+# immediate mode drawing: the tesselator's builder, begin/end, RenderedBuffer is MeshData (neotinkers.legacy.mc.client.LegacyRender)
+type com/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer com/mojang/blaze3d/vertex/MeshData
+method com/mojang/blaze3d/vertex/Tesselator getBuilder ()Lcom/mojang/blaze3d/vertex/BufferBuilder; -> static neotinkers/legacy/mc/client/LegacyRender getBuilder
+method com/mojang/blaze3d/vertex/Tesselator end ()V -> static neotinkers/legacy/mc/client/LegacyRender end
+method com/mojang/blaze3d/vertex/BufferBuilder begin (Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;)V -> static neotinkers/legacy/mc/client/LegacyRender begin
+method com/mojang/blaze3d/vertex/BufferBuilder end ()Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer; -> static neotinkers/legacy/mc/client/LegacyRender end
+method com/mojang/blaze3d/vertex/BufferBuilder endOrDiscardIfEmpty ()Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer; -> static neotinkers/legacy/mc/client/LegacyRender end
+method com/mojang/blaze3d/vertex/BufferBuilder building ()Z -> static neotinkers/legacy/mc/client/LegacyRender building
+new com/mojang/blaze3d/vertex/BufferBuilder (I)V -> static neotinkers/legacy/mc/client/LegacyRender newBuilder
+method com/mojang/blaze3d/vertex/BufferUploader drawWithShader (Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V -> static neotinkers/legacy/mc/client/LegacyRender drawWithShader
+method com/mojang/blaze3d/vertex/BufferUploader draw (Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V -> static neotinkers/legacy/mc/client/LegacyRender draw
+method net/minecraft/client/renderer/MultiBufferSource immediate (Lcom/mojang/blaze3d/vertex/BufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource; -> static neotinkers/legacy/mc/client/LegacyRender immediate
+method com/mojang/blaze3d/systems/RenderSystem getModelViewStack ()Lcom/mojang/blaze3d/vertex/PoseStack; -> static neotinkers/legacy/mc/client/LegacyRender getModelViewStack
 
 # --- client: vertex building (1.21 setters, no endVertex) ---
 method com/mojang/blaze3d/vertex/VertexConsumer vertex (DDD)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> static neotinkers/legacy/mc/LegacyClient vertex
@@ -223,6 +240,15 @@ method com/mojang/blaze3d/vertex/VertexConsumer endVertex ()V -> static neotinke
 override net/minecraft/client/model/Model renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V args $0,$1,$2,$3,$4:neotinkers/legacy/mc/LegacyClient.red,$4:neotinkers/legacy/mc/LegacyClient.green,$4:neotinkers/legacy/mc/LegacyClient.blue,$4:neotinkers/legacy/mc/LegacyClient.alpha
 method net/minecraft/client/model/Model renderToBuffer (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> static neotinkers/legacy/mc/LegacyClient renderToBuffer
 
+# banner patterns: a data driven registry keyed by id; the 1.20.1 hash names map to ids
+field net/minecraft/core/registries/BuiltInRegistries BANNER_PATTERN Lnet/minecraft/core/Registry; -> static neotinkers/legacy/mc/LegacyBanners registry
+method net/minecraft/world/level/block/entity/BannerPattern getHashname ()Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyBanners getHashname
+method net/minecraft/world/level/block/entity/BannerPattern byHash (Ljava/lang/String;)Lnet/minecraft/core/Holder; -> static neotinkers/legacy/mc/LegacyBanners byHash
+# client: ArmPose.create became an enum extension; the runtime has spare poses
+method net/minecraft/client/model/HumanoidModel$ArmPose create (Ljava/lang/String;ZLnet/minecraftforge/client/IArmPoseTransformer;)Lnet/minecraft/client/model/HumanoidModel$ArmPose; -> static neotinkers/legacy/mc/client/LegacyArmPoses create
+# recipes: the old matches(Container, Level) of Tinkers station recipes is never called (Neo Tinkers matches through its container)
+dropped net/minecraft/world/item/crafting/Recipe matches (Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids
@@ -236,3 +262,12 @@ field slimeknights/tconstruct/library/tools/capability/TinkerDataCapability CAPA
 # tool capabilities are registered by Neo Tinkers for every modifiable item; per stack providers are gone
 new slimeknights/tconstruct/library/tools/capability/ToolCapabilityProvider (Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/tinkers/LegacyTinkers toolCapabilityProvider
 unused initCapabilities
+# Mantle registers: created from a registry key
+method slimeknights/mantle/registration/deferred/SynchronizedDeferredRegister create (Lnet/minecraftforge/registries/IForgeRegistry;Ljava/lang/String;)Lslimeknights/mantle/registration/deferred/SynchronizedDeferredRegister; -> static neotinkers/legacy/tinkers/LegacyTinkers synchronizedRegister
+# Mantle 1.20.1 networking (simple channel messages) is rebuilt by the runtime; Neo Mantle's is payload based
+type slimeknights/mantle/network/NetworkWrapper            neotinkers/legacy/mantle/network/NetworkWrapper
+type slimeknights/mantle/network/packet/ISimplePacket      neotinkers/legacy/mantle/network/packet/ISimplePacket
+type slimeknights/mantle/network/packet/IThreadsafePacket  neotinkers/legacy/mantle/network/packet/IThreadsafePacket
+# Tinkers internals that no longer exist: injections into them are dropped (the addon feature is lost, it still loads)
+# arrows are built inside execute() now; Tinkers' Thinking swapped in its seeking arrow here (dispensers only)
+dropinject slimeknights/tconstruct/tools/logic/ModifiableArrowDispenserBehavior getProjectile

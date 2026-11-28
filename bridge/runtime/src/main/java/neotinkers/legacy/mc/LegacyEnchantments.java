@@ -34,16 +34,56 @@ public final class LegacyEnchantments {
         return access == null ? null : access.registry(Registries.ENCHANTMENT).orElse(null);
     }
 
-    /** {@code Enchantments.SHARPNESS} and friends. */
+    /** Vanilla enchantments built without a world, for 1.20.1 code reading them while mods load. */
+    private static volatile HolderLookup.RegistryLookup<Enchantment> builtIn;
+    private static final Map<Enchantment, ResourceKey<Enchantment>> BUILT_IN_KEYS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * {@code Enchantments.SHARPNESS} and friends. Enchantments are data driven in 1.21.1 and only exist once a world is
+     * loaded; 1.20.1 code often reads them while mods load (configs with max levels). Before a world exists the vanilla
+     * definitions are used; {@link #holder} maps them back to the world's enchantments later.
+     */
     public static Enchantment resolve(ResourceKey<Enchantment> key) {
         Registry<Enchantment> r = registry();
-        return r == null ? null : r.get(key);
+        Enchantment e = r == null ? null : r.get(key);
+        return e != null ? e : builtIn(key);
+    }
+
+    private static Enchantment builtIn(ResourceKey<Enchantment> key) {
+        HolderLookup.RegistryLookup<Enchantment> lookup = builtIn;
+        if (lookup == null) {
+            synchronized (LegacyEnchantments.class) {
+                if (builtIn == null) {
+                    try {
+                        builtIn = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
+                    } catch (RuntimeException | LinkageError e) {
+                        neotinkers.legacy.LegacyRuntime.LOG.warn("Vanilla enchantments are not available before a world loads", e);
+                        return null;
+                    }
+                }
+                lookup = builtIn;
+            }
+        }
+        Enchantment e = lookup.get(key).map(Holder::value).orElse(null);
+        if (e != null) {
+            BUILT_IN_KEYS.put(e, key);
+        }
+        return e;
+    }
+
+    /** The enchantment behind a holder, for hooks that took the enchantment itself in 1.20.1. */
+    public static Enchantment value(Holder<Enchantment> holder) {
+        return holder.value();
     }
 
     public static Holder<Enchantment> holder(Enchantment enchantment) {
         Registry<Enchantment> r = registry();
         if (r == null) {
             throw new IllegalStateException("enchantments are not available before a world is loaded");
+        }
+        ResourceKey<Enchantment> builtInKey = r.getKey(enchantment) == null ? BUILT_IN_KEYS.get(enchantment) : null;
+        if (builtInKey != null) {
+            return r.getHolder(builtInKey).<Holder<Enchantment>>map(h -> h).orElseGet(() -> r.wrapAsHolder(enchantment));
         }
         return r.wrapAsHolder(enchantment);
     }

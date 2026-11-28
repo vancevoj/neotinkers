@@ -24,18 +24,47 @@ type net/minecraftforge/common/extensions/IForgeBlock      net/neoforged/neoforg
 type net/minecraftforge/common/extensions/IForgeEntity     net/neoforged/neoforge/common/extensions/IEntityExtension
 type net/minecraftforge/common/extensions/IForgeLivingEntity net/neoforged/neoforge/common/extensions/ILivingEntityExtension
 type net/minecraftforge/common/extensions/IForgePlayer     net/neoforged/neoforge/common/extensions/IPlayerExtension
+type net/minecraftforge/event/ForgeEventFactory            net/neoforged/neoforge/event/EventHooks
+type net/minecraftforge/common/crafting/conditions/        net/neoforged/neoforge/common/conditions/
+type net/minecraftforge/common/IForgeShearable             net/neoforged/neoforge/common/IShearable
+type net/minecraftforge/common/ForgeSpawnEggItem           net/neoforged/neoforge/common/DeferredSpawnEggItem
+type net/minecraftforge/common/extensions/IForgeMenuType   net/neoforged/neoforge/common/extensions/IMenuTypeExtension
 type net/minecraftforge/fml/                               net/neoforged/fml/
 
-# --- Forge APIs NeoForge removed: rebuilt by the legacy runtime ---
+# --- Forge APIs NeoForge removed: rebuilt by the legacy runtime (neotinkers.legacy.forge) ---
+# loading context, configs, extension points, side checks
 type net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext neotinkers/legacy/forge/fml/FMLJavaModLoadingContext
+type net/minecraftforge/fml/DistExecutor                   neotinkers/legacy/forge/fml/DistExecutor
+type net/minecraftforge/fml/IExtensionPoint$DisplayTest    neotinkers/legacy/forge/fml/DisplayTest
+type net/minecraftforge/client/ConfigScreenHandler$ConfigScreenFactory neotinkers/legacy/forge/client/ConfigScreenFactory
+# registries and tags
 type net/minecraftforge/registries/IForgeRegistry          neotinkers/legacy/forge/registries/IForgeRegistry
 type net/minecraftforge/registries/ForgeRegistries         neotinkers/legacy/forge/registries/ForgeRegistries
+type net/minecraftforge/registries/tags/                   neotinkers/legacy/forge/registries/tags/
+type net/minecraftforge/common/TierSortingRegistry         neotinkers/legacy/forge/common/TierSortingRegistry
+# events (posted by the runtime's event pumps) and the generic event result
+type net/minecraftforge/eventbus/api/Event$Result          neotinkers/legacy/forge/eventbus/api/EventResult
 type net/minecraftforge/event/TickEvent                    neotinkers/legacy/forge/event/TickEvent
+type net/minecraftforge/event/entity/living/LivingHurtEvent neotinkers/legacy/forge/event/entity/living/LivingHurtEvent
+type net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent neotinkers/legacy/forge/event/entity/living/LivingTickEvent
+type net/minecraftforge/event/entity/living/ShieldBlockEvent neotinkers/legacy/forge/event/entity/living/ShieldBlockEvent
+type net/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult neotinkers/legacy/forge/event/entity/ImpactResult
+type net/minecraftforge/event/AttachCapabilitiesEvent      neotinkers/legacy/forge/event/AttachCapabilitiesEvent
+# networking (simple channels over one runtime payload)
 type net/minecraftforge/network/                           neotinkers/legacy/forge/network/
+# capabilities and their functional helpers
+type net/minecraftforge/common/capabilities/               neotinkers/legacy/forge/common/capabilities/
 type net/minecraftforge/common/util/LazyOptional           neotinkers/legacy/forge/common/util/LazyOptional
 type net/minecraftforge/common/util/NonNullSupplier        neotinkers/legacy/forge/common/util/NonNullSupplier
 type net/minecraftforge/common/util/NonNullConsumer        neotinkers/legacy/forge/common/util/NonNullConsumer
 type net/minecraftforge/common/util/NonNullFunction        neotinkers/legacy/forge/common/util/NonNullFunction
+type net/minecraftforge/common/util/NonNullPredicate       neotinkers/legacy/forge/common/util/NonNullPredicate
+# Forge's Lazy is an interface, NeoForge's a final class
+type net/minecraftforge/common/util/Lazy                   neotinkers/legacy/forge/common/util/Lazy
+# HUD overlays (client) over NeoForge GUI layers
+type net/minecraftforge/client/gui/overlay/                neotinkers/legacy/forge/client/gui/overlay/
+type net/minecraftforge/client/event/RegisterGuiOverlaysEvent neotinkers/legacy/forge/client/event/RegisterGuiOverlaysEvent
+type net/minecraftforge/client/event/RenderGuiOverlayEvent neotinkers/legacy/forge/client/event/RenderGuiOverlayEvent
 
 # --- everything else: same name under net.neoforged.neoforge (the verifier reports what does not exist) ---
 type net/minecraftforge/                                   net/neoforged/neoforge/
@@ -57,3 +86,63 @@ method net/minecraftforge/registries/RegistryObject create (Lnet/minecraft/resou
 # config registration moved from the loading context to the mod container
 method net/minecraftforge/fml/ModLoadingContext registerConfig (Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;)V -> static neotinkers/legacy/forge/fml/LegacyConfig register
 method net/minecraftforge/fml/ModLoadingContext registerConfig (Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Ljava/lang/String;)V -> static neotinkers/legacy/forge/fml/LegacyConfig register
+# extension points: the display test is ignored, the config screen factory becomes IConfigScreenFactory
+method net/minecraftforge/fml/ModLoadingContext registerExtensionPoint (Ljava/lang/Class;Ljava/util/function/Supplier;)V -> static neotinkers/legacy/forge/fml/LegacyExtensionPoints register
+
+# event bus: post returned "cancelled", the generic event result is gone (mapped per event by the runtime)
+method net/minecraftforge/eventbus/api/IEventBus post (Lnet/minecraftforge/eventbus/api/Event;)Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents post
+# Forge ignored register() of objects without @SubscribeEvent methods, NeoForge throws
+method net/minecraftforge/eventbus/api/IEventBus register (Ljava/lang/Object;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents register
+method net/minecraftforge/eventbus/api/Event getResult ()Lnet/minecraftforge/eventbus/api/Event$Result; -> static neotinkers/legacy/forge/eventbus/LegacyEvents getResult
+method net/minecraftforge/eventbus/api/Event setResult (Lnet/minecraftforge/eventbus/api/Event$Result;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents setResult
+method net/minecraftforge/eventbus/api/Event hasResult ()Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents hasResult
+method net/minecraftforge/eventbus/api/Event isCancelable ()Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents isCancelable
+
+# ForgeEventFactory is EventHooks; the factories NeoForge dropped are in the runtime
+method net/minecraftforge/event/ForgeEventFactory onBucketUse (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/InteractionResultHolder; -> static neotinkers/legacy/forge/event/LegacyEventHooks onBucketUse
+method net/minecraftforge/event/ForgeEventFactory onProjectileImpactResult (Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult; -> static neotinkers/legacy/forge/event/LegacyEventHooks onProjectileImpactResult
+method net/minecraftforge/event/ForgeEventFactory onProjectileImpactResultNullable (Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult; -> static neotinkers/legacy/forge/event/LegacyEventHooks onProjectileImpactResultNullable
+
+# event members that changed shape
+method net/minecraftforge/event/AnvilUpdateEvent setCost (I)V -> static neotinkers/legacy/forge/event/LegacyEventMembers setCost
+method net/minecraftforge/event/entity/living/LivingDropsEvent getLootingLevel ()I -> static neotinkers/legacy/forge/event/LegacyEventMembers getLootingLevel
+method net/minecraftforge/event/entity/EntityAttributeModificationEvent add (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/Attribute;D)V -> static neotinkers/legacy/forge/event/LegacyEventMembers add
+method net/minecraftforge/event/entity/EntityAttributeModificationEvent add (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/Attribute;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers add
+method net/minecraftforge/event/level/BlockEvent$BlockToolModificationEvent getToolAction ()Lnet/minecraftforge/common/ToolAction; -> getItemAbility
+method net/minecraftforge/client/event/InputEvent$MouseScrollingEvent getScrollDelta ()D -> getScrollDeltaY
+
+# ForgeMod attributes: reach, gravity and step height are vanilla attributes in 1.21.1, the rest NeoForge holders
+field net/minecraftforge/common/ForgeMod BLOCK_REACH Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod BLOCK_REACH Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod ENTITY_REACH Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod ENTITY_REACH Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod ENTITY_GRAVITY Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod ENTITY_GRAVITY Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod STEP_HEIGHT_ADDITION Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod STEP_HEIGHT_ADDITION Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod SWIM_SPEED Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod SWIM_SPEED Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod NAMETAG_DISTANCE Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod NAMETAG_DISTANCE Lnet/minecraftforge/registries/RegistryObject;
+
+# Forge item tags that became vanilla tags
+field net/minecraftforge/common/Tags$Items ARMORS_HELMETS Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags HEAD_ARMOR Lnet/minecraft/tags/TagKey;
+field net/minecraftforge/common/Tags$Items ARMORS_CHESTPLATES Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags CHEST_ARMOR Lnet/minecraft/tags/TagKey;
+field net/minecraftforge/common/Tags$Items ARMORS_LEGGINGS Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags LEG_ARMOR Lnet/minecraft/tags/TagKey;
+field net/minecraftforge/common/Tags$Items ARMORS_BOOTS Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags FOOT_ARMOR Lnet/minecraft/tags/TagKey;
+field net/minecraftforge/common/Tags$Items HEADS Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags SKULLS Lnet/minecraft/tags/TagKey;
+
+# IForgeShearable is IShearable with a player argument and without fortune
+method net/minecraftforge/common/IForgeShearable isShearable (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z -> static neotinkers/legacy/forge/common/LegacyShearable isShearable
+method net/minecraftforge/common/IForgeShearable onSheared (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List; -> static neotinkers/legacy/forge/common/LegacyShearable onSheared
+override net/minecraftforge/common/IForgeShearable isShearable (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z -> isShearable (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z args $1,$2,$3
+override net/minecraftforge/common/IForgeShearable onSheared (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List; -> onSheared (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List; args $0,$1,$2,$3,neotinkers/legacy/forge/common/LegacyShearable.noFortune()
+
+# enchanting table: canApplyAtEnchantingTable is isPrimaryItemFor, with a holder instead of the enchantment
+override net/minecraftforge/common/extensions/IForgeItem canApplyAtEnchantingTable (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/Enchantment;)Z -> isPrimaryItemFor (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Holder;)Z args $0,$1:neotinkers/legacy/mc/LegacyEnchantments.value
+
+# ForgeSpawnEggItem is DeferredSpawnEggItem; IForgeMenuType is IMenuTypeExtension with Forge's container factory shape
+method net/minecraftforge/common/ForgeSpawnEggItem fromEntityType (Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/world/item/SpawnEggItem; -> static neotinkers/legacy/forge/common/LegacySpawnEggs fromEntityType
+method net/minecraftforge/common/extensions/IForgeMenuType create (Lnet/minecraftforge/network/IContainerFactory;)Lnet/minecraft/world/inventory/MenuType; -> static neotinkers/legacy/forge/network/LegacyMenus create
+
+# capabilities: Forge's getCapability on entities, stacks and block entities answers through the runtime
+method net/minecraft/world/entity/Entity getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/entity/Entity getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability super superGetCapability
