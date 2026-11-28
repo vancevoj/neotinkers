@@ -28,7 +28,12 @@ import java.util.Set;
  * method but no longer override anything (they would silently never be called).
  */
 public final class FinalVerifier {
-    public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE }
+    /**
+     * {@code NEEDS_MOD}: an addon class extends or implements a class of a mod that is not installed, and a class of
+     * the addon that does not depend on that mod creates it. Loading that class then fails verification, so the other
+     * mod is a hard dependency even when the addon does not declare it.
+     */
+    public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE, NEEDS_MOD }
 
     /** One problem; {@code ref} is the referenced symbol, {@code cls} and {@code method} where the addon uses it. */
     public record Issue(Kind kind, String ref, String cls, String method) {
@@ -59,9 +64,16 @@ public final class FinalVerifier {
         Resolver resolver = new Resolver(lookup);
         Set<String> seen = new HashSet<>();
         List<Issue> issues = new ArrayList<>();
+        Map<String, List<String>> missingSupers = new HashMap<>();
+        Map<String, Set<String>> news = new HashMap<>();
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             String cls = e.getKey();
-            new ClassReader(e.getValue()).accept(new Collector(cls, resolver, lookup, issues, seen), ClassReader.SKIP_FRAMES);
+            Collector col = new Collector(cls, resolver, lookup, issues, seen);
+            new ClassReader(e.getValue()).accept(col, ClassReader.SKIP_FRAMES);
+            if (!col.missingSupers.isEmpty()) {
+                missingSupers.put(cls, col.missingSupers);
+            }
+            news.put(cls, col.created);
             ClassInfo ci = own.get(cls);
             if (!ci.isInterface() && !ci.isAbstract()) {
                 checkAbstract(ci, lookup, issues);
@@ -69,6 +81,18 @@ public final class FinalVerifier {
             Set<String> srg = srgMethods.getOrDefault(cls, Set.of());
             if (!srg.isEmpty()) {
                 checkOverrides(cls, ci, e.getValue(), srg, lookup, issues);
+            }
+        }
+        // hard dependencies on mods that are not installed: a self-contained class creating a class that cannot load
+        for (Map.Entry<String, Set<String>> d : news.entrySet()) {
+            if (missingSupers.containsKey(d.getKey())) {
+                continue;
+            }
+            for (String created : d.getValue()) {
+                List<String> supers = missingSupers.get(created);
+                if (supers != null && !created.equals(d.getKey())) {
+                    issues.add(new Issue(Kind.NEEDS_MOD, supers.get(0), d.getKey(), "creates " + created));
+                }
             }
         }
         return issues;
@@ -82,6 +106,10 @@ public final class FinalVerifier {
         private final List<Issue> issues;
         private final Set<String> seen;
         private String method = "";
+        /** Supertypes of this class that do not exist. */
+        final List<String> missingSupers = new ArrayList<>();
+        /** Addon or other classes this class creates with NEW. */
+        final Set<String> created = new HashSet<>();
 
         Collector(String cls, Resolver resolver, ClassLookup lookup, List<Issue> issues, Set<String> seen) {
             super(Opcodes.ASM9);
@@ -134,12 +162,19 @@ public final class FinalVerifier {
 
         @Override
         public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
-            type(superName);
+            superType(superName);
             if (interfaces != null) {
                 for (String i : interfaces) {
-                    type(i);
+                    superType(i);
                 }
             }
+        }
+
+        private void superType(String name) {
+            if (name != null && lookup.find(name) == null) {
+                missingSupers.add(name);
+            }
+            type(name);
         }
 
         @Override
@@ -155,7 +190,10 @@ public final class FinalVerifier {
             return new MethodVisitor(Opcodes.ASM9) {
                 @Override
                 public void visitTypeInsn(int opcode, String type) {
-                    type(type.startsWith("[") ? type : type);
+                    if (opcode == Opcodes.NEW) {
+                        created.add(type);
+                    }
+                    type(type);
                 }
 
                 @Override
@@ -359,8 +397,13 @@ public final class FinalVerifier {
         /** Only runs during data generation, never in game */
         DATAGEN,
         /** Integration with another mod that is not installed; only runs when that mod is present */
-        OPTIONAL_MOD
+        OPTIONAL_MOD,
+        /** Client classes, absent on a dedicated server; addons only reach them from client code */
+        CLIENT_ONLY
     }
+
+    private static final String[] CLIENT = {"net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/",
+        "com/mojang/realmsclient/"};
 
     /** Namespaces the bridge provides; a missing class elsewhere belongs to some other mod. */
     private static final String[] PLATFORM = {"java/", "javax/", "jdk/", "sun/", "net/minecraft/", "com/mojang/", "net/neoforged/",
@@ -371,8 +414,18 @@ public final class FinalVerifier {
         if (datagen.test(i.cls(), i.method())) {
             return Scope.DATAGEN;
         }
+        if (i.kind() == Kind.NEEDS_MOD) {
+            return Scope.RUNTIME;
+        }
         String ref = i.ref();
         String owner = i.kind() == Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));
+        if (i.kind() == Kind.MISSING_CLASS) {
+            for (String c : CLIENT) {
+                if (owner.startsWith(c)) {
+                    return Scope.CLIENT_ONLY;
+                }
+            }
+        }
         if (!owner.isEmpty() && !ownClass.test(owner)) {
             boolean platform = false;
             for (String p : PLATFORM) {

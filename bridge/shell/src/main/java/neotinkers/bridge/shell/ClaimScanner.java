@@ -21,7 +21,8 @@ import java.util.zip.ZipFile;
 /**
  * Finds legacy (Forge 1.20.1) Tinkers addons in the mods folder. Mirrors ModsFolderLocator's listing (files whose
  * lower case name ends in .jar, sorted by lower case name, regular files only, paths FML already located are
- * skipped) and claims a jar only when it has META-INF/mods.toml and a dependency on tconstruct or mantle while not
+ * skipped) and claims a jar only when it has META-INF/mods.toml and a dependency on tconstruct or mantle (or, with
+ * no such dependency declared, class files that reference Tinkers or Mantle packages) while not
  * being Tinkers or Mantle itself, and either has no META-INF/neoforge.mods.toml or is a "universal" 1.20 data jar:
  * no class files, data only in the plural 1.20 folders and none in the 1.21 ones (recipe/, tags/item/ ...).
  * A jar with both tomls that has code or 1.21 data is left to NeoForge, so the bridge never takes over a jar
@@ -32,6 +33,8 @@ public final class ClaimScanner {
     private static final Pattern MOD_ID = Pattern.compile("(?:^|[\\s{,])modId\\s*=\\s*[\"']([^\"']+)[\"']");
     private static final Set<String> TARGETS = Set.of("tconstruct", "mantle");
     private static final Pattern LEGACY_DATA = Pattern.compile("^data/[^/]+/(recipes|loot_tables|advancements|tags/items|tags/blocks|tags/fluids|tags/entity_types)/.+");
+    /** Package prefix of Tinkers and Mantle as it appears in class file constant pools. */
+    private static final byte[] TINKERS_PACKAGES = "slimeknights/".getBytes(StandardCharsets.US_ASCII);
     private static final Pattern MODERN_DATA = Pattern.compile("^data/[^/]+/(recipe|loot_table|advancement|tags/item|tags/block|tags/fluid|tags/entity_type)/.+");
 
     private ClaimScanner() {
@@ -64,17 +67,70 @@ public final class ClaimScanner {
             if (toml == null) {
                 return false;
             }
-            boolean legacy;
+            String text;
             try (InputStream in = zip.getInputStream(toml)) {
-                legacy = isLegacyTinkersAddon(new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8));
+                text = new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8);
             }
-            if (!legacy) {
-                return false;
+            boolean hasNeoToml = zip.getEntry("META-INF/neoforge.mods.toml") != null;
+            if (isLegacyTinkersAddon(text)) {
+                return !hasNeoToml || isLegacyDataOnly(zip);
             }
-            return zip.getEntry("META-INF/neoforge.mods.toml") == null || isLegacyDataOnly(zip);
+            // some addons use Tinkers without declaring it: claim plain Forge jars whose code references it
+            return !hasNeoToml && !declaresTarget(text) && referencesTinkers(zip);
         } catch (IOException | RuntimeException e) {
             return false;
         }
+    }
+
+    /** True when a class file of the jar mentions a Tinkers or Mantle class (constant pool bytes, no class loading). */
+    static boolean referencesTinkers(ZipFile zip) throws IOException {
+        for (java.util.Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (!e.getName().endsWith(".class") || e.getName().startsWith("slimeknights/")) {
+                continue;
+            }
+            try (InputStream in = zip.getInputStream(e)) {
+                if (contains(in.readNBytes(1 << 20), TINKERS_PACKAGES)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean contains(byte[] data, byte[] needle) {
+        outer:
+        for (int i = 0; i + needle.length <= data.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (data[i + j] != needle[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** True when the toml's [[mods]] declare tconstruct or mantle (the real thing, never claimed). */
+    static boolean declaresTarget(String modsToml) {
+        String section = "";
+        for (String raw : modsToml.split("\r?\n")) {
+            String line = stripComment(raw);
+            Matcher t = TABLE.matcher(line);
+            if (t.find()) {
+                section = t.group(1).replace("\"", "").replace("'", "").toLowerCase(Locale.ROOT);
+                line = line.substring(t.end());
+            }
+            if (section.equals("mods")) {
+                Matcher m = MOD_ID.matcher(line);
+                while (m.find()) {
+                    if (TARGETS.contains(m.group(1).trim().toLowerCase(Locale.ROOT))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** True when the jar has no class files and its data uses only the plural 1.20 folders. */

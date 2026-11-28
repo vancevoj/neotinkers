@@ -13,9 +13,13 @@ import neotinkers.bridge.translator.util.Hashing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,7 +71,8 @@ public final class Engine implements BridgeEngine {
             return table;
         };
         BridgeCore.Outcome out = new BridgeCore().run(new BridgeCore.Input(ctx.claimed(), ctx.config(), nativeMods, cache,
-                ctx.dedicatedServer(), ctx.shellVersion(), verified, runtime, runtimeSha, mappings));
+                ctx.dedicatedServer(), ctx.shellVersion(), verified, runtime, runtimeSha, mappings, classpath(),
+                ctx.loadedMods().stream().<neotinkers.bridge.translator.verify.ClassSource>map(ModFileSource::new).toList()));
         for (String line : out.log()) {
             LOG.info("Neo Tinkers addon bridge: {}", line);
         }
@@ -94,6 +99,22 @@ public final class Engine implements BridgeEngine {
         }
         LOG.info("Neo Tinkers addon bridge: {} of {} claimed addon(s) loaded in {} ms (target {})", out.loaded().size(),
                 ctx.claimed().size(), (System.nanoTime() - start) / 1_000_000, out.fingerprint());
+    }
+
+    /** Library jars of the running game (launch class path and module path), for verifying translated code. */
+    private static List<Path> classpath() {
+        LinkedHashSet<Path> out = new LinkedHashSet<>();
+        String cp = System.getProperty("legacyClassPath", System.getProperty("java.class.path", ""));
+        String mp = System.getProperty("jdk.module.path", "");
+        for (String e : (cp + File.pathSeparator + mp).split(File.pathSeparator)) {
+            if (e.endsWith(".jar")) {
+                Path p = Path.of(e).toAbsolutePath();
+                if (Files.isRegularFile(p)) {
+                    out.add(p);
+                }
+            }
+        }
+        return new ArrayList<>(out);
     }
 
     /** The legacy runtime mod jar bundled inside the engine jar, or null in builds without it. */

@@ -623,6 +623,12 @@ public final class LegacyRewriter {
         if (hasMethod(c, "<init>", "()V") || !hasMethod(c, "<init>", ctxDesc)) {
             return;
         }
+        // NeoForge wants exactly one public constructor: the context taking one becomes private
+        for (MethodNode m : c.methods) {
+            if (m.name.equals("<init>") && m.desc.equals(ctxDesc)) {
+                m.access = (m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;
+            }
+        }
         MethodNode ctor = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
         ctor.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         ctor.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, FORGE_CONTEXT, "get", "()L" + FORGE_CONTEXT + ";", false));
