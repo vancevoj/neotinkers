@@ -12,6 +12,8 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -40,7 +42,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLLoader;
 import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.util.JsonHelper;
-import slimeknights.mantle.util.RegistryHelper;
 import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.mantle.util.typed.TypedMapBuilder;
 import slimeknights.tconstruct.TConstruct;
@@ -49,6 +50,7 @@ import slimeknights.tconstruct.library.modifiers.impl.ComposableModifier;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip;
 import slimeknights.tconstruct.library.utils.GenericTagUtil;
 import slimeknights.tconstruct.library.utils.JsonUtils;
+import slimeknights.tconstruct.library.utils.TagUtil;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -389,12 +391,14 @@ public class ModifierManager extends SimpleJsonResourceReloadListener {
   /** Gets a stream of all enchantments that match the given modifiers */
   public Stream<Holder<Enchantment>> getEquivalentEnchantments(Predicate<ModifierId> modifiers) {
     Predicate<Entry<?,Modifier>> predicate = entry -> modifiers.test(entry.getValue().getId());
-    // enchantments are a datapack registry in 1.21, so resolve tag contents via the captured registry access
-    Registry<Enchantment> enchantmentRegistry = registryAccess.registryOrThrow(Registries.ENCHANTMENT);
-    return Stream.concat(
-      enchantmentMap.entrySet().stream().filter(predicate).map(Entry::getKey),
-      enchantmentTagMap.entrySet().stream().filter(predicate).flatMap(entry -> RegistryHelper.getTagStream(enchantmentRegistry, entry.getKey()))
-    ).distinct().sorted(Comparator.comparing(enchantment -> Objects.requireNonNull(enchantment.unwrapKey().orElseThrow().location())));
+    // enchantments are a datapack registry in 1.21, so tag contents need a registry. This runs for recipe display (JEI, EMI)
+    // on the client, which never sees the server reload event (registryAccess stays empty when connected to a dedicated server),
+    // so resolve against the registries of the current side instead
+    Optional<? extends HolderLookup.RegistryLookup<Enchantment>> lookup = TagUtil.registryAccess().lookup(Registries.ENCHANTMENT);
+    Stream<Holder<Enchantment>> fromTags = lookup.map(enchantments -> enchantmentTagMap.entrySet().stream().filter(predicate)
+      .flatMap(entry -> enchantments.get(entry.getKey()).stream().flatMap(HolderSet.ListBacked::stream)))
+      .orElseGet(Stream::empty);
+    return Stream.concat(enchantmentMap.entrySet().stream().filter(predicate).map(Entry::getKey), fromTags).distinct().sorted(Comparator.comparing(enchantment -> Objects.requireNonNull(enchantment.unwrapKey().orElseThrow().location())));
   }
 
   /** Gets a list of all modifier IDs */
