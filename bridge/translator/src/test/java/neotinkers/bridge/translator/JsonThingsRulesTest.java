@@ -52,8 +52,12 @@ class JsonThingsRulesTest {
         in.put("things/kat/creative_mode_tab/kat.json", "{\"icon\": \"kat:katana\", \"items\": [\"kat:katana\"]}".getBytes(StandardCharsets.UTF_8));
         in.put("things/kat/item/katana.json", "{\"type\": \"tconstruct:tool\", \"group\": \"kat:kat\"}".getBytes(StandardCharsets.UTF_8));
         in.put("things/kat/item/other.json", "{\"type\": \"tconstruct:tool\", \"group\": \"kat:kat\"}".getBytes(StandardCharsets.UTF_8));
+        in.put("things/kat/block/ore.json", "{\"type\": \"plain\", \"item\": {\"group\": \"kat:kat\"}}".getBytes(StandardCharsets.UTF_8));
+        in.put("things/kat/creative_mode_tab/kat.json", "{\"icon\": \"kat:katana\", \"items\": [\"kat:katana\", \"kat:ore\"]}".getBytes(StandardCharsets.UTF_8));
         java.util.Map<String, byte[]> out = JsonThingsRules.translateAll(in);
         assertFalse(JsonParser.parseString(new String(out.get("things/kat/item/katana.json"), StandardCharsets.UTF_8)).getAsJsonObject().has("group"));
         assertTrue(JsonParser.parseString(new String(out.get("things/kat/item/other.json"), StandardCharsets.UTF_8)).getAsJsonObject().has("group"));
+        assertFalse(JsonParser.parseString(new String(out.get("things/kat/block/ore.json"), StandardCharsets.UTF_8)).getAsJsonObject()
+            .getAsJsonObject("item").has("group"), "block items listed by the tab drop the group too");
     }
 }
