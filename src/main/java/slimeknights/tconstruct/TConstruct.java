@@ -12,6 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
@@ -63,6 +64,7 @@ import slimeknights.tconstruct.library.tools.nbt.ToolDataComponents;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionLoader;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayoutLoader;
 import slimeknights.tconstruct.library.utils.Util;
+import slimeknights.tconstruct.plugin.jsonthings.JsonThingsPlugin;
 import slimeknights.tconstruct.shared.TinkerAttributes;
 import slimeknights.tconstruct.shared.TinkerClient;
 import slimeknights.tconstruct.shared.TinkerCommons;
@@ -136,6 +138,12 @@ public class TConstruct {
     // smeltery
     bus.register(new TinkerSmeltery());
     bus.register(new TinkerFluids());
+
+    // optional integrations
+    if (ModList.get().isLoaded("jsonthings")) {
+      // Tinkers item types for addons that define their tools, parts and casts in JSON Things
+      JsonThingsPlugin.onConstruct(bus);
+    }
 
     // init deferred registers
     TinkerModule.initRegisters(bus);
