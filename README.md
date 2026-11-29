@@ -1,3 +1,5 @@
+![Neo Tinkers'](.github/images/banner.png)
+
 # Neo Tinkers'
 
 **Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** version of **Tinkers' Construct 3**. It is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
@@ -40,6 +42,8 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Tools | 1.3.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Weaponry | 0.0.6 | |
 | Tinkers' Wood | 1.0.0 | |
+
+![Building a pickaxe in the tinker station](.github/images/tinker-station.png)
 
 ## Download
 
