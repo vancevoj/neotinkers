@@ -22,9 +22,10 @@ Tinkers' Things (281k, JSON Things), TConJEI (254k), Construct's Casting (234k, 
 | Wave A (v1.35-exp.3) | 10 of 12 run; AutoFish for Tic and Tinkers' Useful Items need mods with no 1.21.1 version |
 | Wave B (v1.35-exp.3) | 5 of 13 run (TConJEI, Bounce Pad, Tinkers' Delight by NoCube, Tinker's Kitchen, Tinkers' Ponder); the rest need mods with no usable 1.21.1 version and say so |
 | C2 (v1.35-exp.3) | addon data loads after Neo Tinkers', replacements win as on Forge |
-| Wave C (v1.35-exp.4) | about 150 shared 1.20.1 APIs (recipe API, conditions, loot, damage events, fluids, arrows, particles, Tinkers hooks, Create and Farmer's Delight, custom registries, vibrations, worldgen types); full scan 1515 -> 647 problems, 45 of 76 addons clean |
+| Wave C (v1.35-exp.4) | about 150 shared 1.20.1 APIs (recipe API, conditions, loot, damage events, fluids, arrows, particles, Tinkers hooks, Create and Farmer's Delight, custom registries, vibrations, worldgen types); full scan 1515 -> 573 problems, 47 of 76 addons clean |
 | Wave E start (v1.35-exp.4) | EtSTLib, Tinkers' Advanced, Tinkers' Advanced-Materials run: dependency-ordered translation, Forge-style subscribers, `samret` lambdas |
-| Tested | 44 addons (Tinkers' Delight by Cxxxxxlt, Tinkers' Gears and the Tinkers' Advanced family new in exp.4) |
+| Wave D start (v1.35-exp.4) | Tinkers Innovation and Tinkers' Compatibility run; Tinkers' Devotion needs a runtime datapack translator (it writes 1.20.1 recipes at run time) and custom ingredients |
+| Tested | 46 addons (Tinkers' Delight by Cxxxxxlt, Tinkers' Compatibility, Tinkers' Gears, Tinkers Innovation and the Tinkers' Advanced family new in exp.4) |
 
 Found on the way and fixed for every addon: missing members of other installed mods are skipped instead of crashing,
 field type changes in other mods (RegistryObject to DeferredBlock) are bridged, recipe lists hand out recipes again,
