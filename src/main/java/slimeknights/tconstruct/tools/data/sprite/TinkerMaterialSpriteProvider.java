@@ -30,7 +30,7 @@ public class TinkerMaterialSpriteProvider extends AbstractMaterialSpriteProvider
 
   @Override
   public String getName() {
-    return "Neo Tinkers Materials";
+    return "Neo Tinkers' Materials";
   }
 
   @SuppressWarnings("removal")

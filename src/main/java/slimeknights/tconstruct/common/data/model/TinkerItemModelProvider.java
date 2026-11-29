@@ -56,7 +56,7 @@ public class TinkerItemModelProvider extends ModelProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Item Models";
+    return "Neo Tinkers' Item Models";
   }
 
   /* Client items come from another provider, so skip the vanilla validation */

@@ -48,6 +48,7 @@ import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.NbtTypeHelper;
 import slimeknights.tconstruct.library.tools.nbt.ToolDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.TagUtil;
 
 import javax.annotation.Nullable;
@@ -282,7 +283,7 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
     if (compound.isEmpty()) {
       return ItemStack.EMPTY;
     }
-    return ItemStack.OPTIONAL_CODEC.parse(registryOps(), compound)
+    return ItemStack.OPTIONAL_CODEC.parse(registryOps(), LegacyData.upgradeItem(compound))
                                    .resultOrPartial(error -> TConstruct.LOG.error("Tried to load invalid item in tool inventory: '{}'", error))
                                    .orElse(ItemStack.EMPTY);
   }

@@ -50,6 +50,6 @@ public class BlockEntityTypeTagProvider extends IntrinsicTagsProvider<BlockEntit
 
   @Override
   public String getName() {
-    return "Neo Tinkers Block Entity Type Tags";
+    return "Neo Tinkers' Block Entity Type Tags";
   }
 }

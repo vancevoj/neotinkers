@@ -15,6 +15,17 @@ body:
         - "26.3"
     validations:
       required: true
+  - type: dropdown
+    id: build-type
+    attributes:
+      label: Build type
+      description: The release page and the jar name say which kind of build it is.
+      options:
+        - "Full release (for example v1.35)"
+        - "Dev / beta release (for example v1.35-dev)"
+        - "Experimental / alpha build (for example v1.35-exp.1)"
+    validations:
+      required: true
   - type: input
     id: neotinkers-version
     attributes:

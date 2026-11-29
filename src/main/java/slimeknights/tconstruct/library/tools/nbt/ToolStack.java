@@ -37,6 +37,7 @@ import slimeknights.tconstruct.library.tools.helper.TooltipUtil;
 import slimeknights.tconstruct.library.tools.item.IModifiable;
 import slimeknights.tconstruct.library.tools.stat.ModifierStatsBuilder;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.RestrictedCompoundTag;
 
 import javax.annotation.Nullable;
@@ -269,6 +270,10 @@ public class ToolStack implements IToolStackView {
     } else {
       // mutations should be local to the tool stack, copy out of the component (which is treated as immutable) and write back on change
       nbt = stored.copy();
+      // item and fluid stacks stored in a tool built by an older version are in that version's format
+      if (isOutdated(nbt)) {
+        LegacyData.upgradeToolContents(nbt);
+      }
     }
     tool = from(item, definition, nbt);
     // a non-copied tool stack writes its mutations back to the source stack, mirroring the legacy shared-tag behavior
@@ -842,6 +847,8 @@ public class ToolStack implements IToolStackView {
       boolean outdated = isOutdated(nbt);
       if (outdated) {
         resolveMaterialRedirects();
+        // item and fluid stacks stored in the tool were saved by the version that last built it
+        LegacyData.upgradeToolContents(nbt);
       }
       // check if missing materials; either means we have none, too few, or some that the tool definition remaps
       MissingMaterialsToolHook missingMaterials = definition.getHook(ToolHooks.MISSING_MATERIALS);
