@@ -201,7 +201,17 @@ public final class CodeAddonTranslator {
         }
         java.util.function.BiPredicate<String, String> isOpened = (owner, member) -> opened.contains(owner + "." + member)
                 || opened.contains(owner + ".*");
-        for (FinalVerifier.Issue i : FinalVerifier.verify(classes.classes(), target, srg, isOpened)) {
+        List<FinalVerifier.Issue> found = FinalVerifier.verify(classes.classes(), target, srg, isOpened);
+        // compat modules (".../compat/<mod>/") that use classes of a mod that is not installed only run with that mod:
+        // the addon loads them behind a ModList check, so their other problems are optional too
+        Set<String> absentCompat = new HashSet<>();
+        for (FinalVerifier.Issue i : found) {
+            String root = compatRoot(i.cls());
+            if (root != null && FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.OPTIONAL_MOD) {
+                absentCompat.add(root);
+            }
+        }
+        for (FinalVerifier.Issue i : found) {
             if (rules.isUnusedHook(i.method())) {
                 continue;
             }
@@ -209,7 +219,12 @@ public final class CodeAddonTranslator {
                     && rules.isDroppedOverride(i.ref().substring(i.ref().lastIndexOf('.', i.ref().indexOf('(')) + 1))) {
                 continue;
             }
-            switch (FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey)) {
+            FinalVerifier.Scope sc = FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey);
+            if (sc == FinalVerifier.Scope.RUNTIME && absentCompat.contains(compatRoot(i.cls()))) {
+                // counted under the absent mod's namespace, already listed by the issue that marked the module
+                continue;
+            }
+            switch (sc) {
                 case DATAGEN -> datagenCount++;
                 case OPTIONAL_MOD -> optional.add(namespace(i));
                 case CLIENT_ONLY -> clientOnly++;
@@ -329,6 +344,23 @@ public final class CodeAddonTranslator {
     }
 
     /** First two package levels of the missing symbol, enough to name the other mod. */
+    /** "a/b/compat/malum/" for a class in a.b.compat.malum (or integration), else null */
+    static String compatRoot(String cls) {
+        if (cls == null) {
+            return null;
+        }
+        String[] parts = cls.split("/");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length - 1; i++) {
+            sb.append(parts[i]).append('/');
+            String p = parts[i].toLowerCase(java.util.Locale.ROOT);
+            if ((p.equals("compat") || p.equals("integration") || p.equals("integrations")) && i + 1 < parts.length - 1) {
+                return sb.append(parts[i + 1]).append('/').toString();
+            }
+        }
+        return null;
+    }
+
     private static String namespace(FinalVerifier.Issue i) {
         String ref = i.ref();
         String owner = i.kind() == FinalVerifier.Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));

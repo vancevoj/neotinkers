@@ -194,20 +194,35 @@ final class JsonRules {
             ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional " + entryKey + " without alternatives");
             return null;
         }
-        if (entries.size() > 1) {
+        JsonObject first = entries.get(0).getAsJsonObject();
+        JsonArray conds = Json.array(first, "conditions");
+        // Forge used the first alternative whose conditions hold: after an unconditional one the rest never load
+        boolean firstAlways = conds == null || conds.asList().stream().allMatch(JsonRules::isTrueCondition);
+        if (entries.size() > 1 && !firstAlways) {
             ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional " + entryKey + " with " + entries.size()
                     + " alternatives: NeoForge 1.21 has no equivalent, only the first alternative was kept");
         }
-        JsonObject first = entries.get(0).getAsJsonObject();
         JsonObject inner = Json.obj(first, entryKey);
         if (inner == null) {
             ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional entry without " + entryKey);
             return null;
         }
         JsonObject out = new JsonObject();
-        JsonArray conds = Json.array(first, "conditions");
-        if (conds != null && !conds.isEmpty()) {
-            out.add("neoforge:conditions", conds);
+        // the conditions next to the alternatives apply to all of them (Forge checked them before reading the recipe)
+        JsonArray all = new JsonArray();
+        JsonArray rootConds = Json.array(o, "conditions");
+        if (rootConds != null) {
+            all.addAll(rootConds);
+        }
+        if (conds != null) {
+            for (JsonElement c : conds) {
+                if (!isTrueCondition(c)) {
+                    all.add(c);
+                }
+            }
+        }
+        if (!all.isEmpty()) {
+            out.add("neoforge:conditions", all);
         }
         for (Map.Entry<String, JsonElement> e : inner.entrySet()) {
             if (!e.getKey().equals("conditions")) {
@@ -215,6 +230,14 @@ final class JsonRules {
             }
         }
         return out;
+    }
+
+    private static boolean isTrueCondition(JsonElement c) {
+        if (!c.isJsonObject()) {
+            return false;
+        }
+        String t = Json.str(c.getAsJsonObject(), "type");
+        return "forge:true".equals(t) || "neoforge:true".equals(t);
     }
 
     /** Create recipe keys that went from camelCase to snake_case for 1.21.1 */

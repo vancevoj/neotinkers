@@ -209,4 +209,25 @@ class DataTranslatorTest {
         assertEquals(500, tea.getAsJsonArray("results").get(0).getAsJsonObject().get("amount").getAsInt());
         assertEquals(0.5, tea.getAsJsonArray("results").get(1).getAsJsonObject().get("chance").getAsDouble());
     }
+
+    @Test
+    void conditionalRootConditionsAreKept() {
+        DataTranslator.Result r = run("data/x/recipes/melt.json", """
+                {"type":"forge:conditional","conditions":[{"type":"forge:mod_loaded","modid":"create"}],"recipes":[
+                  {"conditions":[{"type":"forge:true"}],"recipe":{"type":"tconstruct:melting","temperature":1}},
+                  {"conditions":[{"type":"tconstruct:config","prop":"x"}],"recipe":{"type":"tconstruct:melting","temperature":2}}]}""",
+                "data/x/recipes/alloy2.json", """
+                {"type":"forge:conditional","conditions":[{"type":"forge:mod_loaded","modid":"create"}],"recipes":[
+                  {"conditions":[{"type":"tconstruct:config","prop":"cheap"}],"recipe":{"type":"tconstruct:alloy","temperature":1}},
+                  {"conditions":[{"type":"forge:true"}],"recipe":{"type":"tconstruct:alloy","temperature":2}}]}""");
+        JsonObject melt = json(r, "data/x/recipe/melt.json");
+        assertEquals(1, melt.get("temperature").getAsInt());
+        com.google.gson.JsonArray mc = melt.getAsJsonArray("neoforge:conditions");
+        assertEquals(1, mc.size(), mc.toString());
+        assertEquals("neoforge:mod_loaded", mc.get(0).getAsJsonObject().get("type").getAsString());
+        assertFalse(r.files().containsKey("data/x/recipe/melt_bridge_alt2.json"), "an alternative after an unconditional one never loads");
+        JsonObject second = json(r, "data/x/recipe/alloy2_bridge_alt2.json");
+        assertEquals("neoforge:mod_loaded", second.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+        assertTrue(r.untranslatable().isEmpty(), r.untranslatable().toString());
+    }
 }

@@ -376,6 +376,27 @@ method net/minecraft/world/level/block/BonemealableBlock isValidBonemealTarget (
 # 1.20.1 projectile dispensing, gone in 1.21.1: the runtime has the 1.20.1 class
 type net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior neotinkers/legacy/mc/AbstractProjectileDispenseBehavior
 
+# built-in packs made the Forge 1.20.1 way (Pack.Info, Pack.create)
+type net/minecraft/server/packs/repository/Pack$Info neotinkers/legacy/mc/LegacyPacks$Info
+method net/minecraft/server/packs/repository/Pack create (Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;Lnet/minecraft/server/packs/repository/Pack$Info;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;ZLnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack; -> static neotinkers/legacy/mc/LegacyPacks create
+method net/minecraft/server/packs/metadata/pack/PackMetadataSection getDescription ()Lnet/minecraft/network/chat/Component; -> description
+method net/minecraft/server/packs/metadata/pack/PackMetadataSection getPackFormat (Lnet/minecraft/server/packs/PackType;)I -> static neotinkers/legacy/mc/LegacyPacks packFormat
+method net/minecraft/world/item/CreativeModeTab$Builder withBackgroundLocation (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/item/CreativeModeTab$Builder; -> backgroundTexture
+method net/minecraft/util/StringUtil formatTickDuration (I)Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyCommands formatTickDuration
+method net/minecraft/world/entity/player/Player disableShield (Z)V -> static neotinkers/legacy/mc/LegacyEntity disableShield
+method net/minecraft/world/entity/Entity serializeNBT ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyEntity serializeNBT
+method net/minecraft/world/entity/Entity deserializeNBT (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyEntity deserializeNBT
+# game events are holders: tags, listeners (and mixins into them)
+method net/minecraft/world/level/gameevent/GameEvent is (Lnet/minecraft/tags/TagKey;)Z -> static neotinkers/legacy/mc/LegacyEntity gameEventIs
+override net/minecraft/world/level/gameevent/GameEventListener handleGameEvent (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z -> handleGameEvent (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z args $0,$1:neotinkers/legacy/mc/LegacyEntity.gameEventValue,$2,$3 superargs $0,$1:neotinkers/legacy/mc/LegacyEntity.gameEventHolder,$2,$3
+override net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener handleGameEvent (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z -> handleGameEvent (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z args $0,$1:neotinkers/legacy/mc/LegacyEntity.gameEventValue,$2,$3 superargs $0,$1:neotinkers/legacy/mc/LegacyEntity.gameEventHolder,$2,$3
+method net/minecraft/client/renderer/FogRenderer$MobEffectFogFunction getMobEffect ()Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/client/LegacyClientEffects mobEffect (Ljava/lang/Object;)Lnet/minecraft/world/effect/MobEffect;
+# Tinkers tooltips name attribute modifiers by id now
+method slimeknights/tconstruct/library/tools/helper/TooltipUtil addAttribute (Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;DLjava/util/UUID;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;)V -> static neotinkers/legacy/mc/LegacyAttributes addAttributeTooltip
+
+# 1.20.1 code knows four armor types (arrays sized 4, filled by ordinal); 1.21.1 added BODY
+method net/minecraft/world/item/ArmorItem$Type values ()[Lnet/minecraft/world/item/ArmorItem$Type; -> static neotinkers/legacy/mc/LegacyItems armorTypes
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids
@@ -514,6 +535,9 @@ override net/minecraft/world/level/block/state/BlockBehaviour isPathfindable (Ln
 override com/simibubi/create/foundation/blockEntity/SmartBlockEntity write (Lnet/minecraft/nbt/CompoundTag;Z)V -> write (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1
 override com/simibubi/create/foundation/blockEntity/SmartBlockEntity read (Lnet/minecraft/nbt/CompoundTag;Z)V -> read (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1
 override com/simibubi/create/foundation/blockEntity/behaviour/BlockEntityBehaviour write (Lnet/minecraft/nbt/CompoundTag;Z)V -> write (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1
+# Curios 5 (1.20.1) to Curios 9 (1.21.1)
+method top/theillusivec4/curios/api/CuriosApi getCuriosInventory (Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/compat/Curios getCuriosInventory (Lnet/minecraft/world/entity/LivingEntity;)Lneotinkers/legacy/forge/common/util/LazyOptional;
+method top/theillusivec4/curios/api/CuriosApi getSlotUuid (Ltop/theillusivec4/curios/api/SlotContext;)Ljava/util/UUID; -> static neotinkers/legacy/compat/Curios getSlotUuid (Ljava/lang/Object;)Ljava/util/UUID;
 method com/simibubi/create/content/processing/recipe/ProcessingRecipe rollResults ()Ljava/util/List; -> static neotinkers/legacy/compat/Create rollResults (Ljava/lang/Object;)Ljava/util/List;
 method net/createmod/catnip/placement/PlacementOffset placeInWorld (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/BlockItem;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; -> static neotinkers/legacy/compat/Create placeInWorld (Ljava/lang/Object;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/BlockItem;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;
 override com/simibubi/create/foundation/blockEntity/behaviour/BlockEntityBehaviour read (Lnet/minecraft/nbt/CompoundTag;Z)V -> read (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1

@@ -396,4 +396,49 @@ public final class LegacyEntity {
             }
         }
     }
+
+    /** 1.20.1 {@code GameEvent.is(tag)}: game events are registry holders now */
+    public static boolean gameEventIs(GameEvent event, net.minecraft.tags.TagKey<GameEvent> tag) {
+        return BuiltInRegistries.GAME_EVENT.wrapAsHolder(event).is(tag);
+    }
+
+    /** The game event of a holder, for 1.20.1 listeners that took the event itself */
+    public static GameEvent gameEventValue(net.minecraft.core.Holder<GameEvent> holder) {
+        return holder.value();
+    }
+
+    public static net.minecraft.core.Holder<GameEvent> gameEventHolder(GameEvent event) {
+        return BuiltInRegistries.GAME_EVENT.wrapAsHolder(event);
+    }
+
+    /** Forge's {@code Entity.serializeNBT()}: the entity's save data with its type id */
+    public static net.minecraft.nbt.CompoundTag serializeNBT(Entity entity) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        String id = entity.getEncodeId();
+        if (id != null) {
+            tag.putString("id", id);
+        }
+        return entity.saveWithoutId(tag);
+    }
+
+    /** Forge's {@code Entity.deserializeNBT(tag)} */
+    public static void deserializeNBT(Entity entity, net.minecraft.nbt.CompoundTag tag) {
+        entity.load(tag);
+    }
+
+    /**
+     * 1.20.1 {@code Player.disableShield(becauseOfAxe)}: a chance of 25% plus 5% per efficiency level, plus 75% for axes;
+     * 1.21.1 always disables it.
+     */
+    public static void disableShield(Player player, boolean becauseOfAxe) {
+        int efficiency = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), player);
+        float chance = 0.25F + efficiency * 0.05F;
+        if (becauseOfAxe) {
+            chance += 0.75F;
+        }
+        if (player.getRandom().nextFloat() < chance) {
+            player.disableShield();
+        }
+    }
 }

@@ -185,4 +185,12 @@ public final class LegacyItems {
         }
         return null;
     }
+
+    private static final net.minecraft.world.item.ArmorItem.Type[] LEGACY_ARMOR_TYPES = {net.minecraft.world.item.ArmorItem.Type.HELMET,
+            net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, net.minecraft.world.item.ArmorItem.Type.LEGGINGS, net.minecraft.world.item.ArmorItem.Type.BOOTS};
+
+    /** 1.20.1 {@code ArmorItem.Type.values()}: the four player armor types (1.21.1 added BODY, for animal armor) */
+    public static net.minecraft.world.item.ArmorItem.Type[] armorTypes() {
+        return LEGACY_ARMOR_TYPES.clone();
+    }
 }

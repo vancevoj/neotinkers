@@ -206,6 +206,8 @@ public final class DataTranslator {
             return out;
         }
         List<JsonArray> previous = new ArrayList<>();
+        // conditions next to the alternatives apply to every one of them
+        JsonArray root = Json.array(o, "conditions");
         for (JsonElement e : recipes) {
             JsonObject alt = e.isJsonObject() ? e.getAsJsonObject() : null;
             JsonObject recipe = Json.obj(alt, "recipe");
@@ -214,6 +216,9 @@ public final class DataTranslator {
             }
             JsonArray own = Json.array(alt, "conditions");
             JsonArray conds = new JsonArray();
+            if (root != null) {
+                conds.addAll(root.deepCopy());
+            }
             if (own != null) {
                 conds.addAll(own.deepCopy());
             }
@@ -241,6 +246,15 @@ public final class DataTranslator {
                 }
             }
             out.add(r);
+            // an alternative without real conditions always wins: the ones after it never load on Forge
+            if (own == null || own.asList().stream().allMatch(c -> c.isJsonObject()
+                    && ("forge:true".equals(Json.str(c.getAsJsonObject(), "type")) || "neoforge:true".equals(Json.str(c.getAsJsonObject(), "type"))))) {
+                break;
+            }
+        }
+        if (out.size() < 2) {
+            // one reachable alternative: flattened like a single one, with the conditions next to it
+            return new ArrayList<>();
         }
         return out;
     }

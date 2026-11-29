@@ -28,4 +28,16 @@ public final class LegacyConfig {
         }
         return active;
     }
+
+    /**
+     * Forge 47's {@code ConfigValue.get()}: before the config is loaded (a server config read while the first datapacks
+     * load, by a recipe condition) it returned the default value in production; NeoForge throws.
+     */
+    public static Object value(net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?> value) {
+        try {
+            return value.get();
+        } catch (IllegalStateException notLoaded) {
+            return value.getDefault();
+        }
+    }
 }

@@ -338,6 +338,12 @@ public final class LegacyRewriter {
             return;
         }
         MemberRule r = methodRule(mi.owner, mi.name, mi.desc);
+        if (r != null && mi.getOpcode() == Opcodes.INVOKESTATIC && mi.name.equals("values") && mi.desc.startsWith("()[")
+                && nextReal(mi) != null && nextReal(mi).getOpcode() == Opcodes.ARRAYLENGTH) {
+            // an enum whose values the rule narrows to the 1.20.1 ones: an array sized by values().length (the lookup
+            // table of a compiled switch) must keep room for the new constants the game can still pass in
+            return;
+        }
         if (r == null) {
             if (mi.getOpcode() == Opcodes.INVOKESPECIAL && !mi.owner.equals(c.name)) {
                 OverrideRule ov = overrideRule(mi.owner, mi.name, mi.desc);
@@ -474,6 +480,14 @@ public final class LegacyRewriter {
         indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKESTATIC, "neotinkers/legacy/forge/network/LegacyNativePackets", "handle",
                 "(Ljava/lang/Object;Ljava/util/function/Supplier;)V", false);
         count("native packet handler");
+    }
+
+    private static AbstractInsnNode nextReal(AbstractInsnNode n) {
+        AbstractInsnNode x = n.getNext();
+        while (x != null && x.getOpcode() < 0) {
+            x = x.getNext();
+        }
+        return x;
     }
 
     private int samCounter;
