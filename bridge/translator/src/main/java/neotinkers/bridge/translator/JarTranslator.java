@@ -1,6 +1,7 @@
 package neotinkers.bridge.translator;
 
 import neotinkers.bridge.translator.data.DataTranslator;
+import neotinkers.bridge.translator.data.JsonThingsRules;
 import neotinkers.bridge.translator.jar.JarModel;
 import neotinkers.bridge.translator.meta.MetadataTranslator;
 import neotinkers.bridge.translator.meta.TargetVersions;
@@ -89,6 +90,8 @@ public final class JarTranslator {
                 out.put(n, neotinkers.bridge.translator.util.Json.pretty(r.refmaps().get(n)).getBytes(StandardCharsets.UTF_8));
             } else if (n.equals(JarModel.AT_PATH) && r.accessTransformerText() != null) {
                 out.put(n, r.accessTransformerText().getBytes(StandardCharsets.UTF_8));
+            } else if (JsonThingsRules.isThing(n)) {
+                out.put(n, JsonThingsRules.translate(e.getValue()));
             } else {
                 out.put(n, e.getValue());
             }
