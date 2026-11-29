@@ -4,6 +4,7 @@ import neotinkers.legacy.forge.common.capabilities.Capability;
 import neotinkers.legacy.forge.common.util.LazyOptional;
 import neotinkers.legacy.mc.LegacyAttributes;
 import neotinkers.legacy.mc.LegacyEnchantments;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -12,13 +13,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import slimeknights.tconstruct.common.TinkerEffect;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
+import slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule;
 import slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule;
+import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.helper.TooltipBuilder;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 
+import java.util.Map;
 import java.util.UUID;
 
 /** The few places where the Neo Tinkers' API differs from Tinkers' Construct 3 for 1.20.1. */
@@ -76,5 +80,22 @@ public final class LegacyTinkers {
 
     public static int getLevel(LazyOptional<TinkerDataCapability.Holder> data, TinkerDataCapability.TinkerDataKey<SlotInChargeModule.SlotInCharge> key, EquipmentSlot slot) {
         return SlotInChargeModule.getLevel(data.resolve().orElse(null), key, slot);
+    }
+
+    /** Tinkers' entity modifiers, an attachment in Neo Tinkers', as the 1.20.1 capability */
+    private static final Capability<EntityModifierCapability.EntityModifiers> ENTITY_MODIFIERS = Capability.forEntity("tconstruct:entity_modifiers",
+            entity -> EntityModifierCapability.supportCapability(entity) ? EntityModifierCapability.getCapability(entity) : null);
+
+    public static Capability<EntityModifierCapability.EntityModifiers> entityModifierCapability() {
+        return ENTITY_MODIFIERS;
+    }
+
+    /** The enchantment map holds holders in Neo Tinkers' */
+    public static void addEnchantment(Map<Holder<Enchantment>, Integer> map, Enchantment enchantment, int amount) {
+        EnchantmentModifierHook.addEnchantment(map, LegacyEnchantments.holder(enchantment), amount);
+    }
+
+    public static EnchantmentModule.Constant enchantmentConstant(Enchantment enchantment, int level) {
+        return new EnchantmentModule.Constant(LegacyEnchantments.holder(enchantment), level);
     }
 }

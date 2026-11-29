@@ -11,6 +11,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.TorchBlock;
@@ -103,5 +104,14 @@ public final class LegacyBlocks {
 
     public static CompoundTag saveWithId(BlockEntity be) {
         return be.saveWithId(registries(be));
+    }
+
+    /** 1.21.1 isPathfindable has no level or position: 1.20.1 overrides get an empty level at the origin */
+    public static BlockGetter emptyGetter() {
+        return EmptyBlockGetter.INSTANCE;
+    }
+
+    public static BlockPos zeroPos() {
+        return BlockPos.ZERO;
     }
 }

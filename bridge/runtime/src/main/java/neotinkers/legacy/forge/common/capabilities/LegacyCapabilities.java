@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.Nullable;
@@ -158,5 +159,21 @@ public final class LegacyCapabilities {
         } finally {
             IN_OVERRIDE.set(false);
         }
+    }
+
+    /** The legacy capability matching a NeoForge item capability (Forge's own ones), or one that nothing provides */
+    @SuppressWarnings("unchecked")
+    public static <T> Capability<T> fromItem(ItemCapability<T, ?> cap) {
+        for (Capability<?> c : java.util.List.of(ForgeCapabilities.ITEM_HANDLER, ForgeCapabilities.FLUID_HANDLER_ITEM, ForgeCapabilities.ENERGY)) {
+            if (c.item == cap) {
+                return (Capability<T>) c;
+            }
+        }
+        return Capability.of(cap.name().toString());
+    }
+
+    /** A 1.20.1 capability answer as the value 1.21.1 hands out (null when absent) */
+    public static Object value(LazyOptional<?> optional) {
+        return optional == null ? null : optional.resolve().orElse(null);
     }
 }
