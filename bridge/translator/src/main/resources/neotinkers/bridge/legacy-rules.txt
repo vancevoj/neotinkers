@@ -344,6 +344,8 @@ field net/minecraft/world/item/Item BASE_ATTACK_SPEED_UUID Ljava/util/UUID; -> n
 # default attribute modifiers: 1.21.1 asks per stack; items that answer per slot keep doing so
 method net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap; -> static neotinkers/legacy/mc/LegacyItemStack defaultModifiers super
 dropped net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
+# Forge's per stack getAttributeModifiers(slot, stack) first: it is what the game asked for per stack on Forge
+implement net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/component/ItemAttributeModifiers; -> static neotinkers/legacy/mc/LegacyItemHooks stackModifiers if getAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;
 implement net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/component/ItemAttributeModifiers; -> static neotinkers/legacy/mc/LegacyItemStack defaultModifiers if getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
 
 # vibrations: game events are holders
@@ -511,7 +513,7 @@ method net/minecraft/world/level/block/entity/BlockEntity saveWithId ()Lnet/mine
 # items
 method net/minecraft/world/item/ItemStack setHoverName (Lnet/minecraft/network/chat/Component;)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyItemStack setHoverName
 method net/minecraft/world/item/ItemStack serializeNBT ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack serializeNBT
-method net/minecraft/world/item/Item isEdible ()Z -> static neotinkers/legacy/mc/LegacyItemStack isEdible
+method net/minecraft/world/item/Item isEdible ()Z -> static neotinkers/legacy/mc/LegacyItemStack isEdible super
 method net/minecraft/world/item/Item isFireResistant ()Z -> static neotinkers/legacy/mc/LegacyItemStack isFireResistant
 method net/minecraft/world/item/Item isCorrectToolForDrops (Lnet/minecraft/world/level/block/state/BlockState;)Z -> static neotinkers/legacy/mc/LegacyItemStack isCorrectToolForDrops
 method net/minecraft/world/item/BucketItem getFluid ()Lnet/minecraft/world/level/material/Fluid; -> static neotinkers/legacy/mc/LegacyItemStack getFluid
@@ -629,6 +631,8 @@ new survivalistessentials/items/item/SurvivalistEssentialsBook (Lnet/minecraft/w
 # 1.20.1 ArmorMaterial was an interface (ArmorMaterials an enum of it); 1.21.1 materials are registered records and
 # Tinkers' armor materials no longer are materials: addon code uses the legacy interface, calls go through helpers
 type net/minecraft/world/item/ArmorMaterial neotinkers/legacy/mc/LegacyArmorMaterial
+# 1.21.1 armor layers (new in 1.21, only in bridge made descriptors) stay the game's class
+type net/minecraft/world/item/ArmorMaterial$Layer net/minecraft/world/item/ArmorMaterial$Layer
 type net/minecraft/world/item/ArmorMaterials neotinkers/legacy/mc/LegacyArmorMaterial
 field net/minecraft/world/item/ArmorMaterials LEATHER Lnet/minecraft/world/item/ArmorMaterials; -> static neotinkers/legacy/mc/LegacyArmorMaterials leather
 field net/minecraft/world/item/ArmorMaterials CHAIN Lnet/minecraft/world/item/ArmorMaterials; -> static neotinkers/legacy/mc/LegacyArmorMaterials chain
@@ -708,3 +712,21 @@ method net/minecraft/world/entity/TamableAnimal setTame (Z)V -> static neotinker
 # fluid drawing): mixins target the new signatures, their handlers get the graphics' pose stack and draw with the graphics
 mixinshape slimeknights/tconstruct/smeltery/client/screen/module/GuiSmelteryTank renderFluids (Lcom/mojang/blaze3d/vertex/PoseStack;)V -> (Lnet/minecraft/client/gui/GuiGraphics;)V args $0:neotinkers/legacy/mc/LegacyGui.poseOf
 mixinshape slimeknights/tconstruct/library/client/GuiUtil renderTiledFluid (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraftforge/fluids/FluidStack;IIIII)V -> (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraftforge/fluids/FluidStack;IIIII)V args $0:neotinkers/legacy/mc/LegacyGui.poseOf,$1,$2,$3,$4,$5,$6,$7
+
+# --- the same hooks called on an item (or as super calls), compiled against Item: calls reach the item's 1.21.1 hook,
+# super calls run Forge's (or NeoForge's equivalent) default without calling back into the override ---
+method net/minecraft/world/item/Item onInventoryTick (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V -> static neotinkers/legacy/mc/LegacyItemHooks onInventoryTick
+method net/minecraft/world/item/Item onArmorTick (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V -> static neotinkers/legacy/mc/LegacyItemHooks onArmorTick
+method net/minecraft/world/item/Item onHorseArmorTick (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V -> onAnimalArmorTick
+method net/minecraft/world/item/Item canEquip (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z -> static neotinkers/legacy/mc/LegacyItemHooks canEquip super canEquipDefault
+method net/minecraft/world/item/Item getEnchantmentLevel (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/Enchantment;)I -> static neotinkers/legacy/mc/LegacyItemHooks getEnchantmentLevel super getEnchantmentLevelDefault
+method net/minecraft/world/item/Item getAllEnchantments (Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyItemHooks getAllEnchantments super getAllEnchantmentsDefault
+method net/minecraft/world/item/Item getAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap; -> static neotinkers/legacy/mc/LegacyItemHooks getAttributeModifiers super getAttributeModifiersDefault
+method slimeknights/tconstruct/library/tools/item/ModifiableItem getAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap; -> static neotinkers/legacy/mc/LegacyItemHooks getAttributeModifiers
+method net/minecraft/world/item/Item canApplyAtEnchantingTable (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/Enchantment;)Z -> static neotinkers/legacy/mc/LegacyItemHooks canApplyAtEnchantingTable super canApplyAtEnchantingTableDefault
+method net/minecraft/world/item/Item getArmorTexture (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyItemHooks getArmorTexture super getArmorTextureDefault
+method net/minecraft/world/item/Item getRarity (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity; -> static neotinkers/legacy/mc/LegacyItemHooks getRarity super
+method net/minecraft/world/item/Item onBlockStartBreak (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z -> static neotinkers/legacy/mc/LegacyItemHooks onBlockStartBreak super onBlockStartBreakDefault
+method net/minecraft/world/item/Item verifyTagAfterLoad (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyItemHooks verifyTagAfterLoad super
+# isEdible is gone (food is a component); edibility per stack is getFoodProperties, which NeoForge still calls
+unused isEdible
