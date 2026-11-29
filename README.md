@@ -1,10 +1,18 @@
 # Neo Tinkers'
 
-**Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** port of **Tinkers' Construct**. This port is an actively maintained project to keep Tinkers' Construct up-to-date with the latest Minecraft versions!
+**Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** port of **Tinkers' Construct 3**. This port is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
 
 Full content credit for the mod goes to SlimeKnights. I take no credit for any of the original work. This project is in no way endorsed by or affiliated with SlimeKnights.
 
 **Requires [Neo Mantle](https://github.com/vancevoj/neomantle)**: the port of Mantle, a dependency mod. Install it alongside this one.
+
+## Which build to pick
+
+| Build | What to expect |
+|---|---|
+| **Full release** (for example `v1.35`) | Tested and stable: minimal bugs and reliable support. Pick this to play. |
+| **Dev build** (for example `v1.35-dev`) | Under development: the newest fixes and changes, which can make it less stable. |
+| **Experimental build** (for example `v1.35-exp.1`) | Fundamentally new technology for Neo Tinkers', such as a compatibility layer that runs older Forge 1.20.1 Tinkers' Construct addons. Expect rough edges. |
 
 ## Download
 
