@@ -55,4 +55,9 @@ public final class LegacyForgeMisc {
     public static void deserializeNBT(net.neoforged.neoforge.common.util.INBTSerializable s, net.minecraft.nbt.Tag tag) {
         s.deserializeNBT(neotinkers.legacy.mc.LegacyContext.registries(), tag);
     }
+
+    /** Mantle 1.20.1 {@code RegistrationHelper.handleMissingMappings}: NeoForge never fires the event, nothing to remap. */
+    public static void handleMissingMappings(neotinkers.legacy.forge.registries.MissingMappingsEvent event, String modId,
+                                             net.minecraft.resources.ResourceKey<?> registry, java.util.function.Function<String, ?> mapper) {
+    }
 }

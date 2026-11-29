@@ -237,4 +237,36 @@ public final class LegacyBlocks {
     public static boolean isClientSide(net.minecraft.world.level.LevelReader level) {
         return level.isClientSide();
     }
+
+    /** The arguments of Forge's {@code FlowerBlock(effect supplier, seconds, properties)} while they are adapted */
+    public record FlowerArgs(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, float seconds,
+                             net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+    }
+
+    @SuppressWarnings("unchecked")
+    public static FlowerArgs flowerArgs(java.util.function.Supplier<?> effect, int seconds, net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        // registry suppliers are holders already (and may not be bound yet while blocks register)
+        net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> holder = effect instanceof net.minecraft.core.Holder<?> h
+                ? (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) h
+                : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder((net.minecraft.world.effect.MobEffect) effect.get());
+        return new FlowerArgs(holder, seconds, properties);
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> flowerEffect(FlowerArgs args) {
+        return args.effect();
+    }
+
+    public static float flowerSeconds(FlowerArgs args) {
+        return args.seconds();
+    }
+
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties flowerProperties(FlowerArgs args) {
+        return args.properties();
+    }
+
+    public static net.minecraft.world.level.block.FlowerBlock flowerBlock(java.util.function.Supplier<?> effect, int seconds,
+                                                                         net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        FlowerArgs a = flowerArgs(effect, seconds, properties);
+        return new net.minecraft.world.level.block.FlowerBlock(a.effect(), a.seconds(), a.properties());
+    }
 }

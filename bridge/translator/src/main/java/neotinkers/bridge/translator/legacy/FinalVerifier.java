@@ -546,6 +546,10 @@ public final class FinalVerifier {
             return Scope.RUNTIME;
         }
         if (i.kind() == Kind.NEEDS_MOD) {
+            // JEI classes are only reached from JEI plugins, which JEI itself loads (and only when it is installed)
+            if (i.ref().startsWith("mezz/jei/")) {
+                return Scope.OPTIONAL_MOD;
+            }
             // client classes are absent on a dedicated server; addons reach them only from client code
             for (String c : CLIENT) {
                 if (i.ref().startsWith(c)) {

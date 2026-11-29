@@ -254,3 +254,43 @@ method net/minecraft/world/item/ItemStack getAllEnchantments ()Ljava/util/Map; -
 method net/minecraftforge/registries/NewRegistryEvent create (Lnet/minecraftforge/registries/RegistryBuilder;Ljava/util/function/Consumer;)Ljava/util/function/Supplier; -> static neotinkers/legacy/forge/registries/LegacyRegistries createRegistry
 method net/minecraftforge/registries/NewRegistryEvent create (Lnet/minecraftforge/registries/RegistryBuilder;)Ljava/util/function/Supplier; -> static neotinkers/legacy/forge/registries/LegacyRegistries createRegistry
 
+
+# item stacks and fluids read and written the Forge way
+method net/minecraftforge/common/crafting/CraftingHelper getItemStack (Lcom/google/gson/JsonObject;Z)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyRecipes getItemStack
+method net/minecraftforge/fluids/capability/templates/FluidTank writeToNBT (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/forge/fluids/LegacyFluids writeTank
+method net/minecraftforge/fluids/capability/templates/FluidTank readFromNBT (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraftforge/fluids/capability/templates/FluidTank; -> static neotinkers/legacy/forge/fluids/LegacyFluids readTank
+method net/minecraftforge/fluids/FluidStack writeToNBT (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/forge/fluids/LegacyFluids writeStack
+method net/minecraftforge/fluids/FluidStack loadFluidStackFromNBT (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraftforge/fluids/FluidStack; -> static neotinkers/legacy/forge/fluids/LegacyFluids loadStack
+new net/minecraftforge/fluids/FluidStack (Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/forge/fluids/LegacyFluids fluidStack
+# Forge common tags renamed in NeoForge 21
+field net/minecraftforge/common/Tags$Blocks STONE * -> STONES
+field net/minecraftforge/common/Tags$Blocks GLASS * -> GLASS_BLOCKS
+field net/minecraftforge/common/Tags$Blocks SAND * -> SANDS
+field net/minecraftforge/common/Tags$Blocks GRAVEL * -> GRAVELS
+field net/minecraftforge/common/Tags$Blocks COBBLESTONE * -> COBBLESTONES
+field net/minecraftforge/common/Tags$Blocks NETHERRACK * -> NETHERRACKS
+field net/minecraftforge/common/Tags$Blocks OBSIDIAN * -> OBSIDIANS
+field net/minecraftforge/common/Tags$Items GLASS * -> GLASS_BLOCKS
+field net/minecraftforge/common/Tags$Items STONE * -> STONES
+field net/minecraftforge/common/Tags$Items SHEARS * -> TOOLS_SHEAR
+field net/minecraftforge/common/Tags$Items STRING * -> STRINGS
+field net/minecraftforge/common/Tags$Items LEATHER * -> LEATHERS
+field net/minecraftforge/common/Tags$Items GUNPOWDER * -> GUNPOWDERS
+
+# Forge classes and members met by Dream Tinker and others
+type net/minecraftforge/registries/MissingMappingsEvent neotinkers/legacy/forge/registries/MissingMappingsEvent
+method slimeknights/mantle/registration/RegistrationHelper handleMissingMappings (Lnet/minecraftforge/registries/MissingMappingsEvent;Ljava/lang/String;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Function;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc handleMissingMappings
+type net/minecraftforge/common/ForgeTier neotinkers/legacy/forge/common/ForgeTier
+type net/minecraftforge/common/world/ForgeBiomeModifiers net/neoforged/neoforge/common/world/BiomeModifiers
+method net/minecraftforge/eventbus/api/IEventBus addGenericListener (Ljava/lang/Class;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addGenericListener
+method net/minecraftforge/eventbus/api/IEventBus addGenericListener (Ljava/lang/Class;Lnet/minecraftforge/eventbus/api/EventPriority;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addGenericListener
+method net/minecraftforge/eventbus/api/IEventBus addGenericListener (Ljava/lang/Class;Lnet/minecraftforge/eventbus/api/EventPriority;ZLjava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addGenericListener
+method net/minecraftforge/event/entity/living/MobEffectEvent$Remove getEffect ()Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/LegacyEffects removedEffect
+method net/minecraftforge/event/VanillaGameEvent getVanillaEvent ()Lnet/minecraft/world/level/gameevent/GameEvent; -> static neotinkers/legacy/mc/LegacyEffects vanillaEvent
+method net/minecraftforge/client/event/RenderLevelStageEvent getPartialTick ()F -> static neotinkers/legacy/mc/LegacyClient renderStagePartialTick
+method net/minecraft/world/entity/Entity reviveCaps ()V -> static neotinkers/legacy/mc/LegacyEntity reviveCaps
+method net/minecraft/world/entity/Entity invalidateCaps ()V -> static neotinkers/legacy/mc/LegacyEntity invalidateCaps
+# Neo Tinkers' damage handler takes NeoForge's event (mixins into it from 1.20.1 addons: TConstruct Armor Extension)
+override slimeknights/tconstruct/tools/logic/ToolEvents livingHurt (Lnet/minecraftforge/event/entity/living/LivingHurtEvent;)V -> livingHurt (Lnet/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent;)V args $0:neotinkers/legacy/forge/event/entity/living/LivingHurtEvent.of
+# registering: global loot modifier serializers are MapCodecs in NeoForge 21 (Dream Tinker registers Codecs)
+method net/minecraftforge/registries/DeferredRegister register (Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/minecraftforge/registries/RegistryObject; -> static neotinkers/legacy/forge/registries/LegacyRegistries register

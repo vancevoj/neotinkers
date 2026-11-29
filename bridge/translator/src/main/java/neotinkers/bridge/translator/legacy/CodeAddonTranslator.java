@@ -45,9 +45,17 @@ public final class CodeAddonTranslator {
 
     private static Set<String> loadNeoForgeOpened() {
         Set<String> out = new HashSet<>();
-        try (java.io.InputStream in = CodeAddonTranslator.class.getResourceAsStream("/neotinkers/bridge/neoforge-at.cfg")) {
+        // NeoForge's own access transformer, and the one the legacy runtime mod ships for translated addons
+        for (String file : List.of("/neotinkers/bridge/neoforge-at.cfg", "/neotinkers/bridge/runtime-at.cfg")) {
+            loadOpened(file, out);
+        }
+        return Set.copyOf(out);
+    }
+
+    private static void loadOpened(String file, Set<String> out) {
+        try (java.io.InputStream in = CodeAddonTranslator.class.getResourceAsStream(file)) {
             if (in == null) {
-                return Set.of();
+                return;
             }
             for (neotinkers.bridge.translator.jar.AccessTransformer.Entry e
                     : new neotinkers.bridge.translator.jar.AccessTransformer(new String(in.readAllBytes(), StandardCharsets.UTF_8)).entries()) {
@@ -58,9 +66,8 @@ public final class CodeAddonTranslator {
                 out.add(owner + "." + (e.isWildcard() ? "*" : e.isMethod() ? e.member() + e.desc() : e.member()));
             }
         } catch (java.io.IOException e) {
-            return Set.of();
+            // the entries just stay unknown
         }
-        return Set.copyOf(out);
     }
 
     /** Mod id of the legacy runtime every code addon depends on. */

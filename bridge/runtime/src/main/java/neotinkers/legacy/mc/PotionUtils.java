@@ -44,6 +44,11 @@ public final class PotionUtils {
     }
 
     public static ItemStack setPotion(ItemStack stack, Potion potion) {
+        if (potion == LegacyEffects.EMPTY_POTION) {
+            PotionContents c = contents(stack);
+            stack.set(DataComponents.POTION_CONTENTS, new PotionContents(java.util.Optional.empty(), c.customColor(), c.customEffects()));
+            return stack;
+        }
         stack.set(DataComponents.POTION_CONTENTS, contents(stack).withPotion(BuiltInRegistries.POTION.wrapAsHolder(potion)));
         return stack;
     }
@@ -58,5 +63,10 @@ public final class PotionUtils {
 
     public static int getColor(ItemStack stack) {
         return contents(stack).getColor();
+    }
+
+    /** {@code PotionUtils.addPotionTooltip(effects, tooltip, durationFactor)} */
+    public static void addPotionTooltip(List<MobEffectInstance> effects, List<net.minecraft.network.chat.Component> tooltip, float durationFactor) {
+        PotionContents.addPotionTooltip(effects, tooltip::add, durationFactor, 20.0F);
     }
 }

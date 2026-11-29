@@ -207,4 +207,23 @@ public final class LegacyRecipes {
         }
         return stack;
     }
+
+    /** Forge {@code CraftingHelper.getItemStack(json, readNBT)}: {item, count, nbt} with the NBT read only when asked. */
+    public static ItemStack getItemStack(JsonObject json, boolean readNbt) {
+        if (!readNbt && json.has("nbt")) {
+            json = json.deepCopy();
+            json.remove("nbt");
+        }
+        return itemStackFromJson(json);
+    }
+
+    /** {@code Ingredient.merge(ingredients)}: one ingredient matching any of them. */
+    public static net.minecraft.world.item.crafting.Ingredient merge(java.util.Collection<net.minecraft.world.item.crafting.Ingredient> ingredients) {
+        return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(ingredients.toArray(net.minecraft.world.item.crafting.Ingredient[]::new));
+    }
+
+    /** {@code AdvancementHolder.getDisplay()} (1.20.1 {@code Advancement.getDisplay()}) */
+    public static net.minecraft.advancements.DisplayInfo getDisplay(net.minecraft.advancements.AdvancementHolder advancement) {
+        return advancement.value().display().orElse(null);
+    }
 }

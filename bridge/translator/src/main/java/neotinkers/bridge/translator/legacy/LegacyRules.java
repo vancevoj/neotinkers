@@ -236,8 +236,10 @@ public final class LegacyRules {
                 if (!t[4].equals("static")) {
                     throw new IllegalArgumentException("expected 'static' after ->");
                 }
+                // optional trailing factory descriptor, when the factory returns another type (the old class cannot be made)
+                String factoryDesc = t.length > 7 && t[7].startsWith("(") ? t[7] : null;
                 constructors.computeIfAbsent(t[1], k -> new ArrayList<>())
-                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], null, null, line));
+                        .add(new MemberRule(false, t[1], "<init>", t[2], Action.FACTORY, t[5], t[6], factoryDesc, null, line));
             }
             case "override" -> {
                 need(t, 7);
@@ -293,7 +295,7 @@ public final class LegacyRules {
                                 List.copyOf(pre), superArgs == null ? null : List.copyOf(superArgs), superRetOwner, superRetName, line));
             }
             case "superctor" -> {
-                // superctor <owner> <old desc> -> <new desc> ops op,op,...   (op: swap | dup2 | pop | conv:owner.method:desc)
+                // superctor <owner> <old desc> -> <new desc> ops op,op,...   (op: swap | dup | dup2 | pop | conv:owner.method:desc)
                 need(t, 7);
                 arrow(t, 3);
                 if (!t[5].equals("ops")) {
@@ -343,10 +345,13 @@ public final class LegacyRules {
                 // implement <owner> <name> <desc> -> static <helper owner> <helper name>: a concrete addon subclass of owner
                 // that has no such method gets one calling helper(this, args...)
                 // optional "if <old name> <old desc>": only for classes that declare that 1.20.1 method
+                // optional trailing helper descriptor "(Ljava/lang/Object;)..." for helpers that reach another mod's types reflectively
                 need(t, 8);
                 String ifName = t.length >= 11 && t[8].equals("if") ? t[9] : null;
                 String ifDesc = ifName != null ? t[10] : null;
-                implementRules.add(new String[] {t[1], t[2], t[3], t[6], t[7], ifName, ifDesc});
+                int descAt = ifName != null ? 11 : 8;
+                String helperDesc = t.length > descAt && t[descAt].startsWith("(") ? t[descAt] : null;
+                implementRules.add(new String[] {t[1], t[2], t[3], t[6], t[7], ifName, ifDesc, helperDesc});
             }
             case "implements" -> {
                 // implements <old interface> -> <adapter interface>: an addon class implementing the interface directly
@@ -488,6 +493,17 @@ public final class LegacyRules {
 
     public List<OverrideRule> overrideRules(String nameAndOldDesc) {
         return overrides.getOrDefault(nameAndOldDesc, Collections.emptyList());
+    }
+
+    /** Override rules for methods of that name, any old descriptor. */
+    public List<OverrideRule> overrideRulesNamed(String name) {
+        List<OverrideRule> out = new ArrayList<>();
+        for (Map.Entry<String, List<OverrideRule>> e : overrides.entrySet()) {
+            if (e.getKey().startsWith(name + "(")) {
+                out.addAll(e.getValue());
+            }
+        }
+        return out;
     }
 
     /** True when the static field {@code owner.name} with old descriptor {@code desc} is a Holder in 1.21.1. */

@@ -81,6 +81,9 @@ public final class LegacyItems {
 
     /** The other way round, for legacy code asking a tier for its level. */
     public static int tierLevel(Tier tier) {
+        if (tier instanceof neotinkers.legacy.forge.common.ForgeTier forge) {
+            return forge.getLevel();
+        }
         TagKey<Block> tag = tier.getIncorrectBlocksForDrops();
         if (tag == BlockTags.INCORRECT_FOR_WOODEN_TOOL || tag == BlockTags.INCORRECT_FOR_GOLD_TOOL) {
             return 0;
@@ -174,6 +177,9 @@ public final class LegacyItems {
 
     /** Forge's {@code Tier.getTag()}: the blocks that need at least this tier (vanilla tiers; null for others) */
     public static TagKey<Block> tierTag(Tier tier) {
+        if (tier instanceof neotinkers.legacy.forge.common.ForgeTier forge) {
+            return forge.getTag();
+        }
         if (tier instanceof net.minecraft.world.item.Tiers t) {
             return switch (t) {
                 case STONE -> BlockTags.NEEDS_STONE_TOOL;

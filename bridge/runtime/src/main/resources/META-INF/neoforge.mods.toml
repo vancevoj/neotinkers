@@ -17,6 +17,9 @@ Added by the Neo Tinkers' addon bridge only when a translated code addon is load
 [[mixins]]
 config = "neotinkers_legacy.mixins.json"
 
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
 [[dependencies.neotinkers_legacy]]
 modId = "neoforge"
 type = "required"

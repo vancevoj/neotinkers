@@ -80,6 +80,11 @@ public final class LegacyEnchantments {
     public static Holder<Enchantment> holder(Enchantment enchantment) {
         Registry<Enchantment> r = registry();
         if (r == null) {
+            // while mods load (Tinkers modules built from enchantment constants): a holder that resolves once a world exists
+            ResourceKey<Enchantment> key = BUILT_IN_KEYS.get(enchantment);
+            if (key != null) {
+                return new LazyEnchantmentHolder(key);
+            }
             throw new IllegalStateException("enchantments are not available before a world is loaded");
         }
         ResourceKey<Enchantment> builtInKey = r.getKey(enchantment) == null ? BUILT_IN_KEYS.get(enchantment) : null;
@@ -181,5 +186,12 @@ public final class LegacyEnchantments {
             out.put(e.getKey().value(), e.getIntValue());
         }
         return out;
+    }
+
+    /** {@code EnchantmentHelper.getMobLooting(entity)}: the looting level of the entity's equipment. */
+    public static int getMobLooting(net.minecraft.world.entity.LivingEntity entity) {
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                entity.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                        .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING), entity);
     }
 }

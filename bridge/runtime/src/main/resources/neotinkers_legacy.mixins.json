@@ -4,6 +4,8 @@
   "package": "neotinkers.legacy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AreaEffectCloudAccess",
+    "LivingEntityEffectsMixin",
     "TabContentsMixin"
   ],
   "client": [

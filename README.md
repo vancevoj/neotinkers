@@ -19,10 +19,13 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Addon | Version tested | Notes |
 |---|---|---|
 | Casual Tinkering | 1.6.1 | needs [JSON Things](https://github.com/gigaherz/JsonThings) for 1.21.1 (0.13.7 or newer) |
+| Dream Tinker | 2.2.9.1 | needs EsotericismTinker, so like it only in singleplayer (a dedicated server does not start, as on Forge); its parts for Malum, Eidolon, Goety, Ars Nouveau and Curios need those mods |
 | Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
+| EsotericismTinker | 1.6 | singleplayer only: a dedicated server with it does not start, as on Forge (its network code loads a client class) |
 | EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
+| Maid's Construct | 1.0.1 | needs Touhou Little Maid for 1.21.1 |
 | Metallic Tinkering | 1.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Random Tinkers Tweaks | 0.0.4 | |
 | Shogun's Construct | 0.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer); the rogue bow and the cloth material look are broken, as on Forge |
@@ -30,7 +33,9 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | TCIntegrations | 2.0.26.0 | |
 | TCompat | 1.2.2 | rose gold stays hidden without Embers, as on Forge |
 | TConJEI | 1.6.1 | needs JEI for 1.21.1 |
+| TConstruct Armor Extension | 1.4.7 | needs Formula Loader for 1.21.1 (3.0.6 or newer) |
 | The Joy of Tinkering | 1.0.0 | |
+| Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
 | Tinkers' Ad Astra | 1.0.4 | needs Ad Astra for 1.21.1 |
 | Tinkers' Advanced | 3.0.0-beta.5 | needs EtSTLib |
 | Tinkers' Advanced-Materials | 3.0.0-beta.3 | needs Tinkers' Advanced and EtSTLib; its Mekanism, Thermal and Industrial Foregoing fluids register only with those mods, so their recipes and bucket models fail without them, as on Forge |
@@ -60,10 +65,10 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Thinking | 0.2.4 | seeking arrows are not swapped in when shot from dispensers |
 | Tinker's Tool Leveling | 1.3.0 | |
 | Tinkers' Tools | 1.3.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
-| Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
 | Tinkers' Unexplored | 1.0.0 | needs Regions Unexplored for 1.21.1; one blackstone recipe and two woods are missing (renamed in Regions Unexplored 1.21.1) |
 | Tinkers' Weaponry | 0.0.6 | |
 | Tinkers' Wood | 1.0.0 | |
+| TinkerSurvival | 5.0.0.7 | needs Survivalist Essentials for 1.21.1; its modpack book uses Patchouli |
 
 ## Download
 

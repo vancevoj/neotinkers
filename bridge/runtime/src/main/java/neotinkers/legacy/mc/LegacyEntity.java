@@ -441,4 +441,100 @@ public final class LegacyEntity {
             player.disableShield();
         }
     }
+
+    /** {@code Mob.finalizeSpawn(level, difficulty, reason, data, tag)}: the entity tag argument is gone. */
+    public static net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
+            net.minecraft.world.entity.SpawnGroupData data, net.minecraft.nbt.CompoundTag tag) {
+        return mob.finalizeSpawn(level, difficulty, reason, data);
+    }
+
+    /** {@code ItemEntity.setThrower(uuid)}: 1.21.1 takes the entity; the uuid is set as 1.20.1 did. */
+    public static void setThrower(net.minecraft.world.entity.item.ItemEntity item, java.util.UUID thrower) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.entity.item.ItemEntity.class.getDeclaredField("thrower");
+            f.setAccessible(true);
+            f.set(item, thrower);
+            java.lang.reflect.Field c = net.minecraft.world.entity.item.ItemEntity.class.getDeclaredField("cachedThrower");
+            c.setAccessible(true);
+            c.set(item, null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot set the thrower of " + item, e);
+        }
+    }
+
+    /** Forge's {@code reviveCaps}/{@code invalidateCaps}: capabilities are attachments now, nothing to do. */
+    public static void reviveCaps(net.minecraft.world.entity.Entity entity) {
+    }
+
+    public static void invalidateCaps(net.minecraft.world.entity.Entity entity) {
+    }
+
+    /** {@code Entity.getMyRidingOffset()}: 1.20.1's value, -0.35 for players and 0 otherwise (1.21.1 uses attachment points). */
+    public static double getMyRidingOffset(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player ? -0.35 : 0.0;
+    }
+
+    /** {@code LivingEntity.getTeam()} returned a Team. */
+    public static net.minecraft.world.scores.Team getTeam(net.minecraft.world.entity.Entity entity) {
+        return entity.getTeam();
+    }
+
+    /** {@code Entity.changeDimension(level)}: the End goes through the End portal's destination, other levels keep the position. */
+    public static net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel level) {
+        net.minecraft.world.level.portal.DimensionTransition t = null;
+        if (level.dimension() == net.minecraft.world.level.Level.END || entity.level().dimension() == net.minecraft.world.level.Level.END) {
+            t = ((net.minecraft.world.level.block.EndPortalBlock) net.minecraft.world.level.block.Blocks.END_PORTAL)
+                    .getPortalDestination((net.minecraft.server.level.ServerLevel) entity.level(), entity, entity.blockPosition());
+        }
+        if (t == null || t.newLevel() != level) {
+            t = new net.minecraft.world.level.portal.DimensionTransition(level, entity.position(), entity.getDeltaMovement(), entity.getYRot(),
+                    entity.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
+        }
+        return entity.changeDimension(t);
+    }
+
+    private static java.lang.reflect.Method spawnPlacementRegister;
+
+    /** {@code SpawnPlacements.register}: private in 1.21.1 (NeoForge has an event for it); called the way 1.20.1 addons did. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerSpawnPlacement(net.minecraft.world.entity.EntityType type, net.minecraft.world.entity.SpawnPlacementType placement,
+                                              net.minecraft.world.level.levelgen.Heightmap.Types heightmap,
+                                              net.minecraft.world.entity.SpawnPlacements.SpawnPredicate predicate) {
+        try {
+            if (spawnPlacementRegister == null) {
+                java.lang.reflect.Method m = net.minecraft.world.entity.SpawnPlacements.class.getDeclaredMethod("register",
+                        net.minecraft.world.entity.EntityType.class, net.minecraft.world.entity.SpawnPlacementType.class,
+                        net.minecraft.world.level.levelgen.Heightmap.Types.class, net.minecraft.world.entity.SpawnPlacements.SpawnPredicate.class);
+                m.setAccessible(true);
+                spawnPlacementRegister = m;
+            }
+            spawnPlacementRegister.invoke(null, type, placement, heightmap, predicate);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            // Forge threw too when a type was registered twice
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot register the spawn placement of " + type, e);
+        }
+    }
+
+    /** {@code new MerchantOffer(cost, cost2, result, uses, xp, multiplier)}: the costs are ItemCosts now. */
+    public static net.minecraft.world.item.trading.MerchantOffer merchantOffer(net.minecraft.world.item.ItemStack cost,
+            net.minecraft.world.item.ItemStack cost2, net.minecraft.world.item.ItemStack result, int maxUses, int xp, float multiplier) {
+        return new net.minecraft.world.item.trading.MerchantOffer(itemCost(cost), cost2.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(itemCost(cost2)),
+                result, maxUses, xp, multiplier);
+    }
+
+    private static net.minecraft.world.item.trading.ItemCost itemCost(net.minecraft.world.item.ItemStack stack) {
+        return new net.minecraft.world.item.trading.ItemCost(stack.getItemHolder(), stack.getCount(), net.minecraft.core.component.DataComponentPredicate.EMPTY);
+    }
+
+    private static final net.minecraft.world.entity.EquipmentSlot[] LEGACY_SLOTS = {net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+            net.minecraft.world.entity.EquipmentSlot.OFFHAND, net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS,
+            net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD};
+
+    /** 1.20.1 {@code EquipmentSlot.values()}: the six slots it had (1.21.1 added BODY, for animal armor), in their order */
+    public static net.minecraft.world.entity.EquipmentSlot[] equipmentSlots() {
+        return LEGACY_SLOTS.clone();
+    }
 }

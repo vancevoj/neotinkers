@@ -73,4 +73,14 @@ public final class ForgeGui {
         overlay.render(this, graphics, partialTick, graphics.guiWidth(), graphics.guiHeight());
         writeBack();
     }
+
+    /** Forge's check whether the survival HUD (hearts, food, armor) is drawn. */
+    public boolean shouldDrawSurvivalElements() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.gameMode != null && mc.gameMode.canHurtPlayer() && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    public int getGuiTicks() {
+        return Minecraft.getInstance().gui.getGuiTicks();
+    }
 }

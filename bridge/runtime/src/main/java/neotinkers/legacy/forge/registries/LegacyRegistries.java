@@ -71,4 +71,21 @@ public final class LegacyRegistries {
     public static <T> Supplier<IForgeRegistry<T>> createRegistry(NewRegistryEvent event, RegistryBuilder<T> legacy) {
         return createRegistry(event, legacy, null);
     }
+
+    /**
+     * {@code DeferredRegister.register(name, supplier)}. Global loot modifier serializers were Codecs on Forge and are
+     * MapCodecs in NeoForge 21 (the registry type changed, the legacy suppliers still give Codecs): those are converted.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static DeferredHolder register(DeferredRegister register, String name, java.util.function.Supplier supplier) {
+        if (register.getRegistryKey() == net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS) {
+            java.util.function.Supplier legacy = supplier;
+            supplier = () -> {
+                Object value = legacy.get();
+                return value instanceof com.mojang.serialization.Codec<?> codec && !(value instanceof com.mojang.serialization.MapCodec<?>)
+                        ? neotinkers.legacy.mc.LegacyRecipeCodecs.mapCodec(codec) : value;
+            };
+        }
+        return register.register(name, supplier);
+    }
 }

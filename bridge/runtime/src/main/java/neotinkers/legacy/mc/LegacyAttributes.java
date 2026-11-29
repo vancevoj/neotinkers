@@ -130,4 +130,8 @@ public final class LegacyAttributes {
                                            net.minecraft.world.entity.player.Player player, java.util.List<net.minecraft.network.chat.Component> tooltip) {
         slimeknights.tconstruct.library.tools.helper.TooltipUtil.addAttribute(attribute, operation, amount, id(uuid), player, tooltip);
     }
+
+    public static Attribute value(Holder<Attribute> holder) {
+        return holder.value();
+    }
 }

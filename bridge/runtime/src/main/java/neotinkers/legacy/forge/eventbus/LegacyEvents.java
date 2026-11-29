@@ -187,4 +187,33 @@ public final class LegacyEvents {
             }
         }
     }
+
+    /**
+     * Forge's {@code addGenericListener(filter, listener)}: NeoForge has no generic events. The listener is registered for
+     * its event class; for the runtime's {@code AttachCapabilitiesEvent} only events for the filter type reach it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addGenericListener(IEventBus bus, Class<?> filter, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+                                          java.util.function.Consumer listener) {
+        Class<?> type = net.jodah.typetools.TypeResolver.resolveRawArgument(java.util.function.Consumer.class, listener.getClass());
+        if (type == null || type == net.jodah.typetools.TypeResolver.Unknown.class || !Event.class.isAssignableFrom(type)) {
+            LegacyRuntime.LOG.warn("Generic event listener {} for {} has no resolvable event type; it is not registered", listener, filter);
+            return;
+        }
+        java.util.function.Consumer wrapped = event -> {
+            if (event instanceof neotinkers.legacy.forge.event.AttachCapabilitiesEvent<?> a && a.getGenericType() != filter) {
+                return;
+            }
+            listener.accept(event);
+        };
+        bus.addListener(priority, receiveCanceled, (Class) type, wrapped);
+    }
+
+    public static void addGenericListener(IEventBus bus, Class<?> filter, java.util.function.Consumer<?> listener) {
+        addGenericListener(bus, filter, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
+    }
+
+    public static void addGenericListener(IEventBus bus, Class<?> filter, net.neoforged.bus.api.EventPriority priority, java.util.function.Consumer<?> listener) {
+        addGenericListener(bus, filter, priority, false, listener);
+    }
 }
