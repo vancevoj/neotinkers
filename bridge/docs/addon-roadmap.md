@@ -16,6 +16,18 @@ and every addon that cannot run says exactly why (usually: it needs another mod,
 Biggest downloads still missing: Tinkers' Delight (330k, needs Farmer's Delight), EtSTLib + Tinkers' Advanced (315k + 290k),
 Tinkers' Things (281k, JSON Things), TConJEI (254k), Construct's Casting (234k, Iron's Spells), Tinkers' Compatibility (195k), TiCEX (131k).
 
+## Progress
+| Step | Result |
+|---|---|
+| Wave A (v1.35-exp.3) | 10 of 12 run; AutoFish for Tic and Tinkers' Useful Items need mods with no 1.21.1 version |
+| Wave B (v1.35-exp.3) | 5 of 13 run (TConJEI, Bounce Pad, Tinkers' Delight by NoCube, Tinker's Kitchen, Tinkers' Ponder); the rest need mods with no usable 1.21.1 version and say so |
+| C2 (v1.35-exp.3) | addon data loads after Neo Tinkers', replacements win as on Forge |
+| Tested | 39 addons; full scan of 78: no addon worse, 39 scan clean (was 35) |
+
+Found on the way and fixed for every addon: missing members of other installed mods are skipped instead of crashing,
+field type changes in other mods (RegistryObject to DeferredBlock) are bridged, recipe lists hand out recipes again,
+members NeoForge's access transformer opens count as public, client only addons skip on servers.
+
 ## 1. Waves
 
 ### Wave A: clean addons that need another mod (12)
