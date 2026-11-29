@@ -19,7 +19,6 @@ import slimeknights.tconstruct.library.recipe.fuel.MeltingFuel;
 import slimeknights.tconstruct.library.recipe.fuel.MeltingFuelLookup;
 import slimeknights.tconstruct.library.recipe.melting.IMeltingContainer.OreRateType;
 import slimeknights.tconstruct.library.recipe.melting.MeltingRecipe;
-import slimeknights.tconstruct.plugin.jei.melting.MeltingFuelHandler;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -76,7 +75,7 @@ public class MeltingEmiRecipe extends BasicEmiRecipe {
 
   /** Builds an ingredient of all liquid fuels usable at the given temperature */
   private static EmiIngredient usableLiquidFuels(int temperature) {
-    List<FluidStack> fuels = MeltingFuelHandler.getUsableFuels(temperature);
+    List<FluidStack> fuels = EmiFuels.getUsableFuels(temperature);
     List<EmiIngredient> stacks = new ArrayList<>(fuels.size());
     for (FluidStack fuel : fuels) {
       if (!fuel.isEmpty()) {
@@ -88,7 +87,7 @@ public class MeltingEmiRecipe extends BasicEmiRecipe {
 
   /** Builds an ingredient of all solid fuels */
   private static EmiIngredient solidFuels() {
-    List<ItemStack> fuels = MeltingFuelHandler.SOLID_FUELS.get();
+    List<ItemStack> fuels = EmiFuels.SOLID_FUELS.get();
     List<EmiIngredient> stacks = new ArrayList<>(fuels.size());
     for (ItemStack fuel : fuels) {
       if (!fuel.isEmpty()) {
