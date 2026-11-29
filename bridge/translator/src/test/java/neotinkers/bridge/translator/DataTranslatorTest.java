@@ -185,4 +185,23 @@ class DataTranslatorTest {
         assertTrue(pad.has("criteria"), pad.toString());
         assertEquals("neoforge:mod_loaded", pad.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
     }
+
+    @Test
+    void createRecipes() {
+        DataTranslator.Result r = run(
+            "data/k/recipes/filling/pie.json", "{\"type\": \"create:filling\", \"ingredients\": [{\"item\": \"k:crust\"}, {\"fluidTag\": \"forge:molten_gold\", \"amount\": 90}], \"results\": [{\"item\": \"k:pie\"}]}",
+            "data/k/recipes/mixing/tea.json", "{\"type\": \"create:mixing\", \"heatRequirement\": \"heated\", \"ingredients\": [{\"fluid\": \"minecraft:water\", \"amount\": 250}], "
+                + "\"results\": [{\"fluid\": \"k:tea\", \"amount\": 500}, {\"item\": \"k:leaf\", \"count\": 2, \"chance\": 0.5}]}");
+        JsonObject pie = json(r, "data/k/recipe/filling/pie.json");
+        assertEquals("k:pie", pie.getAsJsonArray("results").get(0).getAsJsonObject().get("id").getAsString());
+        JsonObject fluid = pie.getAsJsonArray("ingredients").get(1).getAsJsonObject();
+        assertEquals("neoforge:tag", fluid.get("type").getAsString());
+        assertEquals("c:molten_gold", fluid.get("tag").getAsString());
+        JsonObject tea = json(r, "data/k/recipe/mixing/tea.json");
+        assertEquals("heated", tea.get("heat_requirement").getAsString());
+        assertEquals("neoforge:single", tea.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("k:tea", tea.getAsJsonArray("results").get(0).getAsJsonObject().get("id").getAsString());
+        assertEquals(500, tea.getAsJsonArray("results").get(0).getAsJsonObject().get("amount").getAsInt());
+        assertEquals(0.5, tea.getAsJsonArray("results").get(1).getAsJsonObject().get("chance").getAsDouble());
+    }
 }
