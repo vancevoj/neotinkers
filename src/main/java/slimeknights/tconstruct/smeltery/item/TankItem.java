@@ -38,6 +38,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.fluid.FluidTank;
 import slimeknights.tconstruct.library.recipe.FluidValues;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.NBTTags;
 import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
@@ -290,7 +291,7 @@ public class TankItem extends BlockTooltipItem {
     FluidTank tank = ScaledFluidTank.create(TankBlockEntity.getCapacity(stack.getItem()), scale);
     CustomData data = stack.get(DataComponents.CUSTOM_DATA);
     if (data != null) {
-      tank.readFromNBT(TagUtil.registryAccess(), data.copyTag().getCompoundOrEmpty(NBTTags.TANK));
+      tank.readFromNBT(TagUtil.registryAccess(), LegacyData.upgradeTank(data.copyTag().getCompoundOrEmpty(NBTTags.TANK)));
     }
     return tank;
   }
@@ -303,7 +304,7 @@ public class TankItem extends BlockTooltipItem {
   public static FluidStack getFluid(ItemStack stack) {
     CustomData data = stack.get(DataComponents.CUSTOM_DATA);
     if (data != null) {
-      return data.copyTag().getCompoundOrEmpty(NBTTags.TANK).read(TAG_FLUID, FluidStack.OPTIONAL_CODEC, TagUtil.registryAccess().createSerializationContext(NbtOps.INSTANCE)).orElse(FluidStack.EMPTY);
+      return LegacyData.upgradeTank(data.copyTag().getCompoundOrEmpty(NBTTags.TANK)).read(TAG_FLUID, FluidStack.OPTIONAL_CODEC, TagUtil.registryAccess().createSerializationContext(NbtOps.INSTANCE)).orElse(FluidStack.EMPTY);
     }
     return FluidStack.EMPTY;
   }

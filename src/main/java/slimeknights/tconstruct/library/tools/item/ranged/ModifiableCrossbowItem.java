@@ -55,6 +55,7 @@ import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ModifierNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
 import javax.annotation.Nullable;
@@ -145,7 +146,7 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
     if (ammo.isEmpty()) {
       return ItemStack.EMPTY;
     }
-    return ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), ammo)
+    return ItemStack.OPTIONAL_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), LegacyData.upgradeItem(ammo))
       .resultOrPartial(error -> TConstruct.LOG.error("Failed to parse crossbow ammo: {}", error))
       .orElse(ItemStack.EMPTY);
   }

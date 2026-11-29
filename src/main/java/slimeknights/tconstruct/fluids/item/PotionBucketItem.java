@@ -4,7 +4,9 @@ import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -19,6 +21,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
@@ -55,6 +58,16 @@ public class PotionBucketItem extends PotionItem {
   /** Gets the potion contents stored on the stack */
   private static PotionContents getContents(ItemStack stack) {
     PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+    if (contents == null) {
+      // potion buckets saved by 1.20.1 kept the potion in the item tag, which the world upgrade only converts for vanilla potions
+      CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+      if (data != null && data.contains("Potion")) {
+        Identifier id = Identifier.tryParse(data.copyTag().getStringOr("Potion", ""));
+        if (id != null) {
+          return BuiltInRegistries.POTION.get(id).map(PotionContents::new).orElse(PotionContents.EMPTY);
+        }
+      }
+    }
     return contents != null ? contents : PotionContents.EMPTY;
   }
 
