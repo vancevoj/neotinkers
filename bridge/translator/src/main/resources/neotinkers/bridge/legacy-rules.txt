@@ -704,3 +704,7 @@ method net/minecraft/world/item/Item getMaxStackSize ()I -> getDefaultMaxStackSi
 field net/minecraft/world/level/block/Blocks GRASS Lnet/minecraft/world/level/block/Block; -> net/minecraft/world/level/block/Blocks SHORT_GRASS Lnet/minecraft/world/level/block/Block;
 method net/minecraft/server/MinecraftServer getAverageTickTime ()F -> static neotinkers/legacy/mc/LegacyEntity averageTickTime
 method net/minecraft/world/entity/TamableAnimal setTame (Z)V -> static neotinkers/legacy/mc/LegacyEntity setTame
+# Tinkers' smeltery tank drew with a pose stack on 1.20.1 and draws with GuiGraphics now (Tinker's Newlife redirects the
+# fluid drawing): mixins target the new signatures, their handlers get the graphics' pose stack and draw with the graphics
+mixinshape slimeknights/tconstruct/smeltery/client/screen/module/GuiSmelteryTank renderFluids (Lcom/mojang/blaze3d/vertex/PoseStack;)V -> (Lnet/minecraft/client/gui/GuiGraphics;)V args $0:neotinkers/legacy/mc/LegacyGui.poseOf
+mixinshape slimeknights/tconstruct/library/client/GuiUtil renderTiledFluid (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraftforge/fluids/FluidStack;IIIII)V -> (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraftforge/fluids/FluidStack;IIIII)V args $0:neotinkers/legacy/mc/LegacyGui.poseOf,$1,$2,$3,$4,$5,$6,$7

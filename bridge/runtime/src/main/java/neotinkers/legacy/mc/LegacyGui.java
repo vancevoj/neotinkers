@@ -77,4 +77,19 @@ public final class LegacyGui {
         return net.minecraft.client.gui.components.Checkbox.builder(message, net.minecraft.client.Minecraft.getInstance().font)
                 .pos(x, y).maxWidth(width).selected(selected).build();
     }
+
+    /** The GuiGraphics a reshaped mixin handler was given, for 1.20.1 calls in it that only pass its pose stack on */
+    private static final ThreadLocal<net.minecraft.client.gui.GuiGraphics> GRAPHICS = new ThreadLocal<>();
+
+    /** A 1.20.1 handler argument that was the pose stack: the graphics' own, remembering the graphics */
+    public static com.mojang.blaze3d.vertex.PoseStack poseOf(net.minecraft.client.gui.GuiGraphics graphics) {
+        GRAPHICS.set(graphics);
+        return graphics.pose();
+    }
+
+    /** The graphics whose pose stack this is, when a reshaped handler handed it over; else null */
+    public static net.minecraft.client.gui.GuiGraphics graphicsOf(com.mojang.blaze3d.vertex.PoseStack pose) {
+        net.minecraft.client.gui.GuiGraphics graphics = GRAPHICS.get();
+        return graphics != null && graphics.pose() == pose ? graphics : null;
+    }
 }
