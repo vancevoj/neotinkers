@@ -19,31 +19,39 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Addon | Version tested | Notes |
 |---|---|---|
 | Casual Tinkering | 1.6.1 | needs [JSON Things](https://github.com/gigaherz/JsonThings) for 1.21.1 (0.13.7 or newer) |
+| Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
+| Metallic Tinkering | 1.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Random Tinkers Tweaks | 0.0.4 | |
+| Shogun's Construct | 0.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer); the rogue bow and the cloth material look are broken, as on Forge |
 | Stupendous Smeltery Accelerator | 1.0.1 | |
 | TCIntegrations | 2.0.26.0 | |
 | TCompat | 1.2.2 | rose gold stays hidden without Embers, as on Forge |
 | The Joy of Tinkering | 1.0.0 | |
-| Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
+| Tinkers' Ad Astra | 1.0.4 | needs Ad Astra for 1.21.1 |
 | Tinkers' Analyzer | 0.1 alpha 1 | |
+| Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
 | Tinkers' Better Combat | 0.14 | |
+| Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
 | Tinkers' Enchanting | 0.2 | |
+| Tinker's Fuels EMI Support | 1.0.0 | needs EMI for 1.21.1 |
 | Tinkers' Katanas | 1.6.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |
 | Tinkers Mossy Modifier | 1.0.0 | |
+| Tinkers Oreganized | 1.2.0 | needs Oreganized for 1.21.1; its Modular Golems molten lead tweak is missing (Oreganized moved that block) |
 | Tinkers' Planner (Reborn) | 1.8.0 | |
 | Tinkers' Platinum & Tungsten | 1.1.0 | |
 | Tinkers' Rapier | 1.0.1 | |
 | Tinkers Reposession | 1.1 | |
+| Tinkers' Things | 1.3.4 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Thinking | 0.2.4 | seeking arrows are not swapped in when shot from dispensers |
 | Tinker's Tool Leveling | 1.3.0 | |
 | Tinkers' Tools | 1.3.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
+| Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
+| Tinkers' Unexplored | 1.0.0 | needs Regions Unexplored for 1.21.1; one blackstone recipe and two woods are missing (renamed in Regions Unexplored 1.21.1) |
 | Tinkers' Weaponry | 0.0.6 | |
 | Tinkers' Wood | 1.0.0 | |
-
-![Building a pickaxe in the tinker station](.github/images/tinker-station.png)
 
 ## Download
 
