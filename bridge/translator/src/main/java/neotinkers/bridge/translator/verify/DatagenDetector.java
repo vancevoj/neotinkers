@@ -32,6 +32,7 @@ public final class DatagenDetector {
     private static final Set<String> DATAGEN_PARAMS = Set.of("Lnet/minecraft/data/recipes/FinishedRecipe;", "Lnet/minecraft/data/DataGenerator;",
             "Lnet/minecraft/data/PackOutput;", "Lnet/minecraft/data/CachedOutput;", "Lnet/minecraftforge/common/data/ExistingFileHelper;");
     private static final Set<String> DATAGEN_BASES = Set.of("net/minecraft/data/DataProvider", "net/minecraft/data/recipes/RecipeBuilder",
+            "slimeknights/mantle/recipe/data/AbstractRecipeBuilder",
             "net/minecraft/data/loot/LootTableSubProvider", "net/minecraft/data/loot/BlockLootSubProvider", "net/minecraft/data/loot/EntityLootSubProvider");
     private static final String[] FORGE_DATAGEN_PACKAGES = {
         "net/minecraftforge/common/data/", "net/minecraftforge/client/model/generators/", "net/minecraftforge/data/"

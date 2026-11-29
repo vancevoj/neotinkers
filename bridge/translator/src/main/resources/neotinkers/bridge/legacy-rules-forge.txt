@@ -193,6 +193,13 @@ method net/minecraftforge/event/entity/player/CriticalHitEvent setDamageModifier
 method net/minecraftforge/event/entity/player/CriticalHitEvent getOldDamageModifier ()F -> getVanillaMultiplier
 method net/minecraftforge/common/ForgeHooks isCorrectToolForDrops (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Z -> static neotinkers/legacy/mc/LegacyEntity isCorrectToolForDrops
 method net/minecraftforge/common/ForgeHooks onBlockBreakEvent (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/GameType;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)I -> static neotinkers/legacy/mc/LegacyEntity onBlockBreakEvent
+# config values read before their config is loaded give the default, as Forge 47 did outside development
+method net/minecraftforge/common/ForgeConfigSpec$ConfigValue get ()Ljava/lang/Object; -> static neotinkers/legacy/forge/fml/LegacyConfig value
+# INBTSerializable takes the registries now
+override net/minecraftforge/common/util/INBTSerializable serializeNBT ()Lnet/minecraft/nbt/Tag; -> serializeNBT (Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/Tag; args - pre $0:neotinkers/legacy/mc/LegacyContext.pushRegistries
+override net/minecraftforge/common/util/INBTSerializable deserializeNBT (Lnet/minecraft/nbt/Tag;)V -> deserializeNBT (Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/Tag;)V args $1 pre $0:neotinkers/legacy/mc/LegacyContext.pushRegistries
+method net/minecraftforge/common/util/INBTSerializable serializeNBT ()Lnet/minecraft/nbt/Tag; -> static neotinkers/legacy/forge/common/LegacyForgeMisc serializeNBT
+method net/minecraftforge/common/util/INBTSerializable deserializeNBT (Lnet/minecraft/nbt/Tag;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc deserializeNBT
 # item handlers and fluid stacks need the registries for NBT now
 method net/minecraftforge/items/ItemStackHandler serializeNBT ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/forge/common/LegacyForgeMisc serializeNBT
 method net/minecraftforge/items/ItemStackHandler deserializeNBT (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc deserializeNBT

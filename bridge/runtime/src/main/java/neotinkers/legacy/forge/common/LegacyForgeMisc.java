@@ -44,4 +44,15 @@ public final class LegacyForgeMisc {
     public static AndCondition andCondition(ICondition[] conditions) {
         return new AndCondition(List.of(conditions));
     }
+
+    /** {@code INBTSerializable.serializeNBT()}: NeoForge's takes the registries */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.nbt.Tag serializeNBT(net.neoforged.neoforge.common.util.INBTSerializable s) {
+        return s.serializeNBT(neotinkers.legacy.mc.LegacyContext.registries());
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void deserializeNBT(net.neoforged.neoforge.common.util.INBTSerializable s, net.minecraft.nbt.Tag tag) {
+        s.deserializeNBT(neotinkers.legacy.mc.LegacyContext.registries(), tag);
+    }
 }

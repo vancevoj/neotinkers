@@ -124,4 +124,10 @@ public final class LegacyAttributes {
     public static AttributeSupplier.Builder add(AttributeSupplier.Builder builder, Attribute attribute) {
         return builder.add(holder(attribute));
     }
+
+    /** Tinkers' 1.20.1 {@code TooltipUtil.addAttribute} took the modifier's UUID; Neo Tinkers' takes its id */
+    public static void addAttributeTooltip(Attribute attribute, AttributeModifier.Operation operation, double amount, UUID uuid,
+                                           net.minecraft.world.entity.player.Player player, java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        slimeknights.tconstruct.library.tools.helper.TooltipUtil.addAttribute(attribute, operation, amount, id(uuid), player, tooltip);
+    }
 }

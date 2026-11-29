@@ -52,6 +52,7 @@ class LegacyRewriteTest {
             method net/minecraft/core/OldSource getPos ()I -> pos
             unwrap net/minecraft/world/effect/MobEffects Lnet/minecraft/world/effect/MobEffect;
             override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level superargs $0:legacy/Items.context
+            method net/minecraft/world/item/ArmorItem$Type values ()[Lnet/minecraft/world/item/ArmorItem$Type; -> static legacy/Items armorTypes
             override net/minecraft/world/item/Item willBreak (ILnet/minecraft/nbt/CompoundTag;)V -> willBreak (ILnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; ret $1
             """;
 
@@ -377,5 +378,30 @@ class LegacyRewriteTest {
         assertEquals(Opcodes.ALOAD, b.get(4).getOpcode());
         assertEquals(2, ((org.objectweb.asm.tree.VarInsnNode) b.get(4)).var);
         assertEquals(Opcodes.ARETURN, b.get(5).getOpcode());
+    }
+
+    @Test
+    void narrowedEnumValuesSkipSwitchTables() {
+        String type = "net/minecraft/world/item/ArmorItem$Type";
+        ClassNode c = newClass("addon/Armor", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_STATIC, "loop", "()V", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, type, "values", "()[L" + type + ";", false);
+        mv.visitVarInsn(Opcodes.ASTORE, 0);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = c.visitMethod(Opcodes.ACC_STATIC, "table", "()V", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, type, "values", "()[L" + type + ";", false);
+        mv.visitInsn(Opcodes.ARRAYLENGTH);
+        mv.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_INT);
+        mv.visitVarInsn(Opcodes.ASTORE, 0);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(c).get("addon/Armor");
+        assertEquals("armorTypes", ((MethodInsnNode) insns(method(out, "loop")).get(0)).name);
+        assertEquals("values", ((MethodInsnNode) insns(method(out, "table")).get(0)).name, "switch tables keep the full values");
     }
 }

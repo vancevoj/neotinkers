@@ -55,4 +55,9 @@ public final class LegacyCommands {
     public static net.minecraft.world.level.gameevent.vibrations.VibrationInfo vibrationInfo(GameEvent event, float distance, Vec3 pos, Entity entity) {
         return new net.minecraft.world.level.gameevent.vibrations.VibrationInfo(BuiltInRegistries.GAME_EVENT.wrapAsHolder(event), distance, pos, entity);
     }
+
+    /** 1.20.1 {@code StringUtil.formatTickDuration(ticks)}: at 20 ticks per second */
+    public static String formatTickDuration(int ticks) {
+        return net.minecraft.util.StringUtil.formatTickDuration(ticks, 20.0F);
+    }
 }
