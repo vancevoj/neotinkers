@@ -14,8 +14,6 @@ This is the most stable version of Neo Tinkers'. Select this to avoid bugs and t
 
 Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
 
-![Building a pickaxe in the tinker station](.github/images/tinker-station.png)
-
 ## Download
 
 Get **both** Neo Tinkers' and Neo Mantle for the same Minecraft version.
