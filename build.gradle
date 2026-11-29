@@ -167,6 +167,9 @@ tasks.named('jar', Jar).configure {
     }
 }
 
+// lossless jar size reduction (JSON whitespace, PNG metadata, max compression), see the file for details
+apply from: 'gradle/slim-jar.gradle'
+
 sourcesJar {
     exclude 'assets/**'
     exclude 'data/**'
@@ -208,5 +211,30 @@ tasks.register('experimentalJar', GradleBuild) {
             shellOut: layout.buildDirectory.file("experimental/${plain.get().asFile.name}").get().asFile.absolutePath,
             shellVersion: project.version.toString()
         ]
+    }
+    // the plain jar was slimmed by its own task before it was nested (so shell.properties hashes the slimmed jar); the
+    // player jar is slimmed too, its nested jars kept stored and byte identical, which is checked against shell.properties
+    doLast {
+        if (project.hasProperty('noSlimJar')) {
+            return
+        }
+        File out = layout.buildDirectory.file("experimental/${plain.get().asFile.name}").get().asFile
+        long[] result = slimJarFile(out, true)
+        new java.util.zip.ZipFile(out).withCloseable { zf ->
+            Properties props = new Properties()
+            props.load(zf.getInputStream(zf.getEntry('META-INF/neotinkers-bridge/shell.properties')))
+            def sha = { String entry ->
+                def e = zf.getEntry(entry)
+                if (e == null || e.method != java.util.zip.ZipEntry.STORED) {
+                    throw new GradleException("${entry} is missing or not stored in ${out.name}")
+                }
+                java.security.MessageDigest.getInstance('SHA-256').digest(zf.getInputStream(e).bytes).encodeHex().toString()
+            }
+            if (sha("META-INF/neotinkers-bridge/mod/${props.getProperty('mod.file')}") != props.getProperty('mod.sha256')
+                    || sha('META-INF/neotinkers-bridge/engine.jar') != props.getProperty('engine.sha256')) {
+                throw new GradleException("slimming ${out.name} changed a nested jar")
+            }
+        }
+        logger.lifecycle("Slim jar: ${out.name} ${result[0]} -> ${result[1]} bytes (${result[2]} JSON, ${result[3]} PNG files smaller), nested jars unchanged")
     }
 }

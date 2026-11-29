@@ -1,0 +1,416 @@
+// Lossless jar size reduction for Neo Tinkers'. Runs right after the jar task and only changes how
+// bytes are stored, never what the game reads:
+//  - JSON in assets/ and data/: whitespace next to { } [ ] : , is removed. Every token stays the
+//    same, in the same order. Files with anything unusual (comments, a BOM, single quotes, invalid
+//    UTF-8) are left as they are.
+//  - PNG: metadata chunks the game never reads (text, EXIF, gamma, DPI...) are dropped, each image
+//    gets the PNG row filter that compresses best, and the image data is recompressed. Size, color
+//    type, bit depth, palette and transparency stay the same, and the decoded pixels are compared
+//    with the original for every file (any difference keeps the original file).
+//  - Every entry is stored at the highest deflate level, or uncompressed when deflate would not help.
+// Classes and every other file keep the exact same bytes, names and order.
+// Build without it: ./gradlew build -PnoSlimJar
+
+import groovy.transform.CompileStatic
+
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
+import java.nio.charset.StandardCharsets
+import java.util.zip.CRC32
+import java.util.zip.DataFormatException
+import java.util.zip.Deflater
+import java.util.zip.Inflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+@CompileStatic
+class SlimJar {
+    static final byte[] PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] as byte[]
+    static final Set<String> PNG_KEEP = ['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND'] as Set<String>
+    static final Set<String> PNG_REFUSE = ['acTL', 'fcTL', 'fdAT'] as Set<String>
+
+    static class Chunk {
+        String type
+        byte[] body
+    }
+
+    /** Rewrites the jar in place. Returns [bytes before, bytes after, JSON files changed, PNG files changed]. */
+    static long[] slim(File jarFile) {
+        return slim(jarFile, false)
+    }
+
+    /**
+     * 1.21.1-experimental: with keepJarsStored, nested .jar entries that are stored stay stored (the addon bridge shell
+     * mounts its nested jars in place, which needs them uncompressed); their bytes never change either way.
+     */
+    static long[] slim(File jarFile, boolean keepJarsStored) {
+        File tmp = new File(jarFile.parentFile, jarFile.name + '.slim')
+        long before = jarFile.length()
+        long jsonCount = 0, pngCount = 0
+        ZipFile zip = new ZipFile(jarFile)
+        try {
+            OutputStream fileOut = new FileOutputStream(tmp)
+            try {
+                ZipOutputStream out = new ZipOutputStream(new BufferedOutputStream(fileOut, 1 << 16))
+                out.setLevel(Deflater.BEST_COMPRESSION)
+                for (ZipEntry entry : Collections.list(zip.entries())) {
+                    byte[] data = entry.isDirectory() ? new byte[0] : zip.getInputStream(entry).readAllBytes()
+                    String name = entry.name
+                    byte[] slim = null
+                    if (!entry.isDirectory() && name.endsWith('.json') && (name.startsWith('assets/') || name.startsWith('data/'))) {
+                        slim = minifyJson(data)
+                        if (slim != null) jsonCount++
+                    } else if (!entry.isDirectory() && name.endsWith('.png')) {
+                        slim = slimPng(data)
+                        if (slim != null) pngCount++
+                    }
+                    write(out, entry, slim != null ? slim : data, keepJarsStored && name.endsWith('.jar') && entry.method == ZipEntry.STORED)
+                }
+                out.finish()
+                out.flush()
+            } finally {
+                fileOut.close()
+            }
+        } finally {
+            zip.close()
+        }
+        if (!jarFile.delete() || !tmp.renameTo(jarFile)) {
+            throw new IOException("Could not replace ${jarFile} with ${tmp}")
+        }
+        return [before, jarFile.length(), jsonCount, pngCount] as long[]
+    }
+
+    /** Writes one entry with sizes and CRC known up front, so no data descriptor is added. */
+    static void write(ZipOutputStream out, ZipEntry source, byte[] data) {
+        write(out, source, data, false)
+    }
+
+    static void write(ZipOutputStream out, ZipEntry source, byte[] data, boolean keepStored) {
+        ZipEntry entry = new ZipEntry(source.name)
+        entry.setTime(source.getTime())
+        CRC32 crc = new CRC32()
+        crc.update(data)
+        entry.setCrc(crc.getValue())
+        entry.setSize(data.length)
+        int deflated = source.isDirectory() || keepStored ? 0 : deflate(data, true).length
+        if (source.isDirectory() || keepStored || deflated >= data.length) {
+            entry.setMethod(ZipEntry.STORED)
+            entry.setCompressedSize(data.length)
+        } else {
+            entry.setMethod(ZipEntry.DEFLATED)
+            entry.setCompressedSize(deflated)
+        }
+        out.putNextEntry(entry)
+        out.write(data)
+        out.closeEntry()
+    }
+
+    /** Deflate at the highest level: raw (as in a zip entry) or with the zlib wrapper (as in PNG). */
+    static byte[] deflate(byte[] data, boolean raw) {
+        Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION, raw)
+        try {
+            deflater.setInput(data)
+            deflater.finish()
+            ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(64, data.length >> 1))
+            byte[] buffer = new byte[8192]
+            while (!deflater.finished()) {
+                out.write(buffer, 0, deflater.deflate(buffer))
+            }
+            return out.toByteArray()
+        } finally {
+            deflater.end()
+        }
+    }
+
+    // ---------------------------------------------------------------- JSON
+
+    static boolean isLiteral(char c) {
+        return (c >= ('a' as char) && c <= ('z' as char)) || (c >= ('A' as char) && c <= ('Z' as char))
+                || (c >= ('0' as char) && c <= ('9' as char)) || c == ('-' as char) || c == ('+' as char) || c == ('.' as char)
+    }
+
+    /** JSON without the whitespace next to structural characters, or null to keep the original bytes. */
+    static byte[] minifyJson(byte[] data) {
+        String text
+        try {
+            text = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(data)).toString()
+        } catch (CharacterCodingException ignored) {
+            return null
+        }
+        StringBuilder out = new StringBuilder(text.length())
+        // what was written last: 0 nothing or a structural character, 1 a literal, 2 a string
+        int last = 0
+        boolean inString = false, escaped = false, space = false
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i)
+            if (inString) {
+                out.append(c)
+                if (escaped) {
+                    escaped = false
+                } else if (c == ('\\' as char)) {
+                    escaped = true
+                } else if (c == ('"' as char)) {
+                    inString = false
+                    last = 2
+                }
+                continue
+            }
+            if (c == (' ' as char) || c == ('\t' as char) || c == ('\n' as char) || c == ('\r' as char)) {
+                space = true
+                continue
+            }
+            boolean structural = '{}[]:,'.indexOf((int) c) >= 0
+            if (!structural && c != ('"' as char) && !isLiteral(c)) {
+                return null // comments, single quotes, a BOM or anything else unusual
+            }
+            if (space && last != 0 && !structural) {
+                return null // whitespace between two values: keep the file as it is
+            }
+            space = false
+            out.append(c)
+            if (c == ('"' as char)) {
+                inString = true
+            } else {
+                last = structural ? 0 : 1
+            }
+        }
+        if (inString) {
+            return null
+        }
+        byte[] result = out.toString().getBytes(StandardCharsets.UTF_8)
+        return result.length < data.length ? result : null
+    }
+
+    // ---------------------------------------------------------------- PNG
+
+    /** PNG with only the chunks the game reads and smaller image data, or null to keep the original. */
+    static byte[] slimPng(byte[] data) {
+        List<Chunk> chunks = readChunks(data)
+        if (chunks == null) return null
+        int firstIdat = -1, lastIdat = -1
+        for (int i = 0; i < chunks.size(); i++) {
+            if (chunks[i].type == 'IDAT') {
+                if (firstIdat < 0) firstIdat = i
+                lastIdat = i
+            }
+        }
+        if (firstIdat < 0) return null
+        ByteArrayOutputStream idat = new ByteArrayOutputStream()
+        for (int i = firstIdat; i <= lastIdat; i++) {
+            if (chunks[i].type != 'IDAT') return null // IDAT chunks must be consecutive
+            idat.write(chunks[i].body)
+        }
+        byte[] stream = inflate(idat.toByteArray())
+        if (stream == null) return null
+
+        byte[] best = smallestImageData(chunks[0].body, stream)
+        if (best == null) return null
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream(data.length)
+        out.write(PNG_SIGNATURE)
+        for (int i = 0; i < chunks.size(); i++) {
+            Chunk chunk = chunks[i]
+            if (chunk.type == 'IDAT') {
+                if (i == firstIdat) writeChunk(out, 'IDAT', best)
+            } else if (PNG_KEEP.contains(chunk.type)) {
+                writeChunk(out, chunk.type, chunk.body)
+            }
+        }
+        byte[] result = out.toByteArray()
+        return result.length < data.length ? result : null
+    }
+
+    /** All chunks with valid CRCs, or null for anything unusual (animation, unknown critical chunks, trailing bytes). */
+    static List<Chunk> readChunks(byte[] data) {
+        if (data.length < 8 || !Arrays.equals(Arrays.copyOf(data, 8), PNG_SIGNATURE)) return null
+        List<Chunk> chunks = []
+        ByteBuffer buf = ByteBuffer.wrap(data)
+        buf.position(8)
+        boolean ended = false
+        while (buf.remaining() >= 12 && !ended) {
+            int length = buf.getInt()
+            if (length < 0 || length > buf.remaining() - 8) return null
+            byte[] typeBytes = new byte[4]
+            buf.get(typeBytes)
+            byte[] body = new byte[length]
+            buf.get(body)
+            int storedCrc = buf.getInt()
+            CRC32 crc = new CRC32()
+            crc.update(typeBytes)
+            crc.update(body)
+            if ((int) crc.getValue() != storedCrc) return null
+            String type = new String(typeBytes, StandardCharsets.ISO_8859_1)
+            if (PNG_REFUSE.contains(type)) return null
+            boolean critical = (typeBytes[0] & 0x20) == 0
+            if (critical && !PNG_KEEP.contains(type)) return null
+            chunks << new Chunk(type: type, body: body)
+            ended = type == 'IEND'
+        }
+        if (!ended || buf.remaining() != 0 || chunks.isEmpty() || chunks[0].type != 'IHDR' || chunks[0].body.length != 13) return null
+        return chunks
+    }
+
+    /**
+     * Smallest zlib image data among: the original filtered rows recompressed, and every row filter
+     * applied to all rows. A refiltered candidate is only used when its decoded pixels equal the
+     * original's. Null if the original rows do not decode.
+     */
+    static byte[] smallestImageData(byte[] ihdr, byte[] stream) {
+        ByteBuffer header = ByteBuffer.wrap(ihdr)
+        int width = header.getInt(), height = header.getInt()
+        int bitDepth = ihdr[8] & 0xFF, colorType = ihdr[9] & 0xFF, interlace = ihdr[12] & 0xFF
+        byte[] best = deflate(stream, false)
+        if (!Arrays.equals(inflate(best), stream)) return null
+        int channels
+        switch (colorType) {
+            case 0: channels = 1; break
+            case 2: channels = 3; break
+            case 3: channels = 1; break
+            case 4: channels = 2; break
+            case 6: channels = 4; break
+            default: return best
+        }
+        if (interlace != 0 || width <= 0 || height <= 0) return best // interlaced: keep the rows as they are
+        long bitsPerPixel = (long) channels * bitDepth
+        long strideLong = (width * bitsPerPixel + 7) >> 3
+        if (strideLong > Integer.MAX_VALUE || (strideLong + 1) * height != stream.length) return best
+        int stride = (int) strideLong
+        int bpp = (int) Math.max(1L, bitsPerPixel >> 3)
+        byte[][] pixels = unfilter(stream, stride, height, bpp)
+        if (pixels == null) return best
+        for (int filter = 0; filter <= 4; filter++) {
+            byte[] candidateStream = filterAll(pixels, stride, bpp, filter)
+            byte[] candidate = deflate(candidateStream, false)
+            if (candidate.length >= best.length) continue
+            byte[] decoded = inflate(candidate)
+            byte[][] check = decoded == null ? null : unfilter(decoded, stride, height, bpp)
+            if (check != null && samePixels(check, pixels)) best = candidate
+        }
+        return best
+    }
+
+    static boolean samePixels(byte[][] a, byte[][] b) {
+        if (a.length != b.length) return false
+        for (int i = 0; i < a.length; i++) {
+            if (!Arrays.equals(a[i], b[i])) return false
+        }
+        return true
+    }
+
+    static int paeth(int a, int b, int c) {
+        int p = a + b - c
+        int pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c)
+        if (pa <= pb && pa <= pc) return a
+        return pb <= pc ? b : c
+    }
+
+    /** Decoded rows (filter bytes removed), or null for an unknown filter type. */
+    static byte[][] unfilter(byte[] stream, int stride, int height, int bpp) {
+        byte[][] rows = new byte[height][]
+        byte[] prev = new byte[stride]
+        int pos = 0
+        for (int y = 0; y < height; y++) {
+            int filter = stream[pos++] & 0xFF
+            byte[] row = new byte[stride]
+            for (int x = 0; x < stride; x++) {
+                int raw = stream[pos++] & 0xFF
+                int a = x >= bpp ? row[x - bpp] & 0xFF : 0
+                int b = prev[x] & 0xFF
+                int c = x >= bpp ? prev[x - bpp] & 0xFF : 0
+                int value
+                switch (filter) {
+                    case 0: value = raw; break
+                    case 1: value = raw + a; break
+                    case 2: value = raw + b; break
+                    case 3: value = raw + ((a + b) >> 1); break
+                    case 4: value = raw + paeth(a, b, c); break
+                    default: return null
+                }
+                row[x] = (byte) value
+            }
+            rows[y] = row
+            prev = row
+        }
+        return rows
+    }
+
+    /** Filtered stream with the same filter type on every row. */
+    static byte[] filterAll(byte[][] rows, int stride, int bpp, int filter) {
+        byte[] out = new byte[rows.length * (stride + 1)]
+        byte[] prev = new byte[stride]
+        int pos = 0
+        for (byte[] row : rows) {
+            out[pos++] = (byte) filter
+            for (int x = 0; x < stride; x++) {
+                int value = row[x] & 0xFF
+                int a = x >= bpp ? row[x - bpp] & 0xFF : 0
+                int b = prev[x] & 0xFF
+                int c = x >= bpp ? prev[x - bpp] & 0xFF : 0
+                int predicted
+                switch (filter) {
+                    case 1: predicted = a; break
+                    case 2: predicted = b; break
+                    case 3: predicted = (a + b) >> 1; break
+                    case 4: predicted = paeth(a, b, c); break
+                    default: predicted = 0
+                }
+                out[pos++] = (byte) (value - predicted)
+            }
+            prev = row
+        }
+        return out
+    }
+
+    static void writeChunk(OutputStream out, String type, byte[] body) {
+        byte[] typeBytes = type.getBytes(StandardCharsets.ISO_8859_1)
+        CRC32 crc = new CRC32()
+        crc.update(typeBytes)
+        crc.update(body)
+        DataOutputStream dos = new DataOutputStream(out)
+        dos.writeInt(body.length)
+        dos.write(typeBytes)
+        dos.write(body)
+        dos.writeInt((int) crc.getValue())
+        dos.flush()
+    }
+
+    /** A full zlib stream inflated, or null unless it decodes cleanly with nothing left over. */
+    static byte[] inflate(byte[] zlibData) {
+        Inflater inflater = new Inflater()
+        try {
+            inflater.setInput(zlibData)
+            ByteArrayOutputStream out = new ByteArrayOutputStream(zlibData.length * 4)
+            byte[] buffer = new byte[8192]
+            while (!inflater.finished()) {
+                int n = inflater.inflate(buffer)
+                if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) return null
+                out.write(buffer, 0, n)
+            }
+            if (inflater.getRemaining() != 0) return null
+            return out.toByteArray()
+        } catch (DataFormatException ignored) {
+            return null
+        } finally {
+            inflater.end()
+        }
+    }
+}
+
+// 1.21.1-experimental: the player jar task (build.gradle experimentalJar) slims its output through this
+ext.slimJarFile = { File jarFile, boolean keepJarsStored -> SlimJar.slim(jarFile, keepJarsStored) }
+
+tasks.named('jar', Jar).configure {
+    doLast {
+        if (project.hasProperty('noSlimJar')) {
+            return
+        }
+        File jarFile = archiveFile.get().asFile
+        long[] result = SlimJar.slim(jarFile)
+        logger.lifecycle("Slim jar: ${jarFile.name} ${result[0]} -> ${result[1]} bytes (${result[2]} JSON, ${result[3]} PNG files smaller)")
+    }
+}
