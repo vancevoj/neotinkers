@@ -14,7 +14,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.FluidValues;
 import slimeknights.tconstruct.library.recipe.melting.MeltingRecipe;
-import slimeknights.tconstruct.plugin.jei.melting.MeltingFuelHandler;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -70,7 +69,7 @@ public class FoundryEmiRecipe extends BasicEmiRecipe {
 
   /** Builds an ingredient of all liquid fuels usable at the given temperature */
   private static EmiIngredient usableLiquidFuels(int temperature) {
-    List<FluidStack> fuels = MeltingFuelHandler.getUsableFuels(temperature);
+    List<FluidStack> fuels = EmiFuels.getUsableFuels(temperature);
     List<EmiIngredient> stacks = new ArrayList<>(fuels.size());
     for (FluidStack fuel : fuels) {
       if (!fuel.isEmpty()) {
