@@ -45,7 +45,8 @@ class MetadataTest {
         }
         assertEquals("[1.21.1]", ranges.get("minecraft"));
         assertEquals("[1.21.1-3.12.1-v1.33-dev]", ranges.get("tconstruct"));
-        assertEquals("*", ranges.get("jei"));
+        assertEquals("*", ranges.get("jei"), "1.20.1 version numbers of other mods do not apply to their 1.21.1 builds");
+        assertTrue(r.notes().stream().anyMatch(n -> n.contains("jei [15.2,16) accepts any version")), r.notes().toString());
         assertEquals("required", types.get("tconstruct"));
         assertEquals("optional", types.get("jei"));
         Map<String, Object> props = (Map<String, Object>) ((Map<String, Object>) t.get("modproperties")).get("testaddon");
