@@ -126,9 +126,13 @@ public final class MetadataTranslator {
                 case "tconstruct" -> range = pin(tv.tconstruct(), range, "tconstruct", notes);
                 case "mantle" -> range = pin(tv.mantle(), range, "mantle", notes);
                 default -> {
-                    if (d.required()) {
-                        notes.add("required dependency on " + id + " " + range + " kept unchanged (a 1.21.1 build of it must exist)");
+                    // version numbers of 1.20.1 builds say nothing about 1.21.1 builds of the same mod (Oreganized 3.x on 1.20.1
+                    // is 5.x on 1.21.1), and NeoForge stops the game on a range it cannot meet; the bridge checks the addon's code
+                    // against the installed mod instead
+                    if (range != null && !range.isBlank() && !range.equals("*")) {
+                        notes.add("dependency on " + id + " " + range + " accepts any version: 1.20.1 version numbers do not apply to Minecraft 1.21.1 builds");
                     }
+                    range = "*";
                 }
             }
             w.blank().arrayTable("dependencies." + TomlWriter.key(d.of()));

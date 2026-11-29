@@ -102,7 +102,7 @@ final class JsonRules {
             "minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:stonecutting",
             "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
-            "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials");
+            "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");

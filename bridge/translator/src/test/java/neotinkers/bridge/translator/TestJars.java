@@ -160,7 +160,7 @@ public final class TestJars {
             [[dependencies.testaddon]]
                 modId="jei"
                 mandatory=false
-                versionRange="*"
+                versionRange="[15.2,16)"
                 ordering="NONE"
                 side="CLIENT"
             """;
