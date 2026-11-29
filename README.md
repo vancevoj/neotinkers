@@ -8,7 +8,7 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 ## 1.21.1 Experimental
 
-Fundamentally new technology for Neo Tinkers', such as a compatibility layer that runs older Forge 1.20.1 Tinkers' Construct addons.
+Fundamentally new technology for Neo Tinkers', such as a compatibility layer that runs older Forge 1.20.1 Tinkers' Construct addons. This is the least stable version of Neo Tinkers': make backups of your worlds routinely while you use it.
 
 ## Download
 
