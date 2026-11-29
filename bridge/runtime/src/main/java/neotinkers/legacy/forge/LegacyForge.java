@@ -21,6 +21,7 @@ public final class LegacyForge {
         LegacyEventPumps.register();
         modBus.addListener(RegisterPayloadHandlersEvent.class, LegacyChannels::registerPayload);
         LegacyCapabilities.register(modBus);
+        neotinkers.legacy.forge.common.crafting.LegacyConditions.register(modBus);
         if (FMLEnvironment.dist.isClient()) {
             ClientEventPumps.register();
             LegacyOverlays.register(modBus);

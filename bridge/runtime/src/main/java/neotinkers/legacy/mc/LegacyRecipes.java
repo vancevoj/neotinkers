@@ -185,7 +185,7 @@ public final class LegacyRecipes {
         Ingredient.CONTENTS_STREAM_CODEC.encode(registryBuf(buf), ingredient);
     }
 
-    static RegistryFriendlyByteBuf registryBuf(FriendlyByteBuf buf) {
+    public static RegistryFriendlyByteBuf registryBuf(FriendlyByteBuf buf) {
         if (buf instanceof RegistryFriendlyByteBuf r) {
             return r;
         }

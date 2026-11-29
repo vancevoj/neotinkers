@@ -428,3 +428,19 @@ override com/simibubi/create/foundation/blockEntity/SmartBlockEntity read (Lnet/
 override com/simibubi/create/foundation/blockEntity/behaviour/BlockEntityBehaviour write (Lnet/minecraft/nbt/CompoundTag;Z)V -> write (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1
 override com/simibubi/create/foundation/blockEntity/behaviour/BlockEntityBehaviour read (Lnet/minecraft/nbt/CompoundTag;Z)V -> read (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V args $0,$2 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries(),$1
 
+# particle types: no deserializer; the map codec comes from the 1.20.1 codec, the network codec from it through NBT
+type net/minecraft/core/particles/ParticleOptions$Deserializer neotinkers/legacy/mc/ParticleDeserializer
+superctor net/minecraft/core/particles/ParticleType (ZLnet/minecraft/core/particles/ParticleOptions$Deserializer;)V -> (Z)V ops pop
+override net/minecraft/core/particles/ParticleType codec ()Lcom/mojang/serialization/Codec; -> codec ()Lcom/mojang/serialization/MapCodec; ret neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+implement net/minecraft/core/particles/ParticleType streamCodec ()Lnet/minecraft/network/codec/StreamCodec; -> static neotinkers/legacy/mc/LegacyParticles streamCodec
+method net/minecraft/core/particles/ParticleOptions writeToNetwork (Lnet/minecraft/network/FriendlyByteBuf;)V -> static neotinkers/legacy/mc/LegacyParticles writeToNetwork
+method net/minecraft/core/particles/ParticleOptions writeToString ()Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyParticles writeToString
+method net/minecraft/core/particles/ParticleType getDeserializer ()Lnet/minecraft/core/particles/ParticleOptions$Deserializer; -> static neotinkers/legacy/mc/LegacyParticles getDeserializer
+
+# loot: 1.20.1 JSON serializers for conditions and functions become map codecs; loot tables are a reloadable registry
+type net/minecraft/world/level/storage/loot/Serializer      neotinkers/legacy/mc/LootSerializer
+new net/minecraft/world/level/storage/loot/predicates/LootItemConditionType (Lnet/minecraft/world/level/storage/loot/Serializer;)V -> static neotinkers/legacy/mc/LegacyLoot conditionType
+new net/minecraft/world/level/storage/loot/functions/LootItemFunctionType (Lnet/minecraft/world/level/storage/loot/Serializer;)V -> static neotinkers/legacy/mc/LegacyLoot functionType
+type net/minecraft/world/level/storage/loot/LootDataManager neotinkers/legacy/mc/LootDataManager
+method net/minecraft/server/MinecraftServer getLootData ()Lnet/minecraft/world/level/storage/loot/LootDataManager; -> static neotinkers/legacy/mc/LootDataManager of
+
