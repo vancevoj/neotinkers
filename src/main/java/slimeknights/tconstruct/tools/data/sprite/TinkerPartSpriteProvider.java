@@ -37,7 +37,7 @@ public class TinkerPartSpriteProvider extends AbstractPartSpriteProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Parts";
+    return "Neo Tinkers' Parts";
   }
 
   @Override

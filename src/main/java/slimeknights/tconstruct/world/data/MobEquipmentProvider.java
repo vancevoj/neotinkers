@@ -65,6 +65,6 @@ public class MobEquipmentProvider extends AbstractMobEquipmentProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers mob equipment";
+    return "Neo Tinkers' mob equipment";
   }
 }
