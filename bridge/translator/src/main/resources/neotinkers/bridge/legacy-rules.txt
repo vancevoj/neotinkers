@@ -341,6 +341,32 @@ method net/minecraft/resources/ResourceLocation of (Ljava/lang/String;C)Lnet/min
 field net/minecraft/world/item/Item BASE_ATTACK_DAMAGE_UUID Ljava/util/UUID; -> neotinkers/legacy/mc/LegacyAttributes BASE_ATTACK_DAMAGE_UUID Ljava/util/UUID;
 field net/minecraft/world/item/Item BASE_ATTACK_SPEED_UUID Ljava/util/UUID; -> neotinkers/legacy/mc/LegacyAttributes BASE_ATTACK_SPEED_UUID Ljava/util/UUID;
 
+# default attribute modifiers: 1.21.1 asks per stack; items that answer per slot keep doing so
+method net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap; -> static neotinkers/legacy/mc/LegacyItemStack defaultModifiers super
+dropped net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
+implement net/minecraft/world/item/Item getDefaultAttributeModifiers (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/component/ItemAttributeModifiers; -> static neotinkers/legacy/mc/LegacyItemStack defaultModifiers if getDefaultAttributeModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
+
+# vibrations: game events are holders
+type net/minecraft/world/level/gameevent/GameEventListener$Holder net/minecraft/world/level/gameevent/GameEventListener$Provider
+override net/minecraft/world/level/gameevent/vibrations/VibrationSystem$User canReceiveVibration (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)Z -> canReceiveVibration (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)Z args $0,$1,$2:neotinkers/legacy/mc/LegacyCommands.gameEventValue,$3
+override net/minecraft/world/level/gameevent/vibrations/VibrationSystem$User onReceiveVibration (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;F)V -> onReceiveVibration (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;F)V args $0,$1,$2:neotinkers/legacy/mc/LegacyCommands.gameEventValue,$3,$4,$5
+method net/minecraft/world/level/gameevent/vibrations/VibrationSystem getGameEventFrequency (Lnet/minecraft/world/level/gameevent/GameEvent;)I -> static neotinkers/legacy/mc/LegacyCommands gameEventFrequency
+new net/minecraft/world/level/gameevent/vibrations/VibrationInfo (Lnet/minecraft/world/level/gameevent/GameEvent;FLnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/mc/LegacyCommands vibrationInfo
+# Forge's Tier.getTag and Inventory.hurtArmor
+method net/minecraft/world/item/Tier getTag ()Lnet/minecraft/tags/TagKey; -> static neotinkers/legacy/mc/LegacyItems tierTag
+method net/minecraft/world/entity/player/Inventory hurtArmor (Lnet/minecraft/world/damagesource/DamageSource;F[I)V -> static neotinkers/legacy/mc/LegacyEntity hurtArmor
+
+# worldgen types are lambdas whose codec() returns a MapCodec now (1.20.1: a Codec)
+samret net/minecraft/world/level/levelgen/placement/PlacementModifierType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/structure/StructureType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/world/level/levelgen/heightproviders/HeightProviderType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/util/valueproviders/IntProviderType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+samret net/minecraft/util/valueproviders/FloatProviderType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids
@@ -502,4 +528,6 @@ type net/minecraft/world/level/storage/loot/LootDataManager neotinkers/legacy/mc
 method net/minecraft/server/MinecraftServer getLootData ()Lnet/minecraft/world/level/storage/loot/LootDataManager; -> static neotinkers/legacy/mc/LootDataManager of
 # 1.21.1 has no EnchantmentHelper.getEnchantments(ItemStack) (sweeping edge is an attribute): mixins into it are dropped
 dropinject net/minecraft/world/item/enchantment/EnchantmentHelper getEnchantments
+# EtSTLib: the casting lambda captures one more value in Neo Tinkers' (the recipe id); only that injection is dropped
+dropinject slimeknights/tconstruct/smeltery/block/entity/CastingBlockEntity lambda$loadRecipe$3
 

@@ -254,7 +254,7 @@ public final class LegacyRewriter {
             } else if (insn instanceof FieldInsnNode fi) {
                 rewriteField(insns, fi);
             } else if (insn instanceof InvokeDynamicInsnNode indy) {
-                rewriteIndy(indy);
+                rewriteIndy(c, indy);
             } else if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof Handle h) {
                 Handle r = rewriteHandle(h);
                 if (r != h) {
@@ -430,7 +430,13 @@ public final class LegacyRewriter {
         }
     }
 
-    private void rewriteIndy(InvokeDynamicInsnNode indy) {
+    /** 1.20.1 Mantle packet interfaces, rebuilt by the runtime; Neo Tinkers' own packets implement Neo Mantle's instead */
+    private static final java.util.Set<String> LEGACY_PACKET_TYPES = java.util.Set.of(
+            "slimeknights/mantle/network/packet/IThreadsafePacket", "slimeknights/mantle/network/packet/ISimplePacket");
+
+    private void rewriteIndy(ClassNode c, InvokeDynamicInsnNode indy) {
+        nativePacketHandler(indy);
+        samReturn(c, indy);
         for (int i = 0; i < indy.bsmArgs.length; i++) {
             if (indy.bsmArgs[i] instanceof Handle h) {
                 Handle r = rewriteHandle(h);
@@ -439,6 +445,107 @@ public final class LegacyRewriter {
                 }
             }
         }
+    }
+
+    /**
+     * {@code IThreadsafePacket::handle} on one of Neo Tinkers' own packets (an addon registering Tinkers' packet on its own
+     * channel): the 1.20.1 interface is a runtime type the native packet does not implement, so the lambda could not be
+     * linked. The handler becomes a runtime no-op: the legacy channel sends such packets natively and Neo Tinkers'
+     * handles them.
+     */
+    private void nativePacketHandler(InvokeDynamicInsnNode indy) {
+        if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || indy.bsmArgs.length < 3
+                || !(indy.bsmArgs[1] instanceof Handle impl) || !(indy.bsmArgs[2] instanceof Type instantiated)) {
+            return;
+        }
+        if (!LEGACY_PACKET_TYPES.contains(impl.getOwner()) || !impl.getName().equals("handle")
+                || !impl.getDesc().equals("(Ljava/util/function/Supplier;)V")) {
+            return;
+        }
+        Type[] params = instantiated.getArgumentTypes();
+        if (params.length != 2 || params[0].getSort() != Type.OBJECT) {
+            return;
+        }
+        String receiver = params[0].getInternalName();
+        if (addon.containsKey(receiver) || hierarchy.node(rules.mapType(receiver)) == null
+                || hierarchy.isSubtype(rules.mapType(receiver), rules.mapType(impl.getOwner()))) {
+            return;
+        }
+        indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKESTATIC, "neotinkers/legacy/forge/network/LegacyNativePackets", "handle",
+                "(Ljava/lang/Object;Ljava/util/function/Supplier;)V", false);
+        count("native packet handler");
+    }
+
+    private int samCounter;
+
+    /**
+     * A lambda or method reference implementing a functional interface whose method now returns another type
+     * ({@code PlacementModifierType.codec()} returned a Codec, it returns a MapCodec): a generated method calls the
+     * original implementation and converts the result, and the lambda is built on it.
+     */
+    private void samReturn(ClassNode c, InvokeDynamicInsnNode indy) {
+        if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || indy.bsmArgs.length < 3
+                || !(indy.bsmArgs[0] instanceof Type sam) || !(indy.bsmArgs[1] instanceof Handle impl) || !(indy.bsmArgs[2] instanceof Type inst)) {
+            return;
+        }
+        Type indyType = Type.getMethodType(indy.desc);
+        if (indyType.getReturnType().getSort() != Type.OBJECT) {
+            return;
+        }
+        String[] rule = rules.samReturn(indyType.getReturnType().getInternalName(), indy.name, sam.getDescriptor());
+        if (rule == null || impl.getTag() == Opcodes.H_INVOKESPECIAL && !impl.getOwner().equals(c.name)) {
+            return;
+        }
+        Type newReturn = Type.getReturnType(rule[0]);
+        Type[] captured = indyType.getArgumentTypes();
+        Type[] samArgs = inst.getArgumentTypes();
+        StringBuilder desc = new StringBuilder("(");
+        for (Type t : captured) {
+            desc.append(t.getDescriptor());
+        }
+        for (Type t : samArgs) {
+            desc.append(t.getDescriptor());
+        }
+        desc.append(')').append(newReturn.getDescriptor());
+        MethodNode syn = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC,
+                "lambda$neotinkersSam$" + (samCounter++), desc.toString(), null, null);
+        InsnList code = syn.instructions;
+        Type implReturn;
+        if (impl.getTag() == Opcodes.H_NEWINVOKESPECIAL) {
+            code.add(new TypeInsnNode(Opcodes.NEW, impl.getOwner()));
+            code.add(new InsnNode(Opcodes.DUP));
+            implReturn = Type.getObjectType(impl.getOwner());
+        } else {
+            implReturn = Type.getReturnType(impl.getDesc());
+        }
+        int slot = 0;
+        for (Type t : captured) {
+            code.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        for (Type t : samArgs) {
+            code.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        int op = switch (impl.getTag()) {
+            case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
+            case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
+            case Opcodes.H_NEWINVOKESPECIAL -> Opcodes.INVOKESPECIAL;
+            default -> Opcodes.INVOKEVIRTUAL;
+        };
+        code.add(new MethodInsnNode(op, impl.getOwner(), impl.getName(), impl.getDesc(), impl.isInterface()));
+        String convDesc = "(Lcom/mojang/serialization/Codec;)" + newReturn.getDescriptor();
+        if (!implReturn.getDescriptor().equals("Lcom/mojang/serialization/Codec;")) {
+            code.add(new TypeInsnNode(Opcodes.CHECKCAST, "com/mojang/serialization/Codec"));
+        }
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rule[1], rule[2], convDesc, false));
+        code.add(new InsnNode(Opcodes.ARETURN));
+        c.methods.add(syn);
+        boolean itf = (c.access & Opcodes.ACC_INTERFACE) != 0;
+        indy.bsmArgs[0] = Type.getMethodType(rule[0]);
+        indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKESTATIC, c.name, syn.name, syn.desc, itf);
+        indy.bsmArgs[2] = Type.getMethodType(newReturn, samArgs);
+        count("lambda with a changed return type adapted");
     }
 
     /** Method references and lambdas: the implementation handle follows the same rules as a call. */
@@ -810,6 +917,9 @@ public final class LegacyRewriter {
             String owner = rules.mapType(r[0]);
             String self = rules.mapType(c.name);
             if (self.equals(owner) || !hierarchy.isSubtype(self, owner) || inheritsMethod(c, owner, r[1], r[2])) {
+                continue;
+            }
+            if (r[5] != null && !hasMethod(c, r[5], r[6])) {
                 continue;
             }
             MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, r[1], r[2], null, null);

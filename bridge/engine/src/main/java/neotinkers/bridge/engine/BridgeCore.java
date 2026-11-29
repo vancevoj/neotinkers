@@ -36,7 +36,7 @@ import java.util.TreeMap;
  */
 public final class BridgeCore {
     /** Bump whenever translation output changes; part of the cache key. */
-    public static final String TRANSLATOR_VERSION = "p3.4";
+    public static final String TRANSLATOR_VERSION = "p3.5";
     /** Untranslated references listed in a skip reason. */
     private static final int REASON_REFS = 3;
 
@@ -175,7 +175,10 @@ public final class BridgeCore {
         try (TargetClasspath target = tb.build()) {
             AddonChecker checker = new AddonChecker(SrgTable.empty(), target, versions);
             Set<String> addonIds = new LinkedHashSet<>(legacyIds.keySet());
-            for (Work w : works) {
+            // translated legacy addons other addons build on (Tinkers' Advanced Materials on Tinkers' Advanced): their
+            // classes join the classpath of later addons, which are translated after the addons they depend on
+            List<TargetClasspath.Entry> legacyClasses = new ArrayList<>();
+            for (Work w : dependencyOrder(works, legacyIds)) {
                 if (w.jar != null) {
                     try {
                         w.report = checker.check(w.jar, addonIds);
@@ -194,7 +197,15 @@ public final class BridgeCore {
                     if (BridgeCache.usable(out)) {
                         w.cacheHit = true;
                     } else if (w.code) {
-                        if (!translateCode(w, in, target, versions, log)) {
+                        boolean ok;
+                        if (legacyClasses.isEmpty()) {
+                            ok = translateCode(w, in, target, versions, log);
+                        } else {
+                            try (TargetClasspath withLegacy = target.extend(List.copyOf(legacyClasses))) {
+                                ok = translateCode(w, in, withLegacy, versions, log);
+                            }
+                        }
+                        if (!ok) {
                             continue;
                         }
                         BridgeCache.writeAtomic(out, w.translation.toZip());
@@ -204,8 +215,18 @@ public final class BridgeCore {
                         BridgeCache.writeAtomic(out, w.translation.toZip());
                     }
                     w.translated = out;
+                    if (w.code) {
+                        legacyClasses.add(new TargetClasspath.Entry(ClassSource.jar(out), TargetClasspath.Role.MOD));
+                    }
                 } catch (IOException | RuntimeException e) {
                     w.reason = "it could not be translated (" + e.getMessage() + ")";
+                }
+            }
+            for (TargetClasspath.Entry e : legacyClasses) {
+                try {
+                    e.source().close();
+                } catch (IOException ex) {
+                    log.add("could not close " + e.source().label() + ": " + ex);
                 }
             }
         }
@@ -336,6 +357,34 @@ public final class BridgeCore {
      */
     static final Set<String> CLIENT_ONLY = Set.of(
             "tponder"); // Tinkers' Ponder: Ponder's scene index is client code
+
+    /** Works with every addon after the legacy addons it declares a dependency on (others keep their order). */
+    private static List<Work> dependencyOrder(List<Work> works, Map<String, Work> legacyIds) {
+        List<Work> out = new ArrayList<>();
+        Set<Work> done = new java.util.HashSet<>();
+        Set<Work> visiting = new java.util.HashSet<>();
+        for (Work w : works) {
+            visit(w, legacyIds, out, done, visiting);
+        }
+        return out;
+    }
+
+    private static void visit(Work w, Map<String, Work> legacyIds, List<Work> out, Set<Work> done, Set<Work> visiting) {
+        if (done.contains(w) || !visiting.add(w)) {
+            return;
+        }
+        if (w.jar != null && w.jar.modsToml() != null) {
+            for (neotinkers.bridge.translator.jar.ModsToml.Dependency d : w.jar.modsToml().dependencies()) {
+                Work dep = d.modId() == null ? null : legacyIds.get(d.modId());
+                if (dep != null && dep != w) {
+                    visit(dep, legacyIds, out, done, visiting);
+                }
+            }
+        }
+        visiting.remove(w);
+        done.add(w);
+        out.add(w);
+    }
 
     /** First reason a jar cannot be loaded, before dependencies are considered; null when it may load. */
     private static String firstProblem(Work w, Input in, Map<String, Work> legacyIds) {

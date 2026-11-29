@@ -42,6 +42,7 @@ class LegacyRewriteTest {
             type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
             type net/minecraftforge/fml/ net/neoforged/fml/
             implements net/minecraft/world/item/crafting/RecipeSerializer -> legacy/LegacyRecipeSerializer
+            samret legacy/CodecType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv legacy/Codecs.mapCodec
             implement net/minecraft/world/item/Item getDefaultThing ()Lnet/minecraft/world/item/ItemStack; -> static legacy/Items defaultThing
             superctor net/minecraft/world/item/SwordItem (Lnet/minecraft/world/item/Tier;IFLnet/minecraft/world/item/Item$Properties;)V -> (Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V ops conv:legacy/Items.toolArgs:(IFLnet/minecraft/world/item/Item$Properties;)Llegacy/Items$ToolArgs;,dup2,conv:legacy/Items.swordProperties:(Lnet/minecraft/world/item/Tier;Llegacy/Items$ToolArgs;)Lnet/minecraft/world/item/Item$Properties;,swap,pop
             type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
@@ -326,5 +327,35 @@ class LegacyRewriteTest {
         assertEquals("(Lnet/minecraft/world/item/Item;)Lnet/minecraft/world/item/ItemStack;", call.desc);
         assertTrue(out.get("addon/Base").methods.stream().noneMatch(m -> m.name.equals("getDefaultThing")), "abstract classes are left alone");
         assertTrue(out.get("addon/Child").methods.stream().noneMatch(m -> m.name.equals("getDefaultThing")), "inherited from an addon class");
+    }
+
+    @Test
+    void lambdasOfChangedFunctionalInterfacesAreAdapted() {
+        ClassNode c = newClass("addon/Types", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_STATIC, "make", "()Llegacy/CodecType;", null, null);
+        mv.visitCode();
+        mv.visitInvokeDynamicInsn("codec", "()Llegacy/CodecType;",
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                org.objectweb.asm.Type.getType("()Lcom/mojang/serialization/Codec;"),
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "addon/Types", "lambda$make$0", "()Lcom/mojang/serialization/Codec;", false),
+                org.objectweb.asm.Type.getType("()Lcom/mojang/serialization/Codec;"));
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = c.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lambda$make$0", "()Lcom/mojang/serialization/Codec;", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(c).get("addon/Types");
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = (org.objectweb.asm.tree.InvokeDynamicInsnNode) insns(method(out, "make")).get(0);
+        assertEquals("()Lcom/mojang/serialization/MapCodec;", ((org.objectweb.asm.Type) indy.bsmArgs[0]).getDescriptor());
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        MethodNode syn = method(out, impl.getName());
+        List<AbstractInsnNode> code = insns(syn);
+        assertEquals("lambda$make$0", ((MethodInsnNode) code.get(0)).name);
+        assertEquals("mapCodec", ((MethodInsnNode) code.get(1)).name);
     }
 }

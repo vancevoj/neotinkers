@@ -226,6 +226,7 @@ public final class FinalVerifier {
                 @Override
                 public void visitInvokeDynamicInsn(String name, String descriptor, Handle bsm, Object... args) {
                     handle(bsm);
+                    lambdaReceiver(descriptor, bsm, args);
                     for (Object a : args) {
                         if (a instanceof Handle h) {
                             handle(h);
@@ -258,6 +259,44 @@ public final class FinalVerifier {
                     type(type);
                 }
             };
+        }
+
+        /**
+         * A method reference on an instance method needs a receiver of the method's class. A legacy type mapped to a
+         * runtime class (a 1.20.1 Mantle packet interface) while the receiver stayed a Neo Tinkers' class fails when the
+         * lambda is linked: the game would stop, so it is a runtime issue (the addon is skipped instead).
+         */
+        private void lambdaReceiver(String descriptor, Handle bsm, Object[] args) {
+            if (!bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || args.length < 3 || !(args[1] instanceof Handle impl)
+                    || !(args[2] instanceof Type instantiated)) {
+                return;
+            }
+            if (impl.getTag() != Opcodes.H_INVOKEVIRTUAL && impl.getTag() != Opcodes.H_INVOKEINTERFACE) {
+                return;
+            }
+            Type[] captured = Type.getArgumentTypes(descriptor);
+            Type[] params = instantiated.getArgumentTypes();
+            Type receiver = captured.length > 0 ? captured[0] : params.length > 0 ? params[0] : null;
+            if (receiver == null || receiver.getSort() != Type.OBJECT) {
+                return;
+            }
+            String r = receiver.getInternalName();
+            if (r.equals(impl.getOwner()) || !fullyKnown(r) || resolver.lookup().find(impl.getOwner()) == null || resolver.isSubtype(r, impl.getOwner())) {
+                return;
+            }
+            if (seen.add("L" + r + ">" + impl.getOwner() + "." + impl.getName())) {
+                issues.add(new Issue(Kind.WRONG_KIND, impl.getOwner() + "." + impl.getName() + " used on " + r + " (not a " + impl.getOwner() + ")", cls, method));
+            }
+        }
+
+        /** True when every supertype of the class is known (so a missing subtype relation is real) */
+        private boolean fullyKnown(String name) {
+            for (String t : resolver.supertypes(name)) {
+                if (resolver.lookup().find(t) == null) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private void handle(Handle h) {
@@ -352,6 +391,10 @@ public final class FinalVerifier {
 
     /** Methods that overrode a Minecraft method in 1.20.1 and now override nothing, unless a bridge covers them. */
     private static void checkOverrides(String cls, ClassInfo c, byte[] bytes, Set<String> srg, ClassLookup lookup, List<Issue> issues) {
+        // a mixin's methods with Minecraft names are shadows and overwrites of its target, checked by the mixin checker
+        if (isMixin(bytes)) {
+            return;
+        }
         Set<String> declaredAbove = new HashSet<>();
         Set<String> visited = new HashSet<>();
         List<String> todo = new ArrayList<>();
@@ -383,6 +426,17 @@ public final class FinalVerifier {
                 issues.add(new Issue(Kind.LOST_OVERRIDE, cls + "." + m, cls, name(m)));
             }
         }
+    }
+
+    private static boolean isMixin(byte[] bytes) {
+        org.objectweb.asm.tree.ClassNode n = new org.objectweb.asm.tree.ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG);
+        for (java.util.List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(n.visibleAnnotations, n.invisibleAnnotations)) {
+            if (list != null && list.stream().anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** {@code name + desc} of own methods called from synthetic methods of the same class (override bridges). */
@@ -444,7 +498,15 @@ public final class FinalVerifier {
             return Scope.RUNTIME;
         }
         if (i.kind() == Kind.NEEDS_MOD) {
-            return Scope.RUNTIME;
+            // client classes are absent on a dedicated server; addons reach them only from client code
+            for (String c : CLIENT) {
+                if (i.ref().startsWith(c)) {
+                    return Scope.CLIENT_ONLY;
+                }
+            }
+            // classes in compat or integration packages are optional integrations the addon guards (ModList checks)
+            String where = (i.cls() + " " + i.method()).toLowerCase(java.util.Locale.ROOT);
+            return where.contains("compat") || where.contains("integration") ? Scope.OPTIONAL_MOD : Scope.RUNTIME;
         }
         String ref = i.ref();
         String owner = i.kind() == Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));

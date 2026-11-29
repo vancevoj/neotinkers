@@ -1,12 +1,17 @@
 package neotinkers.legacy.forge.registries;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NewRegistryEvent;
 
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 
 /**
  * Targets of the rewritten {@code DeferredRegister} and {@code RegistryObject} calls that have no direct NeoForge
@@ -42,5 +47,28 @@ public final class LegacyRegistries {
     /** {@code RegistryObject.create(ResourceLocation, IForgeRegistry)}. */
     public static <T, U extends T> DeferredHolder<T, U> createObject(ResourceLocation name, IForgeRegistry<T> registry) {
         return DeferredHolder.create(registry.getRegistryKey(), name);
+    }
+
+    /** Forge's {@code NewRegistryEvent.create(builder, onFill)}: a NeoForge registry with the builder's settings */
+    public static <T> Supplier<IForgeRegistry<T>> createRegistry(NewRegistryEvent event, RegistryBuilder<T> legacy, @Nullable Consumer<IForgeRegistry<T>> onFill) {
+        ResourceKey<Registry<T>> key = ResourceKey.createRegistryKey(legacy.name);
+        net.neoforged.neoforge.registries.RegistryBuilder<T> builder = new net.neoforged.neoforge.registries.RegistryBuilder<>(key);
+        if (legacy.defaultKey != null) {
+            builder.defaultKey(legacy.defaultKey);
+        }
+        builder.sync(legacy.sync);
+        if (legacy.maxId > 0) {
+            builder.maxId(legacy.maxId);
+        }
+        Registry<T> registry = event.create(builder);
+        IForgeRegistry<T> wrapped = new LegacyRegistry<>(key, () -> registry);
+        if (onFill != null) {
+            onFill.accept(wrapped);
+        }
+        return () -> wrapped;
+    }
+
+    public static <T> Supplier<IForgeRegistry<T>> createRegistry(NewRegistryEvent event, RegistryBuilder<T> legacy) {
+        return createRegistry(event, legacy, null);
     }
 }

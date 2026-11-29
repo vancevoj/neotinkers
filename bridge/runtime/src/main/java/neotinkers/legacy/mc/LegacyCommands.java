@@ -41,4 +41,18 @@ public final class LegacyCommands {
     public static void gameEvent(Level level, Entity entity, GameEvent event, Vec3 pos) {
         level.gameEvent(entity, BuiltInRegistries.GAME_EVENT.wrapAsHolder(event), pos);
     }
+
+    /* vibrations: game events are holders in 1.21.1 */
+
+    public static GameEvent gameEventValue(net.minecraft.core.Holder<GameEvent> event) {
+        return event.value();
+    }
+
+    public static int gameEventFrequency(GameEvent event) {
+        return net.minecraft.world.level.gameevent.vibrations.VibrationSystem.getGameEventFrequency(BuiltInRegistries.GAME_EVENT.wrapAsHolder(event));
+    }
+
+    public static net.minecraft.world.level.gameevent.vibrations.VibrationInfo vibrationInfo(GameEvent event, float distance, Vec3 pos, Entity entity) {
+        return new net.minecraft.world.level.gameevent.vibrations.VibrationInfo(BuiltInRegistries.GAME_EVENT.wrapAsHolder(event), distance, pos, entity);
+    }
 }
