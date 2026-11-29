@@ -1,4 +1,4 @@
-// Neo Tinkers Addon Bridge: standalone build, not part of the Neo Tinkers mod build.
+// Neo Tinkers' Addon Bridge: standalone build, not part of the Neo Tinkers' mod build.
 rootProject.name = 'neotinkers-bridge'
 
 include 'translator'

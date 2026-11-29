@@ -7,7 +7,7 @@ jar {
     archiveFileName = 'check.jar'
     manifest {
         attributes 'Main-Class': 'neotinkers.bridge.check.CheckMain',
-                'Implementation-Title': 'Neo Tinkers Addon Bridge checker',
+                'Implementation-Title': 'Neo Tinkers\' Addon Bridge checker',
                 'Implementation-Version': project.version
     }
     dependsOn configurations.runtimeClasspath

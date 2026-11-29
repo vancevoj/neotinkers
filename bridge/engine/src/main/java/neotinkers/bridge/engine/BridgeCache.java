@@ -105,7 +105,7 @@ public final class BridgeCache {
 
     public void writeState(State s) throws IOException {
         TomlWriter w = new TomlWriter()
-                .comment("Neo Tinkers addon bridge: state of the last launch. Safe to delete.")
+                .comment("Neo Tinkers' addon bridge: state of the last launch. Safe to delete.")
                 .kv("warnings", s.warningSignature())
                 .blank()
                 .table("loaded");

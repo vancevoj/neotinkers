@@ -39,12 +39,12 @@ public final class Engine implements BridgeEngine {
         BridgeCore.Outcome out = new BridgeCore().run(new BridgeCore.Input(ctx.claimed(), ctx.config(), nativeMods, cache,
                 ctx.dedicatedServer(), ctx.shellVersion(), verified));
         for (String line : out.log()) {
-            LOG.info("Neo Tinkers addon bridge: {}", line);
+            LOG.info("Neo Tinkers' addon bridge: {}", line);
         }
         for (BridgeCore.Decision d : out.loaded()) {
             if (ctx.pipeline().addPath(d.translated(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR).isEmpty()) {
                 // always shown: this is new information even when the other warnings are unchanged
-                LOG.error("Neo Tinkers addon bridge: NeoForge did not accept {} (translated from {})", d.translated(), d.fileName());
+                LOG.error("Neo Tinkers' addon bridge: NeoForge did not accept {} (translated from {})", d.translated(), d.fileName());
                 ctx.pipeline().addIssue(ModLoadingIssue.warning(Messages.refused(d.displayName(), d.fileName())));
             }
         }
@@ -52,10 +52,10 @@ public final class Engine implements BridgeEngine {
             if (out.warningsAsIssues()) {
                 ctx.pipeline().addIssue(ModLoadingIssue.warning(w));
             } else {
-                LOG.warn("Neo Tinkers addon bridge: {}", w);
+                LOG.warn("Neo Tinkers' addon bridge: {}", w);
             }
         }
-        LOG.info("Neo Tinkers addon bridge: {} of {} claimed addon(s) loaded in {} ms (target {})", out.loaded().size(),
+        LOG.info("Neo Tinkers' addon bridge: {} of {} claimed addon(s) loaded in {} ms (target {})", out.loaded().size(),
                 ctx.claimed().size(), (System.nanoTime() - start) / 1_000_000, out.fingerprint());
     }
 
@@ -71,6 +71,6 @@ public final class Engine implements BridgeEngine {
             }
             sb.append(c.substring(c.lastIndexOf('.') + 1)).append('=').append(where).append(' ');
         }
-        LOG.info("Neo Tinkers addon bridge: libraries {}", sb.toString().trim());
+        LOG.info("Neo Tinkers' addon bridge: libraries {}", sb.toString().trim());
     }
 }

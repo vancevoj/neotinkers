@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
  * <ul>
  *   <li>item stacks: {@code {id, Count:byte, tag:{...}}} became {@code {id, count:int, components:{...}}}</li>
  *   <li>fluid stacks: {@code {FluidName, Amount, Tag}} became {@code {id, amount, components}}, and tanks nest the fluid under {@code Fluid}</li>
- *   <li>tool data: was the whole item tag, Minecraft moves it to {@code minecraft:custom_data} while Neo Tinkers reads {@code tconstruct:tool_data}</li>
+ *   <li>tool data: was the whole item tag, Minecraft moves it to {@code minecraft:custom_data} while Neo Tinkers' reads {@code tconstruct:tool_data}</li>
  * </ul>
  * Item stacks go through Minecraft's own data fixer from the 1.20.1 data version, so vanilla item data (enchantments, names,
  * damage...) upgrades exactly as it would in a vanilla container.

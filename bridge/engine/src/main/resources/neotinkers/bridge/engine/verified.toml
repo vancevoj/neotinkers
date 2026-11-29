@@ -1,4 +1,4 @@
-# Neo Tinkers addon bridge: verified legacy addons.
+# Neo Tinkers' addon bridge: verified legacy addons.
 # An addon is verified when the SHA-256 of its original jar is listed here. Verified addons load without the
 # at-your-own-risk warning. modId, version and file are for humans; only sha256 decides.
 #

@@ -68,6 +68,6 @@ public class ArmorModelProvider extends AbstractArmorModelProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Armor Models";
+    return "Neo Tinkers' Armor Models";
   }
 }

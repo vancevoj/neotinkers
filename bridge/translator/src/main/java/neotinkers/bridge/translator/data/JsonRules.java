@@ -444,7 +444,7 @@ final class JsonRules {
         if (ctx.category == Category.TINKERING && "icon".equals(parentKey) && o.has("nbt")) {
             o.remove("nbt");
             ctx.changed = true;
-            ctx.issue(Severity.INFO, "station layout icon NBT dropped (Neo Tinkers renders the icon without it)");
+            ctx.issue(Severity.INFO, "station layout icon NBT dropped (Neo Tinkers' renders the icon without it)");
         }
         if (ctx.category == Category.MODEL && Json.isString(o.get("loader"))) {
             String l = o.get("loader").getAsString();

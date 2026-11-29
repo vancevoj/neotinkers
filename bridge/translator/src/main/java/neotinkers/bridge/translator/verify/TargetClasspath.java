@@ -21,7 +21,7 @@ import org.objectweb.asm.tree.ClassNode;
 
 /**
  * The 1.21.1 environment an addon is verified against: Minecraft (Mojang names, NeoForge patched), NeoForge,
- * FML, the Minecraft libraries, Neo Tinkers, Neo Mantle, optional other mods, and the JDK.
+ * FML, the Minecraft libraries, Neo Tinkers', Neo Mantle, optional other mods, and the JDK.
  * Classes are parsed lazily and cached; one instance can be shared by many checks (thread safe).
  * In P2 the loader shell builds this from the game's own module layers instead of a directory.
  */
