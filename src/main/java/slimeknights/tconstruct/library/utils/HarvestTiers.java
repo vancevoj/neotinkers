@@ -12,6 +12,9 @@ import slimeknights.mantle.client.ResourceColorManager;
 import slimeknights.mantle.data.listener.ISafeManagerReloadListener;
 import slimeknights.tconstruct.TConstruct;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import java.util.Locale;
 import java.util.Map;
@@ -21,6 +24,21 @@ import java.util.Map;
  */
 public class HarvestTiers {
   private HarvestTiers() {}
+
+  /** Tiers added by other mods (for example JSON Things item tiers), looked up by ID: 1.21 has no tier registry */
+  private static final List<Function<ResourceLocation, Tier>> LOOKUPS = new CopyOnWriteArrayList<>();
+  /** IDs of tiers added by other mods */
+  private static final List<Function<Tier, ResourceLocation>> ID_LOOKUPS = new CopyOnWriteArrayList<>();
+
+  /**
+   * Registers a source of tiers beyond the vanilla ones, so materials can name them by ID.
+   * @param byId  Tier for an ID, or null if this source has none
+   * @param idOf  ID of a tier, or null if this source does not know it
+   */
+  public static void registerLookup(Function<ResourceLocation, Tier> byId, Function<Tier, ResourceLocation> idOf) {
+    LOOKUPS.add(byId);
+    ID_LOOKUPS.add(idOf);
+  }
 
   /** Cache of name for each tier */
   private static final Map<Tier, Component> harvestLevelNames = Maps.newHashMap();
@@ -34,10 +52,8 @@ public class HarvestTiers {
    * minecraft namespaced ID by their enum name; any other tier falls back to a generic ID so a translation key still resolves.
    */
   private static ResourceLocation tierId(Tier tier) {
-    if (tier instanceof Tiers vanilla) {
-      return ResourceLocation.fromNamespaceAndPath("minecraft", vanilla.name().toLowerCase(Locale.ROOT));
-    }
-    return TConstruct.getResource("unknown");
+    ResourceLocation id = getId(tier);
+    return id != null ? id : TConstruct.getResource("unknown");
   }
 
   /**
@@ -49,6 +65,12 @@ public class HarvestTiers {
   public static ResourceLocation getId(Tier tier) {
     if (tier instanceof Tiers vanilla) {
       return ResourceLocation.fromNamespaceAndPath("minecraft", vanilla.name().toLowerCase(Locale.ROOT));
+    }
+    for (Function<Tier, ResourceLocation> lookup : ID_LOOKUPS) {
+      ResourceLocation id = lookup.apply(tier);
+      if (id != null) {
+        return id;
+      }
     }
     return null;
   }
@@ -65,6 +87,12 @@ public class HarvestTiers {
         if (vanilla.name().toLowerCase(Locale.ROOT).equals(id.getPath())) {
           return vanilla;
         }
+      }
+    }
+    for (Function<ResourceLocation, Tier> lookup : LOOKUPS) {
+      Tier tier = lookup.apply(id);
+      if (tier != null) {
+        return tier;
       }
     }
     return null;
@@ -91,16 +119,30 @@ public class HarvestTiers {
    */
   private static int sortKey(Tier tier) {
     if (tier instanceof Tiers vanilla) {
-      return switch (vanilla) {
-        case WOOD -> 0;
-        case GOLD -> 1;
-        case STONE -> 2;
-        case IRON -> 3;
-        case DIAMOND -> 4;
-        case NETHERITE -> 5;
-      };
+      return 2 * vanillaKey(vanilla);
     }
-    return -1;
+    // other tiers sort right above the strongest vanilla tier they match on attack bonus, then durability
+    int key = -1;
+    for (Tiers vanilla : Tiers.values()) {
+      boolean atLeast = tier.getAttackDamageBonus() > vanilla.getAttackDamageBonus()
+        || (tier.getAttackDamageBonus() == vanilla.getAttackDamageBonus() && tier.getUses() >= vanilla.getUses());
+      if (atLeast) {
+        key = Math.max(key, 2 * vanillaKey(vanilla) + 1);
+      }
+    }
+    return key;
+  }
+
+  /** Order of the vanilla tiers in the 1.20.1 tier sorting registry */
+  private static int vanillaKey(Tiers vanilla) {
+    return switch (vanilla) {
+      case WOOD -> 0;
+      case GOLD -> 1;
+      case STONE -> 2;
+      case IRON -> 3;
+      case DIAMOND -> 4;
+      case NETHERITE -> 5;
+    };
   }
 
   /** Makes a translation key for the given name */
