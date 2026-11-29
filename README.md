@@ -20,6 +20,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 |---|---|---|
 | Casual Tinkering | 1.6.1 | needs [JSON Things](https://github.com/gigaherz/JsonThings) for 1.21.1 (0.13.7 or newer) |
 | Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
+| EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
 | Metallic Tinkering | 1.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
@@ -31,6 +32,8 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | TConJEI | 1.6.1 | needs JEI for 1.21.1 |
 | The Joy of Tinkering | 1.0.0 | |
 | Tinkers' Ad Astra | 1.0.4 | needs Ad Astra for 1.21.1 |
+| Tinkers' Advanced | 3.0.0-beta.5 | needs EtSTLib |
+| Tinkers' Advanced-Materials | 3.0.0-beta.3 | needs Tinkers' Advanced and EtSTLib; its Mekanism, Thermal and Industrial Foregoing fluids register only with those mods, so their recipes and bucket models fail without them, as on Forge |
 | Tinkers' Analyzer | 0.1 alpha 1 | |
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
 | Tinkers' Better Combat | 0.14 | |
