@@ -71,6 +71,8 @@ type net/minecraftforge/common/util/NonNullFunction        neotinkers/legacy/for
 type net/minecraftforge/common/util/NonNullPredicate       neotinkers/legacy/forge/common/util/NonNullPredicate
 # Forge's Lazy is an interface, NeoForge's a final class
 type net/minecraftforge/common/util/Lazy                   neotinkers/legacy/forge/common/util/Lazy
+type net/minecraftforge/common/util/MutableHashedLinkedMap neotinkers/legacy/forge/common/util/MutableHashedLinkedMap
+type net/minecraftforge/resource/PathPackResources         net/minecraft/server/packs/PathPackResources
 # HUD overlays (client) over NeoForge GUI layers
 type net/minecraftforge/client/gui/overlay/                neotinkers/legacy/forge/client/gui/overlay/
 type net/minecraftforge/client/event/RegisterGuiOverlaysEvent neotinkers/legacy/forge/client/event/RegisterGuiOverlaysEvent
@@ -214,3 +216,14 @@ method net/minecraftforge/common/crafting/CraftingHelper register (Lnet/minecraf
 implement net/minecraftforge/common/crafting/conditions/ICondition codec ()Lcom/mojang/serialization/MapCodec; -> static neotinkers/legacy/forge/common/crafting/LegacyConditions codecOf
 # biome modifiers: codec() returned a Codec
 override net/minecraftforge/common/world/BiomeModifier codec ()Lcom/mojang/serialization/Codec; -> codec ()Lcom/mojang/serialization/MapCodec; ret neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+# creative tab entries: Forge's map over NeoForge's event methods
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent getEntries ()Lnet/minecraftforge/common/util/MutableHashedLinkedMap; -> static neotinkers/legacy/forge/event/LegacyEventMembers getEntries
+# every Forge event could be asked whether it is cancelled
+method net/minecraftforge/eventbus/api/Event isCanceled ()Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents isCanceled
+method net/minecraftforge/eventbus/api/Event setCanceled (Z)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents setCanceled
+method net/minecraftforge/event/entity/EntityAttributeModificationEvent has (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/Attribute;)Z -> static neotinkers/legacy/mc/LegacyEntity hasAttribute
+new net/minecraftforge/resource/PathPackResources (Ljava/lang/String;ZLjava/nio/file/Path;)V -> static neotinkers/legacy/mc/LegacyPacks forgePathResources
+method net/minecraftforge/items/wrapper/SidedInvWrapper create (Lnet/minecraft/world/WorldlyContainer;[Lnet/minecraft/core/Direction;)[Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/mc/LegacyBlocks sidedWrappers
+method net/minecraft/world/level/block/entity/BlockEntity reviveCaps ()V -> static neotinkers/legacy/mc/LegacyBlocks reviveCaps super
+dropped net/minecraft/world/level/block/entity/BlockEntity reviveCaps ()V
+

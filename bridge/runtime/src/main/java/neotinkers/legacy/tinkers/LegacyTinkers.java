@@ -98,4 +98,12 @@ public final class LegacyTinkers {
     public static EnchantmentModule.Constant enchantmentConstant(Enchantment enchantment, int level) {
         return new EnchantmentModule.Constant(LegacyEnchantments.holder(enchantment), level);
     }
+
+    /** Tinkers' persistent entity data, an attachment in Neo Tinkers', as the 1.20.1 capability */
+    private static final Capability<slimeknights.tconstruct.library.tools.nbt.ModDataNBT> PERSISTENT_DATA = Capability.forEntity("tconstruct:persistent_data",
+            slimeknights.tconstruct.library.tools.capability.PersistentDataCapability::getData);
+
+    public static Capability<slimeknights.tconstruct.library.tools.nbt.ModDataNBT> persistentDataCapability() {
+        return PERSISTENT_DATA;
+    }
 }

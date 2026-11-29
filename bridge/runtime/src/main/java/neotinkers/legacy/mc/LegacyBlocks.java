@@ -1,28 +1,42 @@
 package neotinkers.legacy.mc;
 
 import com.google.common.collect.ImmutableMap;
+import neotinkers.legacy.forge.common.util.LazyOptional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 
 import java.util.function.Supplier;
 
@@ -113,5 +127,97 @@ public final class LegacyBlocks {
 
     public static BlockPos zeroPos() {
         return BlockPos.ZERO;
+    }
+
+    /* blocks whose constructors changed */
+
+    public static BlockState stateOf(Supplier<BlockState> state) {
+        return state.get();
+    }
+
+    public static StairBlock stairBlock(Supplier<BlockState> state, BlockBehaviour.Properties properties) {
+        return new StairBlock(state.get(), properties);
+    }
+
+    public static DropExperienceBlock dropExperienceBlock(BlockBehaviour.Properties properties, IntProvider xp) {
+        return new DropExperienceBlock(xp, properties);
+    }
+
+    /* containers */
+
+    public static void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
+        ContainerHelper.loadAllItems(tag, items, LegacyContext.registries());
+    }
+
+    public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
+        return ContainerHelper.saveAllItems(tag, items, LegacyContext.registries());
+    }
+
+    public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items, boolean alwaysPutTag) {
+        return ContainerHelper.saveAllItems(tag, items, alwaysPutTag, LegacyContext.registries());
+    }
+
+    /** 1.21.1 made getItems abstract; 1.20.1 container block entities answer through their own slot methods */
+    public static NonNullList<ItemStack> getItems(BaseContainerBlockEntity be) {
+        NonNullList<ItemStack> out = NonNullList.withSize(be.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < out.size(); i++) {
+            out.set(i, be.getItem(i));
+        }
+        return out;
+    }
+
+    public static void setItems(BaseContainerBlockEntity be, NonNullList<ItemStack> items) {
+        for (int i = 0; i < items.size() && i < be.getContainerSize(); i++) {
+            be.setItem(i, items.get(i));
+        }
+    }
+
+    private static java.lang.reflect.Field containerName;
+
+    /** 1.21.1 keeps the custom name as a component; 1.20.1 code set it directly */
+    public static void setCustomName(BaseContainerBlockEntity be, Component name) {
+        try {
+            if (containerName == null) {
+                java.lang.reflect.Field f = BaseContainerBlockEntity.class.getDeclaredField("name");
+                f.setAccessible(true);
+                containerName = f;
+            }
+            containerName.set(be, name);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // name stays the default
+        }
+    }
+
+    /** NeoForge does not cache capabilities on block entities: nothing to revive */
+    public static void reviveCaps(BlockEntity be) {
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static LazyOptional[] sidedWrappers(WorldlyContainer container, Direction... sides) {
+        LazyOptional[] out = new LazyOptional[sides.length];
+        for (int i = 0; i < sides.length; i++) {
+            Direction side = sides[i];
+            out[i] = LazyOptional.of(() -> new SidedInvWrapper(container, side));
+        }
+        return out;
+    }
+
+    /* structures and positions */
+
+    public static StructurePlaceSettings setKeepLiquids(StructurePlaceSettings settings, boolean keep) {
+        return settings.setLiquidSettings(keep ? LiquidSettings.APPLY_WATERLOGGING : LiquidSettings.IGNORE_WATERLOGGING);
+    }
+
+    /** 1.20.1 wrote block positions as an X/Y/Z compound */
+    public static CompoundTag writeBlockPos(BlockPos pos) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("X", pos.getX());
+        tag.putInt("Y", pos.getY());
+        tag.putInt("Z", pos.getZ());
+        return tag;
+    }
+
+    public static BlockPos readBlockPos(CompoundTag tag) {
+        return new BlockPos(tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z"));
     }
 }

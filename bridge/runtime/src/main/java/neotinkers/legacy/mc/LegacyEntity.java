@@ -28,6 +28,7 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
@@ -321,5 +322,17 @@ public final class LegacyEntity {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeId(FriendlyByteBuf buf, IdMap map, Object value) {
         buf.writeVarInt(value == null ? -1 : map.getId(value));
+    }
+
+    /** 1.21.1 takes the recipe holder; found by the recipe's id */
+    public static void triggerRecipeCrafted(Player player, Recipe<?> recipe, List<ItemStack> items) {
+        ResourceLocation id = LegacyRecipes.getId(recipe);
+        if (id != null) {
+            player.level().getRecipeManager().byKey(id).ifPresent(holder -> player.triggerRecipeCrafted(holder, items));
+        }
+    }
+
+    public static boolean hasAttribute(net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent event, EntityType<? extends LivingEntity> type, Attribute attribute) {
+        return event.has(type, LegacyAttributes.holder(attribute));
     }
 }

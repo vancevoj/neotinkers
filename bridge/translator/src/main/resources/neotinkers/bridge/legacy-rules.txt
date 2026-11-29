@@ -73,7 +73,8 @@ new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/Mo
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZZ)V -> static neotinkers/legacy/mc/LegacyEffects instance
 new net/minecraft/world/effect/MobEffectInstance (Lnet/minecraft/world/effect/MobEffect;IIZZZLnet/minecraft/world/effect/MobEffectInstance;)V -> static neotinkers/legacy/mc/LegacyEffects instance
-method net/minecraft/world/effect/MobEffect addAttributeModifier (Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/LegacyEffects addAttributeModifier
+method net/minecraft/world/effect/MobEffect addAttributeModifier (Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect; -> static neotinkers/legacy/mc/LegacyEffects addAttributeModifier super
+dropped net/minecraft/world/effect/MobEffect addAttributeModifier (Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect;
 # MobEffect ticks: applyEffectTick returns whether the effect stays, the duration check was renamed
 override net/minecraft/world/effect/MobEffect applyEffectTick (Lnet/minecraft/world/entity/LivingEntity;I)V -> applyEffectTick (Lnet/minecraft/world/entity/LivingEntity;I)Z ret neotinkers/legacy/mc/LegacyEffects.keepEffect
 override net/minecraft/world/effect/MobEffect isDurationEffectTick (II)Z -> shouldApplyEffectTickThisTick (II)Z
@@ -290,6 +291,49 @@ method net/minecraft/client/model/HumanoidModel$ArmPose create (Ljava/lang/Strin
 # recipes: the old matches(Container, Level) of Tinkers station recipes is never called (Neo Tinkers' matches through its container)
 dropped net/minecraft/world/item/crafting/Recipe matches (Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z
 
+# blocks whose constructors changed
+superctor net/minecraft/world/level/block/StairBlock (Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V -> (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V ops swap,conv:neotinkers/legacy/mc/LegacyBlocks.stateOf:(Ljava/util/function/Supplier;)Lnet/minecraft/world/level/block/state/BlockState;,swap
+new net/minecraft/world/level/block/StairBlock (Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V -> static neotinkers/legacy/mc/LegacyBlocks stairBlock
+superctor net/minecraft/world/level/block/DropExperienceBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/util/valueproviders/IntProvider;)V -> (Lnet/minecraft/util/valueproviders/IntProvider;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V ops swap
+new net/minecraft/world/level/block/DropExperienceBlock (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/util/valueproviders/IntProvider;)V -> static neotinkers/legacy/mc/LegacyBlocks dropExperienceBlock
+# container NBT needs the registries; container block entities have getItems/setItems now
+method net/minecraft/world/ContainerHelper loadAllItems (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)V -> static neotinkers/legacy/mc/LegacyBlocks loadAllItems
+method net/minecraft/world/ContainerHelper saveAllItems (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks saveAllItems
+method net/minecraft/world/ContainerHelper saveAllItems (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;Z)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks saveAllItems
+implement net/minecraft/world/level/block/entity/BaseContainerBlockEntity getItems ()Lnet/minecraft/core/NonNullList; -> static neotinkers/legacy/mc/LegacyBlocks getItems
+implement net/minecraft/world/level/block/entity/BaseContainerBlockEntity setItems (Lnet/minecraft/core/NonNullList;)V -> static neotinkers/legacy/mc/LegacyBlocks setItems
+method net/minecraft/world/level/block/entity/BaseContainerBlockEntity setCustomName (Lnet/minecraft/network/chat/Component;)V -> static neotinkers/legacy/mc/LegacyBlocks setCustomName
+method net/minecraft/world/entity/player/Player triggerRecipeCrafted (Lnet/minecraft/world/item/crafting/Recipe;Ljava/util/List;)V -> static neotinkers/legacy/mc/LegacyEntity triggerRecipeCrafted
+# structures and positions
+method net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings setKeepLiquids (Z)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings; -> static neotinkers/legacy/mc/LegacyBlocks setKeepLiquids
+method net/minecraft/nbt/NbtUtils writeBlockPos (Lnet/minecraft/core/BlockPos;)Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks writeBlockPos
+method net/minecraft/nbt/NbtUtils readBlockPos (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/core/BlockPos; -> static neotinkers/legacy/mc/LegacyBlocks readBlockPos
+# rarities made at run time come from spare enum entries
+method net/minecraft/world/item/Rarity create (Ljava/lang/String;Ljava/util/function/UnaryOperator;)Lnet/minecraft/world/item/Rarity; -> static neotinkers/legacy/mc/LegacyRarities create
+method net/minecraft/world/item/Rarity create (Ljava/lang/String;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/world/item/Rarity; -> static neotinkers/legacy/mc/LegacyRarities create
+# buffer collections with Writer and Reader lambdas
+type net/minecraft/network/FriendlyByteBuf$Writer           neotinkers/legacy/mc/BufWriter
+type net/minecraft/network/FriendlyByteBuf$Reader           neotinkers/legacy/mc/BufReader
+method net/minecraft/network/FriendlyByteBuf writeCollection (Ljava/util/Collection;Lnet/minecraft/network/FriendlyByteBuf$Writer;)V -> static neotinkers/legacy/mc/LegacyBuffers writeCollection
+method net/minecraft/network/FriendlyByteBuf readCollection (Ljava/util/function/IntFunction;Lnet/minecraft/network/FriendlyByteBuf$Reader;)Ljava/util/Collection; -> static neotinkers/legacy/mc/LegacyBuffers readCollection
+method net/minecraft/network/FriendlyByteBuf readList (Lnet/minecraft/network/FriendlyByteBuf$Reader;)Ljava/util/List; -> static neotinkers/legacy/mc/LegacyBuffers readList
+method net/minecraft/network/FriendlyByteBuf writeOptional (Ljava/util/Optional;Lnet/minecraft/network/FriendlyByteBuf$Writer;)V -> static neotinkers/legacy/mc/LegacyBuffers writeOptional
+method net/minecraft/network/FriendlyByteBuf readOptional (Lnet/minecraft/network/FriendlyByteBuf$Reader;)Ljava/util/Optional; -> static neotinkers/legacy/mc/LegacyBuffers readOptional
+method net/minecraft/network/FriendlyByteBuf writeMap (Ljava/util/Map;Lnet/minecraft/network/FriendlyByteBuf$Writer;Lnet/minecraft/network/FriendlyByteBuf$Writer;)V -> static neotinkers/legacy/mc/LegacyBuffers writeMap
+method net/minecraft/network/FriendlyByteBuf readMap (Lnet/minecraft/network/FriendlyByteBuf$Reader;Lnet/minecraft/network/FriendlyByteBuf$Reader;)Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyBuffers readMap
+# loot data resolver
+type net/minecraft/world/level/storage/loot/LootDataResolver neotinkers/legacy/mc/LootDataManager
+method net/minecraft/world/level/storage/loot/LootContext getResolver ()Lnet/minecraft/world/level/storage/loot/LootDataResolver; -> static neotinkers/legacy/mc/LegacyLoot getResolver
+method net/minecraft/world/level/storage/loot/LootContext$Builder create (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootContext; -> static neotinkers/legacy/mc/LegacyLoot create
+# advancements: what 1.20.1 code handles as an Advancement (with an id) is an AdvancementHolder in 1.21.1
+type net/minecraft/advancements/Advancement                 net/minecraft/advancements/AdvancementHolder
+method net/minecraft/server/ServerAdvancementManager getAdvancement (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/Advancement; -> get
+method net/minecraft/advancements/Advancement getId ()Lnet/minecraft/resources/ResourceLocation; -> id
+# built-in resource packs
+type net/minecraft/server/packs/repository/Pack$ResourcesSupplier neotinkers/legacy/mc/LegacyPacks$ResourcesSupplier
+method net/minecraft/server/packs/repository/Pack readMetaAndCreate (Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;Lnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack; -> static neotinkers/legacy/mc/LegacyPacks readMetaAndCreate
+new net/minecraft/server/packs/PathPackResources (Ljava/lang/String;Ljava/nio/file/Path;Z)V -> static neotinkers/legacy/mc/LegacyPacks pathResources
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids
@@ -305,6 +349,8 @@ method slimeknights/tconstruct/library/modifiers/modules/technical/SlotInChargeM
 override slimeknights/tconstruct/library/modifiers/hook/behavior/EnchantmentModifierHook updateEnchantmentLevel (Lslimeknights/tconstruct/library/tools/nbt/IToolStackView;Lslimeknights/tconstruct/library/modifiers/ModifierEntry;Lnet/minecraft/world/item/enchantment/Enchantment;I)I -> updateEnchantmentLevel (Lslimeknights/tconstruct/library/tools/nbt/IToolStackView;Lslimeknights/tconstruct/library/modifiers/ModifierEntry;Lnet/minecraft/core/Holder;I)I args $0,$1,$2:neotinkers/legacy/mc/LegacyEnchantments.value,$3
 method slimeknights/tconstruct/library/modifiers/hook/behavior/EnchantmentModifierHook addEnchantment (Ljava/util/Map;Lnet/minecraft/world/item/enchantment/Enchantment;I)V -> static neotinkers/legacy/tinkers/LegacyTinkers addEnchantment
 new slimeknights/tconstruct/library/modifiers/modules/build/EnchantmentModule$Constant (Lnet/minecraft/world/item/enchantment/Enchantment;I)V -> static neotinkers/legacy/tinkers/LegacyTinkers enchantmentConstant
+# persistent entity data is an attachment
+field slimeknights/tconstruct/library/tools/capability/PersistentDataCapability CAPABILITY Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/tinkers/LegacyTinkers persistentDataCapability
 # entity modifiers are an attachment
 field slimeknights/tconstruct/library/tools/capability/EntityModifierCapability CAPABILITY Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/tinkers/LegacyTinkers entityModifierCapability
 # tool capability providers answer NeoForge item capabilities with the value
@@ -437,6 +483,8 @@ override net/minecraft/core/particles/ParticleType codec ()Lcom/mojang/serializa
 implement net/minecraft/core/particles/ParticleType streamCodec ()Lnet/minecraft/network/codec/StreamCodec; -> static neotinkers/legacy/mc/LegacyParticles streamCodec
 method net/minecraft/core/particles/ParticleOptions writeToNetwork (Lnet/minecraft/network/FriendlyByteBuf;)V -> static neotinkers/legacy/mc/LegacyParticles writeToNetwork
 method net/minecraft/core/particles/ParticleOptions writeToString ()Ljava/lang/String; -> static neotinkers/legacy/mc/LegacyParticles writeToString
+dropped net/minecraft/core/particles/ParticleOptions writeToNetwork (Lnet/minecraft/network/FriendlyByteBuf;)V
+dropped net/minecraft/core/particles/ParticleOptions writeToString ()Ljava/lang/String;
 method net/minecraft/core/particles/ParticleType getDeserializer ()Lnet/minecraft/core/particles/ParticleOptions$Deserializer; -> static neotinkers/legacy/mc/LegacyParticles getDeserializer
 
 # loot: 1.20.1 JSON serializers for conditions and functions become map codecs; loot tables are a reloadable registry
@@ -445,4 +493,6 @@ new net/minecraft/world/level/storage/loot/predicates/LootItemConditionType (Lne
 new net/minecraft/world/level/storage/loot/functions/LootItemFunctionType (Lnet/minecraft/world/level/storage/loot/Serializer;)V -> static neotinkers/legacy/mc/LegacyLoot functionType
 type net/minecraft/world/level/storage/loot/LootDataManager neotinkers/legacy/mc/LootDataManager
 method net/minecraft/server/MinecraftServer getLootData ()Lnet/minecraft/world/level/storage/loot/LootDataManager; -> static neotinkers/legacy/mc/LootDataManager of
+# 1.21.1 has no EnchantmentHelper.getEnchantments(ItemStack) (sweeping edge is an attribute): mixins into it are dropped
+dropinject net/minecraft/world/item/enchantment/EnchantmentHelper getEnchantments
 

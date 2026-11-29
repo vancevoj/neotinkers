@@ -120,4 +120,16 @@ public final class LegacyEvents {
     public static boolean isCancelable(Event event) {
         return event instanceof ICancellableEvent;
     }
+
+    /** Forge's Event.isCanceled: false for events NeoForge cannot cancel */
+    public static boolean isCanceled(Event event) {
+        return event instanceof ICancellableEvent c && c.isCanceled();
+    }
+
+    /** Forge's Event.setCanceled: ignored for events NeoForge cannot cancel */
+    public static void setCanceled(Event event, boolean canceled) {
+        if (event instanceof ICancellableEvent c) {
+            c.setCanceled(canceled);
+        }
+    }
 }

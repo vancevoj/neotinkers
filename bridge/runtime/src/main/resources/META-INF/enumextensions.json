@@ -143,6 +143,78 @@
         "class": "neotinkers/legacy/mc/client/LegacyArmPoseProxies",
         "field": "TWO_7"
       }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_0",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_0"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_1",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_1"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_2",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_2"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_3",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_3"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_4",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_4"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_5",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_5"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_6",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_6"
+      }
+    },
+    {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "NEOTINKERS_LEGACY_RARITY_7",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "neotinkers/legacy/mc/LegacyRarityProxies",
+        "field": "R_7"
+      }
     }
   ]
 }
