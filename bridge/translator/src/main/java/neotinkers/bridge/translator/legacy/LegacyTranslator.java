@@ -126,7 +126,11 @@ public final class LegacyTranslator {
                 rewritten++;
             }
             ClassWriter cw = changed ? new FrameWriter(hierarchy) : new ClassWriter(0);
-            c.accept(new ClassRemapper(cw, types));
+            try {
+                c.accept(new ClassRemapper(cw, types));
+            } catch (RuntimeException e) {
+                throw new IllegalStateException("writing translated class " + c.name + " failed", e);
+            }
             out.put(rules.mapType(c.name), cw.toByteArray());
         }
         Map<String, Integer> counts = new LinkedHashMap<>(rewriter.counts());
