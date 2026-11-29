@@ -116,7 +116,7 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
 
   @Override
   public String getName() {
-    return "Neo Tinkers Smeltery Recipes";
+    return "Neo Tinkers' Smeltery Recipes";
   }
 
   @Override
