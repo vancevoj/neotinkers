@@ -132,4 +132,47 @@ public final class LegacyEvents {
             c.setCanceled(canceled);
         }
     }
+
+    /**
+     * Forge's automatic subscriber registration for a translated addon's {@code @Mod.EventBusSubscriber} class: the
+     * class is loaded only on the dists it names, and its static {@code @SubscribeEvent} methods are registered, also when a
+     * private helper names a class of a mod that is not installed (NeoForge's own registration fails on that class).
+     */
+    public static void subscribe(Class<?> anchor, String className, boolean modBus, int dists) {
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        if ((dists & (client ? 1 : 2)) == 0) {
+            return;
+        }
+        Class<?> type;
+        try {
+            type = Class.forName(className, true, anchor.getClassLoader());
+        } catch (ReflectiveOperationException | LinkageError e) {
+            neotinkers.legacy.LegacyRuntime.LOG.warn("Event subscriber {} could not be loaded: {}", className, e.toString());
+            return;
+        }
+        IEventBus mod = neotinkers.legacy.forge.fml.FMLJavaModLoadingContext.get().getModEventBus();
+        // all declared methods, like NeoForge (package-private listeners such as the 1.20.1 MDK config class are
+        // registered); when a helper names a class of a mod that is not installed, reading them fails, and then only
+        // the public methods are read (Forge's rule), which leaves the private helpers alone
+        java.lang.reflect.Method[] methods;
+        try {
+            methods = type.getDeclaredMethods();
+        } catch (LinkageError e) {
+            try {
+                methods = type.getMethods();
+            } catch (LinkageError e2) {
+                neotinkers.legacy.LegacyRuntime.LOG.warn("Event subscriber {} names classes of mods that are not installed: {}", className, e2.toString());
+                return;
+            }
+        }
+        for (java.lang.reflect.Method m : methods) {
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)
+                    && m.getParameterCount() == 1) {
+                // each listener goes to the bus its event belongs to, as NeoForge's own subscriber registration does
+                // (some events moved between buses, and listing one under the other bus was harmless there)
+                boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]);
+                addListener(modEvent ? mod : net.neoforged.neoforge.common.NeoForge.EVENT_BUS, null, m);
+            }
+        }
+    }
 }

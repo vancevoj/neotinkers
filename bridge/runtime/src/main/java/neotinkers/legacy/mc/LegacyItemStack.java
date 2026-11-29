@@ -262,4 +262,35 @@ public final class LegacyItemStack {
             crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
         }
     }
+
+    /** 1.20.1 per slot default modifiers of an item (its attribute modifier component), for super calls */
+    public static Multimap<Attribute, AttributeModifier> defaultModifiers(Item item, EquipmentSlot slot) {
+        Multimap<Attribute, AttributeModifier> out = LinkedHashMultimap.create();
+        ItemAttributeModifiers mods = item.components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        for (ItemAttributeModifiers.Entry e : mods.modifiers()) {
+            if (e.slot().test(slot)) {
+                out.put(e.attribute().value(), e.modifier());
+            }
+        }
+        return out;
+    }
+
+    /** 1.21.1 per stack default modifiers of an item that still answers per slot (its 1.20.1 override) */
+    @SuppressWarnings("unchecked")
+    public static ItemAttributeModifiers defaultModifiers(Item item, ItemStack stack) {
+        try {
+            java.lang.reflect.Method old = item.getClass().getMethod("getDefaultAttributeModifiers", EquipmentSlot.class);
+            ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                Multimap<Attribute, AttributeModifier> mods = (Multimap<Attribute, AttributeModifier>) old.invoke(item, slot);
+                if (mods != null) {
+                    mods.forEach((attribute, modifier) -> builder.add(LegacyAttributes.holder(attribute), modifier,
+                            net.minecraft.world.entity.EquipmentSlotGroup.bySlot(slot)));
+                }
+            }
+            return builder.build();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return item.components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        }
+    }
 }

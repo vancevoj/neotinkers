@@ -43,9 +43,27 @@ public final class TargetClasspath implements AutoCloseable {
     private final Map<String, ClassNode> nodes = new ConcurrentHashMap<>();
     private final Map<String, java.util.SortedSet<String>> prefixIndex = new ConcurrentHashMap<>();
 
+    /** Sources this classpath closes (a view made by {@link #extend} closes only its own) */
+    private final List<Entry> owned;
+
     private TargetClasspath(List<Entry> entries, List<TargetMod> mods) {
+        this(entries, mods, entries);
+    }
+
+    private TargetClasspath(List<Entry> entries, List<TargetMod> mods, List<Entry> owned) {
         this.entries = List.copyOf(entries);
         this.mods = List.copyOf(mods);
+        this.owned = List.copyOf(owned);
+    }
+
+    /**
+     * This classpath with more sources in front (the translated classes of legacy addons a dependent addon builds on).
+     * Closing the view closes nothing: the caller owns the added sources (they are shared by several views).
+     */
+    public TargetClasspath extend(List<Entry> more) {
+        List<Entry> all = new ArrayList<>(more);
+        all.addAll(entries);
+        return new TargetClasspath(all, mods, List.of());
     }
 
     public static Builder builder() {
@@ -157,7 +175,7 @@ public final class TargetClasspath implements AutoCloseable {
     @Override
     public void close() throws IOException {
         IOException first = null;
-        for (Entry e : entries) {
+        for (Entry e : owned) {
             try {
                 e.source().close();
             } catch (IOException ex) {

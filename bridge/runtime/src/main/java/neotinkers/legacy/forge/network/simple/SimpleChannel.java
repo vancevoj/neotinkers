@@ -12,6 +12,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -80,10 +81,19 @@ public class SimpleChannel {
     /* Sending */
 
     public <M> void sendToServer(M message) {
+        // a native NeoForge payload (a Neo Tinkers' packet an addon registered on its own channel) goes out natively
+        if (message instanceof CustomPacketPayload nativePayload) {
+            PacketDistributor.SERVER.noArg().send(nativePayload);
+            return;
+        }
         PacketDistributor.SERVER.noArg().send(payload(message));
     }
 
     public <M> void send(PacketDistributor.PacketTarget target, M message) {
+        if (message instanceof CustomPacketPayload nativePayload) {
+            target.send(nativePayload);
+            return;
+        }
         target.send(payload(message));
     }
 

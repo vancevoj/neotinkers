@@ -375,4 +375,25 @@ public final class LegacyEntity {
             return null;
         }
     }
+
+    /** 1.20.1 {@code Inventory.hurtArmor}: damage the armor in the given slots (a quarter of the damage, at least 1) */
+    public static void hurtArmor(net.minecraft.world.entity.player.Inventory inventory, DamageSource source, float damage, int[] slots) {
+        if (damage <= 0.0F) {
+            return;
+        }
+        int amount = (int) Math.max(1.0F, damage / 4.0F);
+        for (int i : slots) {
+            ItemStack stack = inventory.armor.get(i);
+            if ((!source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) || !stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT))
+                    && stack.getItem() instanceof net.minecraft.world.item.ArmorItem) {
+                net.minecraft.world.entity.EquipmentSlot slot = switch (i) {
+                    case 0 -> net.minecraft.world.entity.EquipmentSlot.FEET;
+                    case 1 -> net.minecraft.world.entity.EquipmentSlot.LEGS;
+                    case 2 -> net.minecraft.world.entity.EquipmentSlot.CHEST;
+                    default -> net.minecraft.world.entity.EquipmentSlot.HEAD;
+                };
+                stack.hurtAndBreak(amount, inventory.player, slot);
+            }
+        }
+    }
 }

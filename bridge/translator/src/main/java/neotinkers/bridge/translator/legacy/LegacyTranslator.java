@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -108,6 +109,7 @@ public final class LegacyTranslator {
         int stubbed = 0;
         Map<String, Integer> mixinCounts = new LinkedHashMap<>();
         LegacyMixins mixins = new LegacyMixins(rules, hierarchy, declaresMethod, methodsOf, refmap, mixinCounts);
+        Set<String> registeringMods = registerSubscribersForgeStyle(nodes);
         for (ClassNode c : nodes.values()) {
             boolean mixinChanged = LegacyMixins.isMixin(c) && mixins.rewrite(c);
             boolean stubs = false;
@@ -119,7 +121,7 @@ public final class LegacyTranslator {
                     stubbed++;
                 }
             }
-            boolean changed = rewriter.rewrite(c) | stubs | mixinChanged;
+            boolean changed = rewriter.rewrite(c) | stubs | mixinChanged | registeringMods.contains(c.name);
             if (changed) {
                 rewritten++;
             }
@@ -133,6 +135,107 @@ public final class LegacyTranslator {
             counts.put("data generation method stubbed", stubbed);
         }
         return new Result(out, counts, rewriter.problems(), rewritten);
+    }
+
+    private static final String FORGE_SUBSCRIBER = "Lnet/minecraftforge/fml/common/Mod$EventBusSubscriber;";
+    private static final String FORGE_MOD = "Lnet/minecraftforge/fml/common/Mod;";
+
+    /**
+     * Forge registered an {@code @Mod.EventBusSubscriber} class through its public methods only; NeoForge reads every
+     * declared method, so a private helper naming a class of a mod that is not installed (an optional integration)
+     * stopped the game. The annotation is taken off and the mod's constructor registers the class through the runtime,
+     * the Forge way. Returns the {@code @Mod} classes that were changed (none when the addon has no single one).
+     */
+    static Set<String> registerSubscribersForgeStyle(Map<String, ClassNode> nodes) {
+        ClassNode mod = null;
+        for (ClassNode c : nodes.values()) {
+            if (annotation(c, FORGE_MOD) != null) {
+                if (mod != null) {
+                    return Set.of();
+                }
+                mod = c;
+            }
+        }
+        if (mod == null) {
+            return Set.of();
+        }
+        org.objectweb.asm.tree.InsnList calls = new org.objectweb.asm.tree.InsnList();
+        for (ClassNode c : nodes.values()) {
+            org.objectweb.asm.tree.AnnotationNode a = annotation(c, FORGE_SUBSCRIBER);
+            if (a == null || (c.access & Opcodes.ACC_INTERFACE) != 0) {
+                continue;
+            }
+            boolean modBus = false;
+            int dists = 3;
+            if (a.values != null) {
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object v = a.values.get(i + 1);
+                    if ("bus".equals(a.values.get(i)) && v instanceof String[] e) {
+                        modBus = "MOD".equals(e[1]);
+                    } else if ("value".equals(a.values.get(i)) && v instanceof java.util.List<?> list) {
+                        dists = 0;
+                        for (Object o : list) {
+                            if (o instanceof String[] e) {
+                                dists |= "CLIENT".equals(e[1]) ? 1 : 2;
+                            }
+                        }
+                    }
+                }
+            }
+            if (c.visibleAnnotations != null) {
+                c.visibleAnnotations.remove(a);
+            }
+            if (c.invisibleAnnotations != null) {
+                c.invisibleAnnotations.remove(a);
+            }
+            calls.add(new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType(mod.name)));
+            calls.add(new org.objectweb.asm.tree.LdcInsnNode(c.name.replace('/', '.')));
+            calls.add(new org.objectweb.asm.tree.InsnNode(modBus ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+            calls.add(new org.objectweb.asm.tree.LdcInsnNode(dists));
+            calls.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, "neotinkers/legacy/forge/eventbus/LegacyEvents",
+                    "subscribe", "(Ljava/lang/Class;Ljava/lang/String;ZI)V", false));
+        }
+        if (calls.size() == 0) {
+            return Set.of();
+        }
+        // at the end of every constructor that calls the super constructor (not another constructor of the class)
+        for (org.objectweb.asm.tree.MethodNode m : mod.methods) {
+            if (!m.name.equals("<init>") || m.instructions == null || callsOwnConstructor(mod, m)) {
+                continue;
+            }
+            for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn.getOpcode() == Opcodes.RETURN) {
+                    org.objectweb.asm.tree.InsnList copy = new org.objectweb.asm.tree.InsnList();
+                    for (org.objectweb.asm.tree.AbstractInsnNode call : calls.toArray()) {
+                        copy.add(call.clone(java.util.Map.of()));
+                    }
+                    m.instructions.insertBefore(insn, copy);
+                }
+            }
+        }
+        return Set.of(mod.name);
+    }
+
+    private static boolean callsOwnConstructor(ClassNode c, org.objectweb.asm.tree.MethodNode m) {
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.name.equals("<init>")) {
+                return mi.owner.equals(c.name);
+            }
+        }
+        return false;
+    }
+
+    private static org.objectweb.asm.tree.AnnotationNode annotation(ClassNode c, String desc) {
+        for (java.util.List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(c.visibleAnnotations, c.invisibleAnnotations)) {
+            if (list != null) {
+                for (org.objectweb.asm.tree.AnnotationNode a : list) {
+                    if (a.desc.equals(desc)) {
+                        return a;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** {@code throw new UnsupportedOperationException(...)}: valid in constructors too (they may throw before super). */

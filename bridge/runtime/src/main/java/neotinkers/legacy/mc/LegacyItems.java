@@ -171,4 +171,18 @@ public final class LegacyItems {
     public static BucketItem bucketItem(Supplier<? extends Fluid> fluid, Item.Properties properties) {
         return new BucketItem(fluid.get(), properties);
     }
+
+    /** Forge's {@code Tier.getTag()}: the blocks that need at least this tier (vanilla tiers; null for others) */
+    public static TagKey<Block> tierTag(Tier tier) {
+        if (tier instanceof net.minecraft.world.item.Tiers t) {
+            return switch (t) {
+                case STONE -> BlockTags.NEEDS_STONE_TOOL;
+                case IRON -> BlockTags.NEEDS_IRON_TOOL;
+                case DIAMOND -> BlockTags.NEEDS_DIAMOND_TOOL;
+                case NETHERITE -> net.neoforged.neoforge.common.Tags.Blocks.NEEDS_NETHERITE_TOOL;
+                default -> null;
+            };
+        }
+        return null;
+    }
 }

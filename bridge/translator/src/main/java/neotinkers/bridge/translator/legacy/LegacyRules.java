@@ -102,6 +102,8 @@ public final class LegacyRules {
     private final Map<String, List<OverrideRule>> overrides = new HashMap<>();
     /** owner + oldDesc -> super/this constructor adapter. */
     private final Map<String, SuperCtorRule> superCtors = new HashMap<>();
+    /** Functional interfaces whose method return type changed: owner + name + old desc -> {new desc, conv owner, conv name} */
+    private final Map<String, String[]> samReturns = new HashMap<>();
     /** Methods 1.21.1 made abstract that 1.20.1 addon classes lack: owner, name, desc, helper owner, helper name */
     private final List<String[]> implementRules = new ArrayList<>();
     /** Interfaces an addon class implements directly that are swapped for a runtime adapter interface */
@@ -314,11 +316,21 @@ public final class LegacyRules {
                 need(t, 4);
                 collectHooks.add(new String[] {t[1], t[2], t[3]});
             }
+            case "samret" -> {
+                // samret <interface> <name> <old desc> -> <new desc> conv <owner.method>: lambdas implementing the interface
+                // get a generated method returning the new type (the old result converted)
+                need(t, 8);
+                String[] c = splitConv(t[7]);
+                samReturns.put(t[1] + "." + t[2] + t[3], new String[] {t[5], c[0], c[1]});
+            }
             case "implement" -> {
                 // implement <owner> <name> <desc> -> static <helper owner> <helper name>: a concrete addon subclass of owner
                 // that has no such method gets one calling helper(this, args...)
+                // optional "if <old name> <old desc>": only for classes that declare that 1.20.1 method
                 need(t, 8);
-                implementRules.add(new String[] {t[1], t[2], t[3], t[6], t[7]});
+                String ifName = t.length >= 11 && t[8].equals("if") ? t[9] : null;
+                String ifDesc = ifName != null ? t[10] : null;
+                implementRules.add(new String[] {t[1], t[2], t[3], t[6], t[7], ifName, ifDesc});
             }
             case "implements" -> {
                 // implements <old interface> -> <adapter interface>: an addon class implementing the interface directly
@@ -492,6 +504,11 @@ public final class LegacyRules {
     /** True when injections into {@code owner.name} are to be dropped (owner as the addon names it). */
     public boolean isDroppedInjection(String owner, String name) {
         return droppedInjections.contains(owner + "." + name);
+    }
+
+    /** {new desc, conv owner, conv name} for a lambda of the interface with that method, or null */
+    public String[] samReturn(String iface, String name, String desc) {
+        return samReturns.get(iface + "." + name + desc);
     }
 
     public List<String[]> implementRules() {

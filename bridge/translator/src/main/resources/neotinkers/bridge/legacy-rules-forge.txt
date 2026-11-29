@@ -47,6 +47,7 @@ type net/minecraftforge/fml/IExtensionPoint$DisplayTest    neotinkers/legacy/for
 type net/minecraftforge/client/ConfigScreenHandler$ConfigScreenFactory neotinkers/legacy/forge/client/ConfigScreenFactory
 # registries and tags
 type net/minecraftforge/registries/IForgeRegistry          neotinkers/legacy/forge/registries/IForgeRegistry
+type net/minecraftforge/registries/RegistryBuilder         neotinkers/legacy/forge/registries/RegistryBuilder
 type net/minecraftforge/registries/ForgeRegistries         neotinkers/legacy/forge/registries/ForgeRegistries
 type net/minecraftforge/registries/tags/                   neotinkers/legacy/forge/registries/tags/
 type net/minecraftforge/common/TierSortingRegistry         neotinkers/legacy/forge/common/TierSortingRegistry
@@ -235,4 +236,7 @@ method net/minecraftforge/common/ForgeHooks getCriticalHit (Lnet/minecraft/world
 method net/minecraft/world/entity/player/Player getEntityReach ()D -> entityInteractionRange
 method net/minecraft/world/entity/player/Player getBlockReach ()D -> blockInteractionRange
 method net/minecraft/world/item/ItemStack getAllEnchantments ()Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyEnchantments getAllEnchantments
+# an addon's own registry: Forge's builder, created in NewRegistryEvent
+method net/minecraftforge/registries/NewRegistryEvent create (Lnet/minecraftforge/registries/RegistryBuilder;Ljava/util/function/Consumer;)Ljava/util/function/Supplier; -> static neotinkers/legacy/forge/registries/LegacyRegistries createRegistry
+method net/minecraftforge/registries/NewRegistryEvent create (Lnet/minecraftforge/registries/RegistryBuilder;)Ljava/util/function/Supplier; -> static neotinkers/legacy/forge/registries/LegacyRegistries createRegistry
 
