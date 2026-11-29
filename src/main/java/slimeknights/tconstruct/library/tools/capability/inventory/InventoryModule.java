@@ -45,6 +45,7 @@ import slimeknights.tconstruct.library.tools.nbt.IToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.TagUtil;
 
 import javax.annotation.Nullable;
@@ -275,7 +276,7 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
 
   /** Reads a stack from the given compound, the inverse of {@link #writeStack(ItemStack, int, CompoundTag)} */
   static ItemStack readStack(CompoundTag compound) {
-    return ItemStack.parseOptional(TagUtil.registryAccess(), compound);
+    return LegacyData.parseItem(TagUtil.registryAccess(), compound);
   }
 
   /**

@@ -4,6 +4,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import slimeknights.tconstruct.library.utils.LegacyData;
 
 import javax.annotation.Nonnull;
 
@@ -87,7 +88,7 @@ public class ScaledFluidTank extends FluidTank {
   @Override
   public FluidTank readFromNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
     // scale the fluid on reading from NBT; as each instance should store the fluid relative to stack size 1
-    FluidStack fluid = FluidStack.parseOptional(lookupProvider, nbt.getCompound("Fluid"));
+    FluidStack fluid = FluidStack.parseOptional(lookupProvider, LegacyData.upgradeTank(nbt).getCompound("Fluid"));
     if (!fluid.isEmpty()) {
       fluid.setAmount(fluid.getAmount() * scale);
     }

@@ -33,6 +33,7 @@ import slimeknights.mantle.registration.object.EnumObject;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.recipe.FluidValues;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.NBTTags;
 import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
@@ -61,6 +62,20 @@ public class TankItem extends BlockTooltipItem {
     // has a container if not empty
     CustomData data = stack.get(DataComponents.CUSTOM_DATA);
     return data != null && data.copyTag().contains(NBTTags.TANK, Tag.TAG_COMPOUND);
+  }
+
+  @Override
+  public void verifyComponentsAfterLoad(ItemStack stack) {
+    // tank items saved by 1.20.1 hold the fluid in the Forge format
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data != null && data.contains(NBTTags.TANK)) {
+      CompoundTag tag = data.copyTag();
+      CompoundTag tank = tag.getCompound(NBTTags.TANK);
+      if (LegacyData.isLegacyFluid(tank)) {
+        tag.put(NBTTags.TANK, LegacyData.upgradeTank(tank));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+      }
+    }
   }
 
   @Override
@@ -279,7 +294,7 @@ public class TankItem extends BlockTooltipItem {
     FluidTank tank = ScaledFluidTank.create(TankBlockEntity.getCapacity(stack.getItem()), scale);
     CustomData data = stack.get(DataComponents.CUSTOM_DATA);
     if (data != null) {
-      tank.readFromNBT(TagUtil.registryAccess(), data.copyTag().getCompound(NBTTags.TANK));
+      tank.readFromNBT(TagUtil.registryAccess(), LegacyData.upgradeTank(data.copyTag().getCompound(NBTTags.TANK)));
     }
     return tank;
   }
