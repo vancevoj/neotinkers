@@ -7,6 +7,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -141,5 +142,9 @@ public final class LegacyEnchantments {
         }
         HolderLookup.RegistryLookup<Enchantment> lookup = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         return lookup.get(Enchantments.LOOTING).map(h -> EnchantmentHelper.getEnchantmentLevel(h, living)).orElse(0);
+    }
+
+    public static boolean isCurse(Enchantment enchantment) {
+        return holder(enchantment).is(EnchantmentTags.CURSE);
     }
 }

@@ -1,13 +1,16 @@
 package neotinkers.legacy.mc;
 
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
@@ -20,8 +23,11 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Item methods whose parameters changed in 1.21.1, and the converters the override bridges use. */
 public final class LegacyItems {
@@ -128,5 +134,41 @@ public final class LegacyItems {
 
     public static HoeItem hoeItem(Tier tier, int damage, float speed, Item.Properties properties) {
         return new HoeItem(tier, properties.attributes(DiggerItem.createAttributes(tier, damage, speed)));
+    }
+
+    /* food properties became a record */
+
+    public static int getNutrition(FoodProperties food) {
+        return food.nutrition();
+    }
+
+    /** 1.20.1 stored the modifier; 1.21.1 stores the saturation it gives (nutrition * modifier * 2) */
+    public static float getSaturationModifier(FoodProperties food) {
+        return food.nutrition() == 0 ? 0 : food.saturation() / (food.nutrition() * 2f);
+    }
+
+    public static List<Pair<MobEffectInstance, Float>> getEffects(FoodProperties food) {
+        List<Pair<MobEffectInstance, Float>> out = new ArrayList<>();
+        for (FoodProperties.PossibleEffect e : food.effects()) {
+            out.add(Pair.of(e.effect(), e.probability()));
+        }
+        return out;
+    }
+
+    public static boolean canAlwaysEat(FoodProperties food) {
+        return food.canAlwaysEat();
+    }
+
+    public static boolean isFastFood(FoodProperties food) {
+        return food.eatSeconds() < 1.6f;
+    }
+
+    /** buckets took a fluid supplier on 1.20.1 */
+    public static Fluid fluidOf(Supplier<? extends Fluid> fluid) {
+        return fluid.get();
+    }
+
+    public static BucketItem bucketItem(Supplier<? extends Fluid> fluid, Item.Properties properties) {
+        return new BucketItem(fluid.get(), properties);
     }
 }

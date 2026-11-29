@@ -1,12 +1,25 @@
 package neotinkers.legacy.mc;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.Container;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -130,5 +143,68 @@ public final class LegacyRecipes {
 
     public static Optional<? extends Recipe<?>> byKey(RecipeManager manager, ResourceLocation id) {
         return manager.byKey(id).map(RecipeHolder::value);
+    }
+
+    /** A 1.20.1 container as the 1.21.1 recipe input the recipe expects */
+    public static RecipeInput input(Container container) {
+        if (container instanceof RecipeInput ri) {
+            return ri;
+        }
+        if (container instanceof CraftingContainer crafting) {
+            return crafting.asCraftInput();
+        }
+        return new SingleRecipeInput(container.getContainerSize() >= 1 ? container.getItem(0) : ItemStack.EMPTY);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean matches(Recipe recipe, Container container, Level level) {
+        return recipe.matches(input(container), level);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ItemStack assemble(Recipe recipe, Container container, RegistryAccess access) {
+        return recipe.assemble(input(container), access);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
+        List<RecipeHolder<?>> holders = manager.getRecipesFor(type, input(container), level);
+        List<Recipe<?>> out = new ArrayList<>(holders.size());
+        for (RecipeHolder<?> holder : holders) {
+            out.add(holder.value());
+        }
+        return out;
+    }
+
+    /** 1.20.1 network form of an ingredient: the buffer is a registry buffer in game */
+    public static Ingredient fromNetwork(FriendlyByteBuf buf) {
+        return Ingredient.CONTENTS_STREAM_CODEC.decode(registryBuf(buf));
+    }
+
+    public static void toNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
+        Ingredient.CONTENTS_STREAM_CODEC.encode(registryBuf(buf), ingredient);
+    }
+
+    static RegistryFriendlyByteBuf registryBuf(FriendlyByteBuf buf) {
+        if (buf instanceof RegistryFriendlyByteBuf r) {
+            return r;
+        }
+        return new RegistryFriendlyByteBuf(buf, LegacyContext.live());
+    }
+
+    /** 1.20.1 {@code ShapedRecipe.itemStackFromJson}: {item, count, nbt} */
+    public static ItemStack itemStackFromJson(JsonObject json) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(GsonHelper.getAsString(json, "item")));
+        ItemStack stack = new ItemStack(item, GsonHelper.getAsInt(json, "count", 1));
+        if (json.has("nbt")) {
+            try {
+                JsonElement nbt = json.get("nbt");
+                CompoundTag tag = nbt.isJsonObject() ? TagParser.parseTag(nbt.toString()) : TagParser.parseTag(nbt.getAsString());
+                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            } catch (Exception e) {
+                throw new JsonParseException("invalid nbt in " + json, e);
+            }
+        }
+        return stack;
     }
 }

@@ -1,14 +1,21 @@
 package neotinkers.legacy.tinkers;
 
 import neotinkers.legacy.forge.common.capabilities.Capability;
+import neotinkers.legacy.forge.common.util.LazyOptional;
 import neotinkers.legacy.mc.LegacyAttributes;
+import neotinkers.legacy.mc.LegacyEnchantments;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import slimeknights.tconstruct.common.TinkerEffect;
+import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
+import slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider;
+import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.helper.TooltipBuilder;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 
@@ -50,5 +57,24 @@ public final class LegacyTinkers {
      */
     public static ToolCapabilityProvider toolCapabilityProvider(ItemStack stack) {
         return null;
+    }
+
+    /* Tinkers API members whose arguments changed between 3.12 on 1.20.1 and Neo Tinkers' */
+
+    public static int getEnchantmentLevel(ItemStack stack, Enchantment enchantment) {
+        return EnchantmentModifierHook.getEnchantmentLevel(stack, LegacyEnchantments.holder(enchantment));
+    }
+
+    /** 1.20.1 wrapped the tinker data in a capability optional */
+    public static LazyOptional<TinkerDataCapability.Holder> getTinkerData(EquipmentContext context) {
+        return LazyOptional.ofNullable(context.getTinkerData());
+    }
+
+    public static boolean isInCharge(LazyOptional<TinkerDataCapability.Holder> data, TinkerDataCapability.TinkerDataKey<SlotInChargeModule.SlotInCharge> key, EquipmentSlot slot) {
+        return SlotInChargeModule.isInCharge(data.resolve().orElse(null), key, slot);
+    }
+
+    public static int getLevel(LazyOptional<TinkerDataCapability.Holder> data, TinkerDataCapability.TinkerDataKey<SlotInChargeModule.SlotInCharge> key, EquipmentSlot slot) {
+        return SlotInChargeModule.getLevel(data.resolve().orElse(null), key, slot);
     }
 }

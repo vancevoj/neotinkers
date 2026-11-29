@@ -31,6 +31,11 @@ type net/minecraftforge/common/IForgeShearable             net/neoforged/neoforg
 type net/minecraftforge/common/ForgeSpawnEggItem           net/neoforged/neoforge/common/DeferredSpawnEggItem
 type net/minecraftforge/common/extensions/IForgeMenuType   net/neoforged/neoforge/common/extensions/IMenuTypeExtension
 type net/minecraftforge/fml/                               net/neoforged/fml/
+type net/minecraftforge/forgespi/                          net/neoforged/neoforgespi/
+type net/minecraftforge/fluids/ForgeFlowingFluid           net/neoforged/neoforge/fluids/BaseFlowingFluid
+type net/minecraftforge/fluids/ForgeFlowingFluid$Properties net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties
+type net/minecraftforge/fluids/ForgeFlowingFluid$Flowing   net/neoforged/neoforge/fluids/BaseFlowingFluid$Flowing
+type net/minecraftforge/fluids/ForgeFlowingFluid$Source    net/neoforged/neoforge/fluids/BaseFlowingFluid$Source
 
 # --- Forge APIs NeoForge removed: rebuilt by the legacy runtime (neotinkers.legacy.forge) ---
 # loading context, configs, extension points, side checks
@@ -48,6 +53,8 @@ type net/minecraftforge/common/TierSortingRegistry         neotinkers/legacy/for
 type net/minecraftforge/eventbus/api/Event$Result          neotinkers/legacy/forge/eventbus/api/EventResult
 type net/minecraftforge/event/TickEvent                    neotinkers/legacy/forge/event/TickEvent
 type net/minecraftforge/event/entity/living/LivingHurtEvent neotinkers/legacy/forge/event/entity/living/LivingHurtEvent
+type net/minecraftforge/event/entity/living/LivingAttackEvent neotinkers/legacy/forge/event/entity/living/LivingAttackEvent
+type net/minecraftforge/event/entity/living/LivingDamageEvent neotinkers/legacy/forge/event/entity/living/LivingDamageEvent
 type net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent neotinkers/legacy/forge/event/entity/living/LivingTickEvent
 type net/minecraftforge/event/entity/living/ShieldBlockEvent neotinkers/legacy/forge/event/entity/living/ShieldBlockEvent
 type net/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult neotinkers/legacy/forge/event/entity/ImpactResult
@@ -160,3 +167,22 @@ method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/mi
 collect net/minecraftforge/common/extensions/IForgeItem initializeClient (Ljava/util/function/Consumer;)V
 collect net/minecraftforge/common/extensions/IForgeBlock initializeClient (Ljava/util/function/Consumer;)V
 collect net/minecraftforge/fluids/FluidType initializeClient (Ljava/util/function/Consumer;)V
+
+# --- wave C: Forge members that changed shape ---
+method net/minecraftforge/event/entity/living/LivingChangeTargetEvent getNewTarget ()Lnet/minecraft/world/entity/LivingEntity; -> getNewAboutToBeSetTarget
+method net/minecraftforge/event/entity/living/LivingChangeTargetEvent setNewTarget (Lnet/minecraft/world/entity/LivingEntity;)V -> setNewAboutToBeSetTarget
+method net/minecraftforge/event/entity/living/LivingChangeTargetEvent getOriginalTarget ()Lnet/minecraft/world/entity/LivingEntity; -> getOriginalAboutToBeSetTarget
+method net/minecraftforge/event/entity/player/CriticalHitEvent getDamageModifier ()F -> getDamageMultiplier
+method net/minecraftforge/event/entity/player/CriticalHitEvent setDamageModifier (F)V -> setDamageMultiplier
+method net/minecraftforge/event/entity/player/CriticalHitEvent getOldDamageModifier ()F -> getVanillaMultiplier
+method net/minecraftforge/common/ForgeHooks isCorrectToolForDrops (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Z -> static neotinkers/legacy/mc/LegacyEntity isCorrectToolForDrops
+method net/minecraftforge/common/ForgeHooks onBlockBreakEvent (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/GameType;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)I -> static neotinkers/legacy/mc/LegacyEntity onBlockBreakEvent
+# item handlers and fluid stacks need the registries for NBT now
+method net/minecraftforge/items/ItemStackHandler serializeNBT ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/forge/common/LegacyForgeMisc serializeNBT
+method net/minecraftforge/items/ItemStackHandler deserializeNBT (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc deserializeNBT
+new net/minecraftforge/fluids/FluidStack (Lnet/minecraftforge/fluids/FluidStack;I)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc fluidStack
+method net/minecraftforge/fluids/FluidStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/forge/common/LegacyForgeMisc getTag
+# conditions take lists
+new net/minecraftforge/common/crafting/conditions/OrCondition ([Lnet/minecraftforge/common/crafting/conditions/ICondition;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc orCondition
+new net/minecraftforge/common/crafting/conditions/AndCondition ([Lnet/minecraftforge/common/crafting/conditions/ICondition;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc andCondition
+
