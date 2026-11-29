@@ -14,7 +14,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.FluidValues;
 import slimeknights.tconstruct.library.recipe.entitymelting.EntityMeltingRecipe;
-import slimeknights.tconstruct.plugin.jei.melting.MeltingFuelHandler;
 
 import java.awt.Color;
 import java.util.List;
@@ -59,7 +58,7 @@ public class EntityMeltingEmiRecipe extends BasicEmiRecipe {
     }
 
     // any fuel works for entity melting (JEI shows all fuels at temperature 1)
-    List<FluidStack> fuels = MeltingFuelHandler.getUsableFuels(1);
+    List<FluidStack> fuels = EmiFuels.getUsableFuels(1);
     if (fuels != null && !fuels.isEmpty()) {
       this.catalysts.add(TConstructEmiHelper.fluidIngredient(fuels));
     }
