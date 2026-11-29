@@ -10,6 +10,8 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 This is the most stable version of Neo Tinkers'. Select this to avoid bugs and to expect reliable support: every release is tested before it goes out, and reported bugs are fixed first.
 
+Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
+
 ## Download
 
 Get **both** Neo Tinkers' and Neo Mantle for the same Minecraft version.
