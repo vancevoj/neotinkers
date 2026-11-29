@@ -23,6 +23,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
 | EsotericismTinker | 1.6 | singleplayer only: a dedicated server with it does not start, as on Forge (its network code loads a client class) |
 | EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |
+| Extended Tinker | 2.3.0 | its golem, dog and dragon armor need Modular Golems or Ice and Fire; their recipes fail without those mods, as on Forge |
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
 | Maid's Construct | 1.0.1 | needs Touhou Little Maid for 1.21.1 |

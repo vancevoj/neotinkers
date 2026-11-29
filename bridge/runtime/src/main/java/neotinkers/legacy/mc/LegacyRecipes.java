@@ -226,4 +226,15 @@ public final class LegacyRecipes {
     public static net.minecraft.advancements.DisplayInfo getDisplay(net.minecraft.advancements.AdvancementHolder advancement) {
         return advancement.value().display().orElse(null);
     }
+
+    /** {@code RecipeManager.byType(type)}: the recipes of the type by id (1.21.1 returns holders). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Map byType(net.minecraft.world.item.crafting.RecipeManager manager, net.minecraft.world.item.crafting.RecipeType type) {
+        java.util.Map out = new java.util.LinkedHashMap();
+        for (Object o : manager.getAllRecipesFor(type)) {
+            net.minecraft.world.item.crafting.RecipeHolder h = (net.minecraft.world.item.crafting.RecipeHolder) o;
+            out.put(h.id(), h.value());
+        }
+        return out;
+    }
 }

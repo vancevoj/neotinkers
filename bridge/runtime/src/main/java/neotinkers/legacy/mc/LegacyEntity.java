@@ -537,4 +537,17 @@ public final class LegacyEntity {
     public static net.minecraft.world.entity.EquipmentSlot[] equipmentSlots() {
         return LEGACY_SLOTS.clone();
     }
+
+    /** {@code Level.createFireworks(x, y, z, dx, dy, dz, fireworksTag)}: 1.21.1 takes the explosions. */
+    public static void createFireworks(net.minecraft.world.level.Level level, double x, double y, double z, double dx, double dy, double dz,
+                                       net.minecraft.nbt.CompoundTag tag) {
+        java.util.List<net.minecraft.world.item.component.FireworkExplosion> explosions = new java.util.ArrayList<>();
+        if (tag != null) {
+            net.minecraft.nbt.ListTag list = tag.getList("Explosions", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                explosions.add(LegacyItems.fireworkExplosion(list.getCompound(i)));
+            }
+        }
+        level.createFireworks(x, y, z, dx, dy, dz, explosions);
+    }
 }

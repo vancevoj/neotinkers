@@ -103,6 +103,7 @@ final class LegacyMixins {
                 changed |= shadowField(c, f, target);
             }
         }
+        changed |= dropStaleShadows(c, target);
         c.methods.addAll(bridges);
         // types written as text in the mixin annotations
         for (MethodNode m : c.methods) {
@@ -408,6 +409,63 @@ final class LegacyMixins {
         }
         count("mixin shadow renamed");
         return true;
+    }
+
+    /**
+     * Shadows that cannot apply any more but are not needed: an abstract shadow of a method the target now only inherits
+     * (1.20.1 {@code Horse.getArmor} is {@code Mob.getBodyArmorItem}) goes, so the mixin's calls reach the inherited method;
+     * shadow fields the mixin never reads or writes go (their target may be gone, as {@code Horse.ARMOR_MODIFIER_UUID}).
+     */
+    private boolean dropStaleShadows(ClassNode c, String target) {
+        boolean changed = false;
+        String finalTarget = rules.mapType(target);
+        for (MethodNode m : new ArrayList<>(c.methods)) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0
+                    || !(has(m.visibleAnnotations, SHADOW) || has(m.invisibleAnnotations, SHADOW))) {
+                continue;
+            }
+            String nd = m.name + rules.mapDesc(m.desc);
+            if (declares.test(finalTarget, nd) || !inherits(finalTarget, nd)) {
+                continue;
+            }
+            c.methods.remove(m);
+            count("mixin shadow of an inherited method dropped");
+            changed = true;
+        }
+        for (FieldNode f : new ArrayList<>(c.fields)) {
+            if (!(has(f.visibleAnnotations, SHADOW) || has(f.invisibleAnnotations, SHADOW)) || fieldUsed(c, f)) {
+                continue;
+            }
+            c.fields.remove(f);
+            count("unused mixin shadow field dropped");
+            changed = true;
+        }
+        return changed;
+    }
+
+    private boolean inherits(String finalClass, String nameAndDesc) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        Hierarchy.Node n = hierarchy.node(finalClass);
+        String sup = n == null ? null : n.superName();
+        while (sup != null && seen.add(sup)) {
+            if (declares.test(sup, nameAndDesc)) {
+                return true;
+            }
+            Hierarchy.Node s = hierarchy.node(sup);
+            sup = s == null ? null : s.superName();
+        }
+        return false;
+    }
+
+    private static boolean fieldUsed(ClassNode c, FieldNode f) {
+        for (MethodNode x : c.methods) {
+            for (AbstractInsnNode in = x.instructions == null ? null : x.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof FieldInsnNode fi && fi.owner.equals(c.name) && fi.name.equals(f.name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean shadowField(ClassNode c, FieldNode f, String target) {
