@@ -19,7 +19,7 @@ public class MaterialDataProvider extends AbstractMaterialDataProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Materials";
+    return "Neo Tinkers' Materials";
   }
 
   @Override

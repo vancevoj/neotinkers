@@ -12,12 +12,12 @@ neoForge {
 }
 
 configurations {
-    // Neo Tinkers and Neo Mantle are only compiled against; at runtime they are the real installed mods
+    // Neo Tinkers' and Neo Mantle are only compiled against; at runtime they are the real installed mods
     compileOnly.extendsFrom(tinkers)
     tinkers
 }
 
-// Versions of the sibling builds, read from the Neo Tinkers gradle.properties next to this bridge
+// Versions of the sibling builds, read from the Neo Tinkers' gradle.properties next to this bridge
 def neoProps = new Properties()
 file('../../gradle.properties').withInputStream { neoProps.load(it) }
 def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-${neoProps.mod_version}-v${neoProps.fork_version}.jar"

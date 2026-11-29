@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
 
-/** The two jars nested in the shell: the byte identical Neo Tinkers mod jar and the bridge engine jar. */
+/** The two jars nested in the shell: the byte identical Neo Tinkers' mod jar and the bridge engine jar. */
 final class NestedJars {
     static final String BASE = "META-INF/neotinkers-bridge/";
     static final String MOD_DIR = BASE + "mod/";
@@ -32,7 +32,7 @@ final class NestedJars {
 
     /**
      * Root of the shell jar's contents. Service layer classes report their module location as code source: a plain
-     * file path is opened as a zip file system (kept open for the whole launch, FML reads Neo Tinkers through it),
+     * file path is opened as a zip file system (kept open for the whole launch, FML reads Neo Tinkers' through it),
      * a union file system root is used as is.
      */
     static Path shellRoot() throws Exception {
@@ -45,7 +45,7 @@ final class NestedJars {
         return p;
     }
 
-    /** The nested Neo Tinkers jar: the single *.jar below META-INF/neotinkers-bridge/mod/. */
+    /** The nested Neo Tinkers' jar: the single *.jar below META-INF/neotinkers-bridge/mod/. */
     static Path modJar(Path root) throws IOException {
         List<Path> jars;
         try (Stream<Path> s = Files.list(root.resolve(MOD_DIR))) {
@@ -58,7 +58,7 @@ final class NestedJars {
     }
 
     /**
-     * Adds Neo Tinkers exactly the way FML adds a jar-in-jar mod (JarInJarDependencyLocator.loadModFileFrom): the
+     * Adds Neo Tinkers' exactly the way FML adds a jar-in-jar mod (JarInJarDependencyLocator.loadModFileFrom): the
      * nested path is mounted with the JarJar "jij" file system and read by FML's own mod file readers, so it becomes
      * a normal MOD file in the GAME layer, and FML's JarInJarDependencyLocator later handles its own META-INF/jarjar.
      */

@@ -28,17 +28,17 @@ public final class ShellText {
         for (int i = 0; i < claimed.size(); i++) {
             names.append(i == 0 ? "" : ", ").append(claimed.get(i).getFileName());
         }
-        return safe("The Neo Tinkers addon bridge failed, so " + claimed.size() + " legacy addon"
-                + (claimed.size() == 1 ? " was" : "s were") + " not loaded: " + names + ". Neo Tinkers itself loaded normally. "
+        return safe("The Neo Tinkers' addon bridge failed, so " + claimed.size() + " legacy addon"
+                + (claimed.size() == 1 ? " was" : "s were") + " not loaded: " + names + ". Neo Tinkers' itself loaded normally. "
                 + "The log has the details (" + t.getClass().getSimpleName() + ").");
     }
 
     public static String neoTinkersMissing(Throwable t) {
-        return safe("Neo Tinkers could not be loaded from its jar: " + t.getClass().getSimpleName() + ": " + t.getMessage()
+        return safe("Neo Tinkers' could not be loaded from its jar: " + t.getClass().getSimpleName() + ": " + t.getMessage()
                 + ". Download the jar again.");
     }
 
     public static String configProblem(String problem) {
-        return safe("config/" + ShellConfig.FILE_NAME + " " + problem + ". The Neo Tinkers addon bridge used its default settings for it.");
+        return safe("config/" + ShellConfig.FILE_NAME + " " + problem + ". The Neo Tinkers' addon bridge used its default settings for it.");
     }
 }

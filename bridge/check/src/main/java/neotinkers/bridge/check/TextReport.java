@@ -21,14 +21,14 @@ final class TextReport {
 
     static void header(StringBuilder sb, SrgTable table, List<String> events, TargetClasspath target, TargetVersions v, int jars) {
         SrgTable.Stats s = table.stats();
-        sb.append("Neo Tinkers Addon Bridge: compatibility check (P1)\n");
+        sb.append("Neo Tinkers' Addon Bridge: compatibility check (P1)\n");
         sb.append("mappings: SRG 1.20.1 -> Mojang, ").append(table.size()).append(" names (member ids ").append(s.memberIds())
                 .append(", without Mojang name ").append(s.withoutMojangName()).append(", ambiguous ").append(s.ambiguous())
                 .append(", from ").append(s.source()).append(")\n");
         for (String e : events) {
             sb.append("  ").append(e).append('\n');
         }
-        sb.append("target: ").append(target.entries().size()).append(" classpath entries; Neo Tinkers ").append(v.tconstruct())
+        sb.append("target: ").append(target.entries().size()).append(" classpath entries; Neo Tinkers' ").append(v.tconstruct())
                 .append(", Neo Mantle ").append(v.mantle()).append(", Minecraft ").append(v.minecraft()).append('\n');
         for (TargetClasspath.Entry e : target.entries()) {
             if (e.role() != TargetClasspath.Role.LIBRARY) {

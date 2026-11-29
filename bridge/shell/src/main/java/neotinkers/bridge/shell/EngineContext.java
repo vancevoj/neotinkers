@@ -11,7 +11,7 @@ import java.util.List;
  *
  * @param claimed         legacy addon jars claimed in the candidate phase, in mods folder order
  * @param config          the bridge config as read by the shell
- * @param loadedMods      mod files FML found so far (Neo Tinkers, Mantle, other mods, their jar-in-jar libraries)
+ * @param loadedMods      mod files FML found so far (Neo Tinkers', Mantle, other mods, their jar-in-jar libraries)
  * @param pipeline        the dependency phase pipeline to add translated addons and warnings to
  * @param gameDir         game directory (the cache lives in .cache/legacybridge below it)
  * @param dedicatedServer true on a dedicated server (warnings are logged every start)

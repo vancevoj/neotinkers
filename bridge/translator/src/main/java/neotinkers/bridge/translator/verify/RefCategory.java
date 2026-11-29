@@ -8,7 +8,7 @@ public enum RefCategory {
     A_MINECRAFT("A"),
     /** Forge to NeoForge: any {@code net.minecraftforge} reference, owner or descriptor. */
     B_FORGE("B"),
-    /** Tinkers' Construct or Mantle changed in Neo Tinkers / Neo Mantle. */
+    /** Tinkers' Construct or Mantle changed in Neo Tinkers' / Neo Mantle. */
     C_TINKERS("C"),
     /** A class of another mod that is not on the target classpath. */
     D_FOREIGN("D"),

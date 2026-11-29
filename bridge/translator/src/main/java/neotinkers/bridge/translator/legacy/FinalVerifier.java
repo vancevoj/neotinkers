@@ -23,7 +23,7 @@ import java.util.Set;
 
 /**
  * Checks translated classes against the real target: every class, method and field they reference must exist in
- * Minecraft 1.21.1, NeoForge, Neo Tinkers, Neo Mantle, the legacy runtime or the addon itself. Also finds concrete
+ * Minecraft 1.21.1, NeoForge, Neo Tinkers', Neo Mantle, the legacy runtime or the addon itself. Also finds concrete
  * classes that no longer implement an abstract method of a supertype, and methods that used to override a Minecraft
  * method but no longer override anything (they would silently never be called).
  */

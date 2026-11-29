@@ -133,7 +133,7 @@ public class AdvancementsProvider extends GenericDataProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Advancements";
+    return "Neo Tinkers' Advancements";
   }
 
   /** Resolved holder lookup, only valid during {@link #generate} */

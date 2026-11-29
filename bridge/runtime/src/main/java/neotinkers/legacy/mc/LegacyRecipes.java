@@ -44,7 +44,7 @@ public final class LegacyRecipes {
     }
 
     /**
-     * Lookup with a legacy container: Tinkers and Mantle containers are RecipeInputs in Neo Tinkers already; for vanilla
+     * Lookup with a legacy container: Tinkers and Mantle containers are RecipeInputs in Neo Tinkers' already; for vanilla
      * types a one slot container becomes a single item input. Returns the recipe itself, as 1.20.1 did.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})

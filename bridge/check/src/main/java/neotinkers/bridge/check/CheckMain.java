@@ -41,7 +41,7 @@ public final class CheckMain {
               --json FILE            write the full report as JSON
               --report FILE          also write the text report to FILE
               --max-refs N           unresolved references shown per addon (default 12)
-              --tconstruct-version V installed Neo Tinkers version (default: read from the target)
+              --tconstruct-version V installed Neo Tinkers' version (default: read from the target)
               --mantle-version V     installed Neo Mantle version (default: read from the target)
               --quiet                only the summary table
             """;
@@ -98,7 +98,7 @@ public final class CheckMain {
                 case "--mantle-version" -> mantleVersion = need(args, ++i, a);
                 case "--offline" -> offline = true;
                 case "--quiet" -> quiet = true;
-                case "-h", "--help" -> throw new UsageException("Neo Tinkers Addon Bridge checker");
+                case "-h", "--help" -> throw new UsageException("Neo Tinkers' Addon Bridge checker");
                 default -> {
                     if (a.startsWith("--")) {
                         throw new UsageException("unknown option " + a);

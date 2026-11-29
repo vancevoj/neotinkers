@@ -14,9 +14,9 @@ import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 
 import java.util.UUID;
 
-/** The few places where the Neo Tinkers API differs from Tinkers' Construct 3 for 1.20.1. */
+/** The few places where the Neo Tinkers' API differs from Tinkers' Construct 3 for 1.20.1. */
 public final class LegacyTinkers {
-    /** Tinkers' entity modifier data, a data attachment in Neo Tinkers, reached the way 1.20.1 code asks for it. */
+    /** Tinkers' entity modifier data, a data attachment in Neo Tinkers', reached the way 1.20.1 code asks for it. */
     private static final Capability<TinkerDataCapability.Holder> TINKER_DATA = Capability.forEntity("tconstruct:modifier_data",
             entity -> entity instanceof LivingEntity living ? TinkerDataCapability.getData(living) : null);
 
@@ -45,7 +45,7 @@ public final class LegacyTinkers {
     }
 
     /**
-     * Per stack tool capability providers are gone: Neo Tinkers registers the tool capabilities for every modifiable
+     * Per stack tool capability providers are gone: Neo Tinkers' registers the tool capabilities for every modifiable
      * item itself, so legacy code creating one (in Forge's never called {@code initCapabilities}) gets nothing.
      */
     public static ToolCapabilityProvider toolCapabilityProvider(ItemStack stack) {

@@ -185,6 +185,6 @@ public class MaterialRenderInfoProvider extends AbstractMaterialRenderInfoProvid
 
   @Override
   public String getName() {
-    return "Neo Tinkers Material Render Info Provider";
+    return "Neo Tinkers' Material Render Info Provider";
   }
 }

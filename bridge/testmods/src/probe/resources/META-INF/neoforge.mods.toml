@@ -1,4 +1,4 @@
-# Test-only probe mod for the Neo Tinkers addon bridge gate. Never shipped.
+# Test-only probe mod for the Neo Tinkers' addon bridge gate. Never shipped.
 modLoader="javafml"
 loaderVersion="[4,)"
 license="MIT"
@@ -6,7 +6,7 @@ license="MIT"
 [[mods]]
     modId="ntprobe"
     version="1.0.0"
-    displayName="Neo Tinkers Bridge Probe (test only)"
+    displayName="Neo Tinkers' Bridge Probe (test only)"
     description='''Dumps registries, recipes, loot tables, tags, data resources and Tinkers data on server start, then stops the server.'''
 
 [[dependencies.ntprobe]]

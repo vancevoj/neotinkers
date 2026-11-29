@@ -1,4 +1,4 @@
-# Neo Tinkers addon bridge: legacy rewrite rules (Forge 1.20.1 / Minecraft 1.20.1 -> NeoForge 21.1 / Minecraft 1.21.1)
+# Neo Tinkers' addon bridge: legacy rewrite rules (Forge 1.20.1 / Minecraft 1.20.1 -> NeoForge 21.1 / Minecraft 1.21.1)
 # Format: bridge/docs/code-addons.md section 2. Names are Mojang 1.20.1 names with the addon's own Forge types.
 # Sections: 3 Minecraft types, 4 Minecraft members, 5 Tinkers and Mantle. Forge rules (1, 2): legacy-rules-forge.txt.
 
@@ -251,7 +251,7 @@ method net/minecraft/world/level/block/entity/BannerPattern getHashname ()Ljava/
 method net/minecraft/world/level/block/entity/BannerPattern byHash (Ljava/lang/String;)Lnet/minecraft/core/Holder; -> static neotinkers/legacy/mc/LegacyBanners byHash
 # client: ArmPose.create became an enum extension; the runtime has spare poses
 method net/minecraft/client/model/HumanoidModel$ArmPose create (Ljava/lang/String;ZLnet/minecraftforge/client/IArmPoseTransformer;)Lnet/minecraft/client/model/HumanoidModel$ArmPose; -> static neotinkers/legacy/mc/client/LegacyArmPoses create
-# recipes: the old matches(Container, Level) of Tinkers station recipes is never called (Neo Tinkers matches through its container)
+# recipes: the old matches(Container, Level) of Tinkers station recipes is never called (Neo Tinkers' matches through its container)
 dropped net/minecraft/world/item/crafting/Recipe matches (Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z
 
 ########## 5. Tinkers and Mantle ##########
@@ -262,9 +262,9 @@ method slimeknights/tconstruct/library/tools/helper/TooltipBuilder addWithAttrib
 # punch and impaling are data driven modifiers now (DynamicModifier is a StaticModifier, so callers keep working)
 field slimeknights/tconstruct/tools/TinkerModifiers punch Lslimeknights/tconstruct/library/modifiers/util/StaticModifier; -> punch Lslimeknights/tconstruct/library/modifiers/util/DynamicModifier;
 field slimeknights/tconstruct/tools/TinkerModifiers impaling Lslimeknights/tconstruct/library/modifiers/util/StaticModifier; -> impaling Lslimeknights/tconstruct/library/modifiers/util/DynamicModifier;
-# entity modifier data: the capability is a data attachment in Neo Tinkers
+# entity modifier data: the capability is a data attachment in Neo Tinkers'
 field slimeknights/tconstruct/library/tools/capability/TinkerDataCapability CAPABILITY Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/tinkers/LegacyTinkers tinkerDataCapability
-# tool capabilities are registered by Neo Tinkers for every modifiable item; per stack providers are gone
+# tool capabilities are registered by Neo Tinkers' for every modifiable item; per stack providers are gone
 new slimeknights/tconstruct/library/tools/capability/ToolCapabilityProvider (Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/tinkers/LegacyTinkers toolCapabilityProvider
 unused initCapabilities
 # Mantle books: the 1.20.1 component adapter stand-in (null) is skipped, Neo Mantle has its own
