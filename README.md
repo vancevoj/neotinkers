@@ -1,6 +1,6 @@
 # Neo Tinkers'
 
-**Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** port of **Tinkers' Construct 3**. This port is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
+**Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** version of **Tinkers' Construct 3**. It is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
 
 Full content credit for the mod goes to SlimeKnights. I take no credit for any of the original work. This project is in no way endorsed by or affiliated with SlimeKnights.
 
