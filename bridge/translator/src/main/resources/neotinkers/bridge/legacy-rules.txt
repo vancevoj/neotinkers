@@ -678,3 +678,9 @@ method slimeknights/tconstruct/common/network/TinkerNetwork sendToTracking (Ljav
 # AutoSizedGUI: 1.20.1 addons were built against 1.0.9, JSON More 1.21.1 bundles 1.0.6c; the runtime adds the 1.0.9 screen API
 type qikahome/autosizedgui/screen/AutoSizedContainerScreen neotinkers/legacy/compat/autosizedgui/LegacyAutoSizedContainerScreen
 
+# --- GeckoLib 4 for 1.20.1 to GeckoLib 4.9 for 1.21.1: the core packages were folded into the main ones ---
+type software/bernie/geckolib/core/animatable/model/CoreGeoBone software/bernie/geckolib/cache/object/GeoBone
+type software/bernie/geckolib/core/object/PlayState         software/bernie/geckolib/animation/PlayState
+type software/bernie/geckolib/core/state/                   software/bernie/geckolib/animation/state/
+type software/bernie/geckolib/core/animatable/              software/bernie/geckolib/animatable/
+type software/bernie/geckolib/core/animation/               software/bernie/geckolib/animation/
