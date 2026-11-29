@@ -10,6 +10,8 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 Under development: the newest fixes and changes, which can make it less stable.
 
+Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
+
 ## Download
 
 Get **both** Neo Tinkers' and Neo Mantle for the same Minecraft version.
