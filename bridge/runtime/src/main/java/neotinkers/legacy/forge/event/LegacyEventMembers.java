@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
@@ -52,13 +53,43 @@ public final class LegacyEventMembers {
         event.add((EntityType<? extends LivingEntity>) type, BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute));
     }
 
-    /** Forge's creative tab event took suppliers (registry objects) */
+    /*
+     * Forge's creative tab event kept one entry when an addon added the same stack twice; NeoForge's throws and the whole
+     * tab fails. These keep the first one, as Forge did. Forge's event also took suppliers (registry objects).
+     */
+
     public static void accept(BuildCreativeModeTabContentsEvent event, Supplier<? extends ItemLike> item) {
-        event.accept(item.get());
+        accept(event, new ItemStack(item.get()), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
     }
 
     public static void accept(BuildCreativeModeTabContentsEvent event, Supplier<? extends ItemLike> item, CreativeModeTab.TabVisibility visibility) {
-        event.accept(item.get(), visibility);
+        accept(event, new ItemStack(item.get()), visibility);
+    }
+
+    public static void accept(BuildCreativeModeTabContentsEvent event, ItemLike item) {
+        accept(event, new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+    }
+
+    public static void accept(BuildCreativeModeTabContentsEvent event, ItemLike item, CreativeModeTab.TabVisibility visibility) {
+        accept(event, new ItemStack(item), visibility);
+    }
+
+    public static void accept(BuildCreativeModeTabContentsEvent event, ItemStack stack) {
+        accept(event, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+    }
+
+    public static void accept(BuildCreativeModeTabContentsEvent event, ItemStack stack, CreativeModeTab.TabVisibility visibility) {
+        try {
+            event.accept(stack, visibility);
+        } catch (IllegalArgumentException e) {
+            // already in the tab: Forge kept the first one
+        }
+    }
+
+    public static void acceptAll(BuildCreativeModeTabContentsEvent event, java.util.Collection<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            accept(event, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        }
     }
 
     /** Forge's register(name, value) used the namespace of the mod handling the event */

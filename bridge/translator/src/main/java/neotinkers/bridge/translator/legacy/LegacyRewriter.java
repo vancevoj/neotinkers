@@ -360,7 +360,8 @@ public final class LegacyRewriter {
                 count("method renamed");
             }
             case STATIC -> {
-                String helperDesc = mi.getOpcode() == Opcodes.INVOKESTATIC ? mi.desc : Descriptors.withReceiver(r.owner(), mi.desc);
+                String helperDesc = r.newDesc() != null ? r.newDesc()
+                        : mi.getOpcode() == Opcodes.INVOKESTATIC ? mi.desc : Descriptors.withReceiver(r.owner(), mi.desc);
                 boolean superCall = mi.getOpcode() == Opcodes.INVOKESPECIAL;
                 mi.setOpcode(Opcodes.INVOKESTATIC);
                 mi.owner = r.newOwner();
@@ -451,7 +452,8 @@ public final class LegacyRewriter {
                     }
                     if (r.action() == Action.STATIC) {
                         count("method reference to static helper");
-                        String desc = h.getTag() == Opcodes.H_INVOKESTATIC ? h.getDesc() : Descriptors.withReceiver(r.owner(), h.getDesc());
+                        String desc = r.newDesc() != null ? r.newDesc()
+                                : h.getTag() == Opcodes.H_INVOKESTATIC ? h.getDesc() : Descriptors.withReceiver(r.owner(), h.getDesc());
                         return new Handle(Opcodes.H_INVOKESTATIC, r.newOwner(), r.newName(), desc, false);
                     }
                 }
