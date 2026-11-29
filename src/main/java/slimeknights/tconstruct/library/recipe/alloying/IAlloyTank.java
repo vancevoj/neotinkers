@@ -21,9 +21,18 @@ public interface IAlloyTank extends IEmptyContainer, RecipeInput {
     return ItemStack.EMPTY;
   }
 
-  /** Resolves the clash between {@link RecipeInput#isEmpty()} and the legacy container */
+  /**
+   * Resolves the clash between {@link RecipeInput#isEmpty()} and the legacy container. Empty only when every tank is empty:
+   * recipe lookups ({@link net.minecraft.world.item.crafting.RecipeMap#getRecipesFor}) skip inputs that report empty,
+   * so a tank always reporting empty never found an alloy recipe in the smeltery or foundry.
+   */
   @Override
   default boolean isEmpty() {
+    for (int i = 0; i < getTanks(); i++) {
+      if (!getFluidInTank(i).isEmpty()) {
+        return false;
+      }
+    }
     return true;
   }
 

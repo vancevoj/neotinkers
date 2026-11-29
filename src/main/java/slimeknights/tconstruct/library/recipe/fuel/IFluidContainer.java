@@ -3,6 +3,7 @@ package slimeknights.tconstruct.library.recipe.fuel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import slimeknights.mantle.recipe.container.IEmptyContainer;
 
 /**
@@ -27,9 +28,12 @@ public interface IFluidContainer extends IEmptyContainer, RecipeInput {
     return ItemStack.EMPTY;
   }
 
-  /** Resolves the clash between {@link RecipeInput#isEmpty()} and the legacy container */
+  /**
+   * Resolves the clash between {@link RecipeInput#isEmpty()} and the legacy container. Empty only without a fluid, as recipe
+   * lookups skip inputs that report empty.
+   */
   @Override
   default boolean isEmpty() {
-    return true;
+    return getFluid() == Fluids.EMPTY;
   }
 }
