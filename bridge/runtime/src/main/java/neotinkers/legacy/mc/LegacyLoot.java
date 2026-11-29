@@ -14,6 +14,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.MapLike;
 import com.mojang.serialization.RecordBuilder;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import java.util.Map;
@@ -88,5 +89,14 @@ public final class LegacyLoot {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static LootItemFunctionType functionType(LootSerializer serializer) {
         return new LootItemFunctionType(codec(serializer));
+    }
+
+    /** 1.20.1 {@code LootContext.getResolver()}: loot tables of the context's server */
+    public static LootDataManager getResolver(LootContext context) {
+        return LootDataManager.of(context.getLevel().getServer());
+    }
+
+    public static LootContext create(LootContext.Builder builder, ResourceLocation randomSequence) {
+        return builder.create(java.util.Optional.ofNullable(randomSequence));
     }
 }

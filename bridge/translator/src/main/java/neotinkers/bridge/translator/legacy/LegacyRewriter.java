@@ -266,19 +266,28 @@ public final class LegacyRewriter {
     }
 
     /**
-     * A type rename can turn an interface into a class or back (1.20.1 {@code BlockSource} was an interface, the
-     * 1.21.1 one is a record): calls on it get the invoke instruction that matches the final owner.
+     * A type rename, or a library change, can turn an interface into a class or back (1.20.1 {@code BlockSource} was an
+     * interface, the 1.21.1 one is a record; DFU's {@code DataResult} was a class and is an interface now): calls on it
+     * get the invoke instruction, and static calls the interface flag, that match the final owner.
      */
     private void fixInvokeKind(MethodInsnNode mi) {
-        if (mi.getOpcode() != Opcodes.INVOKEVIRTUAL && mi.getOpcode() != Opcodes.INVOKEINTERFACE) {
+        int op = mi.getOpcode();
+        if (op != Opcodes.INVOKEVIRTUAL && op != Opcodes.INVOKEINTERFACE && op != Opcodes.INVOKESTATIC) {
             return;
         }
         String finalOwner = rules.mapType(mi.owner);
-        if (finalOwner.equals(mi.owner) || finalOwner.startsWith("[")) {
+        if (finalOwner.startsWith("[") || addon.containsKey(mi.owner)) {
             return;
         }
         Hierarchy.Node n = hierarchy.node(finalOwner);
         if (n == null) {
+            return;
+        }
+        if (op == Opcodes.INVOKESTATIC) {
+            if (mi.itf != n.isInterface()) {
+                mi.itf = n.isInterface();
+                count("invoke kind fixed");
+            }
             return;
         }
         if (n.isInterface() && mi.getOpcode() == Opcodes.INVOKEVIRTUAL) {

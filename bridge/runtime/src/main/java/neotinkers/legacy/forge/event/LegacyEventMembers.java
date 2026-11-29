@@ -97,4 +97,8 @@ public final class LegacyEventMembers {
     public static void register(RegisterEvent.RegisterHelper helper, String name, Object value) {
         helper.register(ResourceLocation.fromNamespaceAndPath(ModLoadingContext.get().getActiveNamespace(), name), value);
     }
+
+    public static neotinkers.legacy.forge.common.util.MutableHashedLinkedMap getEntries(BuildCreativeModeTabContentsEvent event) {
+        return neotinkers.legacy.forge.common.util.MutableHashedLinkedMap.of(event);
+    }
 }

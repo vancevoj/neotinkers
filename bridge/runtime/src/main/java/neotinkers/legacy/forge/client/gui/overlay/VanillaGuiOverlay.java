@@ -61,4 +61,10 @@ public enum VanillaGuiOverlay {
     public static ResourceLocation layerId(ResourceLocation forgeId) {
         return BY_FORGE_ID.getOrDefault(forgeId, forgeId);
     }
+
+    /** Forge's {@code type()}: the named overlay; drawing goes through the NeoForge layer, so the overlay itself draws nothing */
+    public NamedGuiOverlay type() {
+        return new NamedGuiOverlay(id(), (gui, graphics, partialTick, width, height) -> {
+        });
+    }
 }
