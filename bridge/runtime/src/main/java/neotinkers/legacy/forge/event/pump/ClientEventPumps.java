@@ -15,6 +15,9 @@ public final class ClientEventPumps {
 
     public static void register() {
         IEventBus bus = NeoForge.EVENT_BUS;
+        // recipes the server sent, decoded by 1.20.1 serializers: real ids into their fields
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.client.event.RecipesUpdatedEvent.class,
+                e -> neotinkers.legacy.mc.LegacyRecipeCodecs.fixIds(e.getRecipeManager()));
         bus.addListener(EventPriority.NORMAL, false, ClientTickEvent.Pre.class, e -> bus.post(new TickEvent.ClientTickEvent(Phase.START)));
         bus.addListener(EventPriority.NORMAL, false, ClientTickEvent.Post.class, e -> bus.post(new TickEvent.ClientTickEvent(Phase.END)));
         bus.addListener(EventPriority.NORMAL, false, RenderFrameEvent.Pre.class,

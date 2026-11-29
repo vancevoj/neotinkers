@@ -185,4 +185,21 @@ method net/minecraftforge/fluids/FluidStack getTag ()Lnet/minecraft/nbt/Compound
 # conditions take lists
 new net/minecraftforge/common/crafting/conditions/OrCondition ([Lnet/minecraftforge/common/crafting/conditions/ICondition;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc orCondition
 new net/minecraftforge/common/crafting/conditions/AndCondition ([Lnet/minecraftforge/common/crafting/conditions/ICondition;)V -> static neotinkers/legacy/forge/common/LegacyForgeMisc andCondition
-
+# global loot modifiers: codec() returned a Codec, 1.21.1 wants a MapCodec (record codecs are map codecs inside)
+override net/minecraftforge/common/loot/IGlobalLootModifier codec ()Lcom/mojang/serialization/Codec; -> codec ()Lcom/mojang/serialization/MapCodec; ret neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
+# entity spawn data: NeoForge's interface reads and writes a registry buffer
+type net/minecraftforge/entity/IEntityAdditionalSpawnData  net/neoforged/neoforge/entity/IEntityWithComplexSpawn
+override net/minecraftforge/entity/IEntityAdditionalSpawnData writeSpawnData (Lnet/minecraft/network/FriendlyByteBuf;)V -> writeSpawnData (Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+override net/minecraftforge/entity/IEntityAdditionalSpawnData readSpawnData (Lnet/minecraft/network/FriendlyByteBuf;)V -> readSpawnData (Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+# block entity capabilities: NeoForge invalidates them itself, and calls the hook by its new name
+method net/minecraft/world/level/block/entity/BlockEntity invalidateCaps ()V -> invalidateCapabilities
+override net/minecraft/world/level/block/entity/BlockEntity invalidateCaps ()V -> invalidateCapabilities ()V
+# ModLoader methods are static
+method net/minecraftforge/fml/ModLoader get ()Lnet/minecraftforge/fml/ModLoader; -> static neotinkers/legacy/forge/fml/LegacyModLoader get
+method net/minecraftforge/fml/ModLoader postEvent (Lnet/minecraftforge/eventbus/api/Event;)V -> static neotinkers/legacy/forge/fml/LegacyModLoader postEvent
+# NeoForge 1.21 tag names are singular
+field net/minecraftforge/common/Tags$Items TOOLS_FISHING_RODS * -> TOOLS_FISHING_ROD
+field net/minecraftforge/common/Tags$Items TOOLS_BOWS * -> TOOLS_BOW
+field net/minecraftforge/common/Tags$Items TOOLS_CROSSBOWS * -> TOOLS_CROSSBOW
+field net/minecraftforge/common/Tags$Items TOOLS_SHIELDS * -> TOOLS_SHIELD
+field net/minecraftforge/common/Tags$Items TOOLS_TRIDENTS * -> TOOLS_SPEAR

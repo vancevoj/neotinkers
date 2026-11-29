@@ -109,6 +109,7 @@ public final class LegacyRewriter {
     public boolean rewrite(ClassNode c) {
         int before = total();
         renameAnnotationEnums(c);
+        swapInterfaces(c);
         Map<String, MethodNode> superBridges = new LinkedHashMap<>();
         for (MethodNode m : new ArrayList<>(c.methods)) {
             if (m.instructions != null && m.instructions.size() > 0) {
@@ -117,6 +118,7 @@ public final class LegacyRewriter {
         }
         c.methods.addAll(superBridges.values());
         addOverrideBridges(c);
+        implementMissing(c);
         adaptModConstructor(c);
         dropListenersOfMissingEvents(c);
         dropEmptySubscriber(c);
@@ -782,6 +784,81 @@ public final class LegacyRewriter {
             }
             c.methods.remove(m);
             count("listener for a missing event dropped");
+        }
+    }
+
+    /**
+     * Methods 1.21.1 made abstract (AbstractArrow.getDefaultPickupItem...): a concrete addon class that neither declares
+     * one nor inherits one from an addon or game superclass gets a method calling the rule's helper with this.
+     */
+    private void implementMissing(ClassNode c) {
+        if ((c.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) != 0 || rules.implementRules().isEmpty()) {
+            return;
+        }
+        for (String[] r : rules.implementRules()) {
+            String owner = rules.mapType(r[0]);
+            String self = rules.mapType(c.name);
+            if (self.equals(owner) || !hierarchy.isSubtype(self, owner) || inheritsMethod(c, owner, r[1], r[2])) {
+                continue;
+            }
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, r[1], r[2], null, null);
+            Type[] args = Type.getArgumentTypes(r[2]);
+            Type ret = Type.getReturnType(r[2]);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            int slot = 1;
+            StringBuilder helperDesc = new StringBuilder("(L").append(r[0]).append(';');
+            for (Type a : args) {
+                m.instructions.add(new VarInsnNode(a.getOpcode(Opcodes.ILOAD), slot));
+                slot += a.getSize();
+                helperDesc.append(a.getDescriptor());
+            }
+            helperDesc.append(')').append(ret.getDescriptor());
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, r[3], r[4], helperDesc.toString(), false));
+            m.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+            c.methods.add(m);
+            count("missing method implemented");
+        }
+    }
+
+    /** True when the class or a superclass below {@code owner} (addon or game) declares the method. */
+    private boolean inheritsMethod(ClassNode c, String owner, String name, String desc) {
+        if (hasMethod(c, name, desc)) {
+            return true;
+        }
+        String sup = c.superName;
+        while (sup != null) {
+            String mapped = rules.mapType(sup);
+            if (mapped.equals(owner)) {
+                return false;
+            }
+            ClassNode a = addon.get(sup);
+            if (a != null) {
+                if (hasMethod(a, name, desc)) {
+                    return true;
+                }
+                sup = a.superName;
+                continue;
+            }
+            if (declaresMethod.test(mapped, name + desc)) {
+                return true;
+            }
+            Hierarchy.Node n = hierarchy.node(mapped);
+            sup = n == null ? null : n.superName();
+        }
+        return false;
+    }
+
+    /** Interfaces the class implements directly that have a runtime adapter (1.20.1 recipe serializers...). */
+    private void swapInterfaces(ClassNode c) {
+        if (c.interfaces == null || (c.access & Opcodes.ACC_INTERFACE) != 0) {
+            return;
+        }
+        for (int i = 0; i < c.interfaces.size(); i++) {
+            String swap = rules.implementsSwap(c.interfaces.get(i));
+            if (swap != null) {
+                c.interfaces.set(i, swap);
+                count("interface swapped for its adapter");
+            }
         }
     }
 

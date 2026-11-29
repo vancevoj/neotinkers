@@ -2,11 +2,14 @@ package neotinkers.legacy.mc;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.IdMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -14,11 +17,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -30,6 +37,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.EffectCures;
 
+import java.io.File;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -235,5 +244,82 @@ public final class LegacyEntity {
 
     public static boolean isValidResourceLocation(String id) {
         return ResourceLocation.tryParse(id) != null;
+    }
+
+    /* arrows: 1.21.1 constructors take the pickup and weapon stacks, the default pickup item is abstract */
+
+    /** The pickup stack for 1.20.1 arrow constructors: pickups go through the arrow's own getPickupItem(), as on 1.20.1 */
+    public static ItemStack noPickup() {
+        return ItemStack.EMPTY;
+    }
+
+    /** No weapon is known for 1.20.1 arrow constructors */
+    public static ItemStack noWeapon() {
+        return null;
+    }
+
+    private static java.lang.reflect.Method pickupItem;
+
+    /** getDefaultPickupItem for 1.20.1 arrows: their getPickupItem(), or nothing while they are still being built */
+    public static ItemStack defaultPickup(AbstractArrow arrow) {
+        try {
+            if (pickupItem == null) {
+                java.lang.reflect.Method m = AbstractArrow.class.getDeclaredMethod("getPickupItem");
+                m.setAccessible(true);
+                pickupItem = m;
+            }
+            Object stack = pickupItem.invoke(arrow);
+            return stack instanceof ItemStack s ? s : ItemStack.EMPTY;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /** 1.20.1 ArrowItem.isInfinite: infinity on the bow and a plain arrow */
+    public static boolean isInfinite(ArrowItem arrow, ItemStack ammo, ItemStack bow, Player player) {
+        return arrow.getClass() == ArrowItem.class && LegacyEnchantments.getItemEnchantmentLevel(
+                LegacyEnchantments.resolve(Enchantments.INFINITY), bow) > 0;
+    }
+
+    /** NeoForge entities spawn through their own packet; the client factory is not needed */
+    public static <T extends Entity> EntityType.Builder<T> setCustomClientFactory(EntityType.Builder<T> builder, Object factory) {
+        return builder;
+    }
+
+    public static boolean hasAttribute(AttributeMap map, Attribute attribute) {
+        return map.hasAttribute(LegacyAttributes.holder(attribute));
+    }
+
+    public static int getKnockbackBonus(LivingEntity entity) {
+        return LegacyEnchantments.getEnchantmentLevel(LegacyEnchantments.resolve(Enchantments.KNOCKBACK), entity);
+    }
+
+    public static float getSneakingSpeedBonus(LivingEntity entity) {
+        return LegacyEnchantments.getEnchantmentLevel(LegacyEnchantments.resolve(Enchantments.SWIFT_SNEAK), entity) * 0.15F;
+    }
+
+    public static File getServerDirectory(MinecraftServer server) {
+        return server.getServerDirectory().toFile();
+    }
+
+    public static void setCurativeItems(MobEffectInstance instance, List<ItemStack> items) {
+        instance.getCures().clear();
+        for (ItemStack stack : items) {
+            if (stack.is(Items.MILK_BUCKET)) {
+                instance.getCures().add(EffectCures.MILK);
+            } else if (stack.is(Items.HONEY_BOTTLE)) {
+                instance.getCures().add(EffectCures.HONEY);
+            }
+        }
+    }
+
+    public static Object readById(FriendlyByteBuf buf, IdMap<?> map) {
+        int id = buf.readVarInt();
+        return id == -1 ? null : map.byId(id);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void writeId(FriendlyByteBuf buf, IdMap map, Object value) {
+        buf.writeVarInt(value == null ? -1 : map.getId(value));
     }
 }

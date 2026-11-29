@@ -102,6 +102,10 @@ public final class LegacyRules {
     private final Map<String, List<OverrideRule>> overrides = new HashMap<>();
     /** owner + oldDesc -> super/this constructor adapter. */
     private final Map<String, SuperCtorRule> superCtors = new HashMap<>();
+    /** Methods 1.21.1 made abstract that 1.20.1 addon classes lack: owner, name, desc, helper owner, helper name */
+    private final List<String[]> implementRules = new ArrayList<>();
+    /** Interfaces an addon class implements directly that are swapped for a runtime adapter interface */
+    private final Map<String, String> implementsSwaps = new HashMap<>();
     /** owner + " " + old field descriptor -> field names (empty: every field) that are Holders in 1.21.1. */
     private final Map<String, java.util.Set<String>> unwrap = new HashMap<>();
     /** owner + " " + old field descriptor -> the 1.21.1 field descriptor (a Holder type). */
@@ -307,6 +311,19 @@ public final class LegacyRules {
                 need(t, 4);
                 collectHooks.add(new String[] {t[1], t[2], t[3]});
             }
+            case "implement" -> {
+                // implement <owner> <name> <desc> -> static <helper owner> <helper name>: a concrete addon subclass of owner
+                // that has no such method gets one calling helper(this, args...)
+                need(t, 8);
+                implementRules.add(new String[] {t[1], t[2], t[3], t[6], t[7]});
+            }
+            case "implements" -> {
+                // implements <old interface> -> <adapter interface>: an addon class implementing the interface directly
+                // implements the adapter instead (it extends the interface and adds the 1.21.1 methods as defaults over
+                // the 1.20.1 ones the class still has)
+                need(t, 4);
+                implementsSwaps.put(t[1], t[3]);
+            }
             case "dropinject" -> {
                 // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
                 need(t, 3);
@@ -472,6 +489,15 @@ public final class LegacyRules {
     /** True when injections into {@code owner.name} are to be dropped (owner as the addon names it). */
     public boolean isDroppedInjection(String owner, String name) {
         return droppedInjections.contains(owner + "." + name);
+    }
+
+    public List<String[]> implementRules() {
+        return implementRules;
+    }
+
+    /** Adapter interface for an interface an addon class implements directly, or null */
+    public String implementsSwap(String iface) {
+        return implementsSwaps.get(iface);
     }
 
     public boolean hasOverrides() {
