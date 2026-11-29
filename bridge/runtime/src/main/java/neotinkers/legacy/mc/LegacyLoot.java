@@ -99,4 +99,29 @@ public final class LegacyLoot {
     public static LootContext create(LootContext.Builder builder, ResourceLocation randomSequence) {
         return builder.create(java.util.Optional.ofNullable(randomSequence));
     }
+
+    /** A {@code BuiltInLootTables} constant read the 1.20.1 way: the 1.21.1 constant is a ResourceKey. */
+    public static ResourceLocation location(net.minecraft.resources.ResourceKey<?> key) {
+        return key.location();
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> key(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
+    /** {@code EntityType.getDefaultLootTable()} returned the table id. */
+    public static ResourceLocation defaultLootTable(net.minecraft.world.entity.EntityType<?> type) {
+        return type.getDefaultLootTable().location();
+    }
+
+    /** Static {@code RandomizableContainerBlockEntity.setLootTable(level, random, pos, id)}. */
+    public static void setLootTable(net.minecraft.world.level.BlockGetter level, net.minecraft.util.RandomSource random,
+                                    net.minecraft.core.BlockPos pos, ResourceLocation id) {
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, random, pos, key(id));
+    }
+
+    /** {@code RandomizableContainerBlockEntity.setLootTable(id, seed)}. */
+    public static void setLootTable(net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container, ResourceLocation id, long seed) {
+        container.setLootTable(key(id), seed);
+    }
 }

@@ -47,6 +47,8 @@ class LegacyRewriteTest {
             implements net/minecraft/world/item/crafting/RecipeSerializer -> legacy/LegacyRecipeSerializer
             samret legacy/CodecType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv legacy/Codecs.mapCodec
             implement net/minecraft/world/item/Item getDefaultThing ()Lnet/minecraft/world/item/ItemStack; -> static legacy/Items defaultThing
+            implement legacy/IFormula getUsedInputs ()[Z -> static legacy/Formulas usedInputs (Ljava/lang/Object;)[Z
+            implement net/minecraft/world/item/Item getModifiers ()I -> static legacy/Items modifiers if getModifiers (Lnet/minecraft/world/entity/EquipmentSlot;)I
             superctor net/minecraft/world/item/SwordItem (Lnet/minecraft/world/item/Tier;IFLnet/minecraft/world/item/Item$Properties;)V -> (Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V ops conv:legacy/Items.toolArgs:(IFLnet/minecraft/world/item/Item$Properties;)Llegacy/Items$ToolArgs;,dup2,conv:legacy/Items.swordProperties:(Lnet/minecraft/world/item/Tier;Llegacy/Items$ToolArgs;)Lnet/minecraft/world/item/Item$Properties;,swap,pop
             type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
             new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
@@ -65,6 +67,7 @@ class LegacyRewriteTest {
     private static Hierarchy.Node target(String name) {
         return switch (name) {
             case PLAYER -> new Hierarchy.Node(ENTITY, List.of(), false);
+            case "legacy/IFormula" -> new Hierarchy.Node("java/lang/Object", List.of(), true);
             case ENTITY, ITEM, STACK, RL, WIDGET, SCREEN, "net/minecraft/core/dispenser/NewSource" -> new Hierarchy.Node("java/lang/Object", List.of(), false);
             default -> null;
         };
@@ -479,5 +482,23 @@ class LegacyRewriteTest {
         MethodInsnNode toAddon = (MethodInsnNode) insns(method(out.get("addon/SubScreen"), "render")).get(5);
         assertEquals(Opcodes.INVOKESPECIAL, toAddon.getOpcode(), "a super call reaching an addon override stays");
         assertEquals("addon/MyScreen", toAddon.owner);
+    }
+
+    @Test
+    void implementRulesTakeAnExplicitHelperDescriptor() {
+        ClassNode formula = newClass("addon/MyFormula", "java/lang/Object");
+        formula.interfaces.add("legacy/IFormula");
+        ClassNode item = newClass("addon/MyItem", ITEM);
+        MethodVisitor mv = item.visitMethod(Opcodes.ACC_PUBLIC, "getModifiers", "(Lnet/minecraft/world/entity/EquipmentSlot;)I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        Map<String, ClassNode> out = translate(formula, item);
+        MethodInsnNode explicit = (MethodInsnNode) insns(method(out.get("addon/MyFormula"), "getUsedInputs")).get(1);
+        assertEquals("(Ljava/lang/Object;)[Z", explicit.desc);
+        MethodNode added = out.get("addon/MyItem").methods.stream().filter(m -> m.name.equals("getModifiers") && m.desc.equals("()I")).findFirst().orElseThrow();
+        assertEquals("(Lnet/minecraft/world/item/Item;)I", ((MethodInsnNode) insns(added).get(1)).desc, "the if descriptor is not a helper descriptor");
     }
 }

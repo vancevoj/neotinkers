@@ -106,4 +106,23 @@ public final class LegacyTinkers {
     public static Capability<slimeknights.tconstruct.library.tools.nbt.ModDataNBT> persistentDataCapability() {
         return PERSISTENT_DATA;
     }
+
+    /** {@code ProtectionModifierHook.getProtectionCap(living, capability)}: the capability was a LazyOptional on Forge. */
+    public static double getProtectionCap(net.minecraft.world.entity.LivingEntity living,
+                                          neotinkers.legacy.forge.common.util.LazyOptional<TinkerDataCapability.Holder> capability) {
+        return slimeknights.tconstruct.library.modifiers.hook.armor.ProtectionModifierHook.getProtectionCap(living,
+                capability == null ? null : capability.orElse(null));
+    }
+
+    /** {@code EnchantmentModule.builder(enchantment)}: Neo Tinkers' takes the holder. */
+    public static slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule.Builder enchantmentModuleBuilder(
+            net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        return slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule.builder(LegacyEnchantments.holder(enchantment));
+    }
+
+    /** {@code super.onBlockStartBreak(stack, pos, player)} on a Tinkers tool: Neo Tinkers' breaks blocks in the break event; false lets it run. */
+    public static boolean onBlockStartBreak(slimeknights.tconstruct.library.tools.item.ModifiableItem item, net.minecraft.world.item.ItemStack stack,
+                                            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return false;
+    }
 }

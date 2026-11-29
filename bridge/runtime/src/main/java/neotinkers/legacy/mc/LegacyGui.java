@@ -44,4 +44,37 @@ public final class LegacyGui {
     public static void moveCursorToStart(EditBox box) {
         box.moveCursorToStart(false);
     }
+
+    /** The arguments of a 1.20.1 {@code Checkbox(x, y, width, height, message, selected)} after x, y and width, while adapted */
+    public record CheckboxArgs(net.minecraft.network.chat.Component message, boolean selected) {
+    }
+
+    public static CheckboxArgs checkboxArgs(int height, net.minecraft.network.chat.Component message, boolean selected) {
+        return new CheckboxArgs(message, selected);
+    }
+
+    public static net.minecraft.network.chat.Component checkboxMessage(CheckboxArgs args) {
+        return args.message();
+    }
+
+    public static net.minecraft.client.gui.Font checkboxFont(CheckboxArgs args) {
+        return net.minecraft.client.Minecraft.getInstance().font;
+    }
+
+    public static boolean checkboxSelected(CheckboxArgs args) {
+        return args.selected();
+    }
+
+    /** 1.20.1 checkboxes had no change listener (subclasses overrode onPress) */
+    public static net.minecraft.client.gui.components.Checkbox.OnValueChange checkboxOnChange(CheckboxArgs args) {
+        return (box, value) -> {
+        };
+    }
+
+    /** {@code new Checkbox(x, y, width, height, message, selected)}: built with 1.21.1's builder (the height follows the font). */
+    public static net.minecraft.client.gui.components.Checkbox checkbox(int x, int y, int width, int height, net.minecraft.network.chat.Component message,
+                                                                        boolean selected) {
+        return net.minecraft.client.gui.components.Checkbox.builder(message, net.minecraft.client.Minecraft.getInstance().font)
+                .pos(x, y).maxWidth(width).selected(selected).build();
+    }
 }

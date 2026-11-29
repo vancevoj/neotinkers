@@ -84,4 +84,22 @@ public final class LegacyClient {
             value = o;
         }
     }
+
+    /** {@code RenderLevelStageEvent.getPartialTick()} returned the frame's partial tick. */
+    public static float renderStagePartialTick(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        return event.getPartialTick().getGameTimeDeltaPartialTick(false);
+    }
+
+    /** {@code new PostChain(textures, resources, target, id)}: the resources argument is a ResourceProvider now. */
+    public static net.minecraft.client.renderer.PostChain postChain(net.minecraft.client.renderer.texture.TextureManager textures,
+            net.minecraft.server.packs.resources.ResourceManager resources, com.mojang.blaze3d.pipeline.RenderTarget target,
+            net.minecraft.resources.ResourceLocation id) throws java.io.IOException {
+        return new net.minecraft.client.renderer.PostChain(textures, resources, target, id);
+    }
+
+    /** {@code MobEffectTextureManager.get(effect)}: takes the holder now. */
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite effectSprite(net.minecraft.client.resources.MobEffectTextureManager textures,
+            net.minecraft.world.effect.MobEffect effect) {
+        return textures.get(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect));
+    }
 }

@@ -147,6 +147,21 @@ final class LegacyMixins {
                     return true;
                 }
                 Selector out = renamed(owner, sel);
+                if (out.desc == null && a.desc.equals(INJECT) && capturedArgs(handler) > 0) {
+                    // a selector by name only into a method whose parameters changed: the override rule gives the old signature
+                    OverrideRule byName = overrideRuleByName(owner, out.name);
+                    if (byName != null) {
+                        out = new Selector(out.owner, out.name, byName.oldDesc());
+                    } else {
+                        // the target gained an overload since the addon was built (ToolDamageUtil.damage with a cause):
+                        // Mixin would take the first one by name, the handler was written for the one its arguments match
+                        String only = overloadForHandler(rules.mapType(owner), out.name, handler);
+                        if (only != null) {
+                            out = new Selector(out.owner, out.name, only);
+                            count("mixin injector given its overload");
+                        }
+                    }
+                }
                 String retargetedFrom = null;
                 OverrideRule ov = null;
                 if (out.desc != null && !declares.test(rules.mapType(owner), out.name + rules.mapDesc(out.desc))) {
@@ -316,6 +331,46 @@ final class LegacyMixins {
         return Type.getReturnType(rules.mapDesc(oldDesc)).equals(Type.getReturnType(rules.mapDesc(newDesc)));
     }
 
+    /**
+     * When a class outside the addon has several methods of that name, the descriptor (final names) of the one whose
+     * parameters are the handler's captured arguments; null when there are not several or not exactly one fits.
+     */
+    private String overloadForHandler(String finalOwner, String name, MethodNode handler) {
+        int captured = capturedArgs(handler);
+        if (captured <= 0) {
+            return null;
+        }
+        Type[] handlerArgs = Type.getArgumentTypes(rules.mapDesc(handler.desc));
+        List<String> candidates = new ArrayList<>();
+        for (String nd : methodsOf.apply(finalOwner)) {
+            int p = nd.indexOf('(');
+            if (nd.substring(0, p).equals(name)) {
+                candidates.add(nd.substring(p));
+            }
+        }
+        if (candidates.size() < 2) {
+            return null;
+        }
+        String found = null;
+        for (String desc : candidates) {
+            Type[] args = Type.getArgumentTypes(desc);
+            if (args.length != captured) {
+                continue;
+            }
+            boolean same = true;
+            for (int i = 0; i < captured && same; i++) {
+                same = args[i].equals(handlerArgs[i]);
+            }
+            if (same) {
+                if (found != null) {
+                    return null;
+                }
+                found = desc;
+            }
+        }
+        return found;
+    }
+
     /** The descriptor of the only method with this name and return type in the class, or null. */
     private String uniqueByName(String finalOwner, String name, String finalReturn) {
         String found = null;
@@ -401,6 +456,20 @@ final class LegacyMixins {
             }
         }
         return null;
+    }
+
+    /** The one override rule for a method of that name on the owner, or null (none or several). */
+    private OverrideRule overrideRuleByName(String owner, String name) {
+        OverrideRule found = null;
+        for (OverrideRule r : rules.overrideRulesNamed(name)) {
+            if (ownerMatches(r.owner(), owner)) {
+                if (found != null) {
+                    return null;
+                }
+                found = r;
+            }
+        }
+        return found;
     }
 
     private OverrideRule overrideRule(String owner, String name, String oldDesc) {

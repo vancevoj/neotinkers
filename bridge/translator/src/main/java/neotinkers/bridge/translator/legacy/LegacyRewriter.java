@@ -333,7 +333,7 @@ public final class LegacyRewriter {
             mi.setOpcode(Opcodes.INVOKESTATIC);
             mi.owner = r.newOwner();
             mi.name = r.newName();
-            mi.desc = Descriptors.factory(r.owner(), r.desc());
+            mi.desc = r.newDesc() != null ? r.newDesc() : Descriptors.factory(r.owner(), r.desc());
             mi.itf = false;
             count("constructor to factory");
             return;
@@ -416,7 +416,8 @@ public final class LegacyRewriter {
             }
             count("field renamed");
         }
-        if (fi.getOpcode() != Opcodes.GETSTATIC) {
+        if (fi.getOpcode() != Opcodes.GETSTATIC || (r != null && !r.newOwner().equals(r.owner()))) {
+            // a constant moved to a helper (BuiltInLootTables.EMPTY, Potions.EMPTY) already has the old type
             return;
         }
         if (rules.unwraps(origOwner, origName, origDesc)) {
@@ -615,6 +616,8 @@ public final class LegacyRewriter {
         for (String op : sr.ops()) {
             if (op.equals("swap")) {
                 before.add(new InsnNode(Opcodes.SWAP));
+            } else if (op.equals("dup")) {
+                before.add(new InsnNode(Opcodes.DUP));
             } else if (op.equals("dup2")) {
                 before.add(new InsnNode(Opcodes.DUP2));
             } else if (op.equals("pop")) {
@@ -1074,7 +1077,7 @@ public final class LegacyRewriter {
                 helperDesc.append(a.getDescriptor());
             }
             helperDesc.append(')').append(ret.getDescriptor());
-            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, r[3], r[4], helperDesc.toString(), false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, r[3], r[4], r.length > 7 && r[7] != null ? r[7] : helperDesc.toString(), false));
             m.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
             c.methods.add(m);
             count("missing method implemented");
