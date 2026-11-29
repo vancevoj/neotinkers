@@ -370,6 +370,6 @@ public class FluidEffectProvider extends AbstractFluidEffectProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Spilling Fluid Provider";
+    return "Neo Tinkers' Spilling Fluid Provider";
   }
 }

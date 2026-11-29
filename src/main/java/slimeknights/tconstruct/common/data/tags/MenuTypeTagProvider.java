@@ -34,6 +34,6 @@ public class MenuTypeTagProvider extends BuiltinRegistryTagProvider<MenuType<?>>
 
   @Override
   public String getName() {
-    return "Neo Tinkers Menu Type Tags";
+    return "Neo Tinkers' Menu Type Tags";
   }
 }

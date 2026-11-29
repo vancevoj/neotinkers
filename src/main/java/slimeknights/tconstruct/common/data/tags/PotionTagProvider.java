@@ -24,6 +24,6 @@ public class PotionTagProvider extends BuiltinRegistryTagProvider<Potion> {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Potion Tags";
+    return "Neo Tinkers' Potion Tags";
   }
 }

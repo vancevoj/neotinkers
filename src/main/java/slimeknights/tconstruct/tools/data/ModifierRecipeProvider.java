@@ -95,7 +95,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Modifier Recipes";
+    return "Neo Tinkers' Modifier Recipes";
   }
 
   @Override

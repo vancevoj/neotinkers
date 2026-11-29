@@ -97,7 +97,7 @@ public class TinkerBlockStateProvider extends ModelProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Block State Models";
+    return "Neo Tinkers' Block State Models";
   }
 
   /* Not every block is handled here and client items come from another provider, so skip the vanilla validation */

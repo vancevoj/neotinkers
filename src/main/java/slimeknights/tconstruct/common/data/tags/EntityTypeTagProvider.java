@@ -131,6 +131,6 @@ public class EntityTypeTagProvider extends IntrinsicTagsProvider<EntityType<?>> 
 
   @Override
   public String getName() {
-    return "Neo Tinkers Entity Type TinkerTags";
+    return "Neo Tinkers' Entity Type TinkerTags";
   }
 }
