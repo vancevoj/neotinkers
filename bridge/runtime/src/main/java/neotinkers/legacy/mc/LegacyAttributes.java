@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.ArmorItem;
 
 import java.util.EnumMap;
@@ -104,5 +105,13 @@ public final class LegacyAttributes {
         map.put(ArmorItem.Type.HELMET, UUID.fromString("2AD3F246-FEE1-4E67-B886-69FD380BB150"));
         map.put(ArmorItem.Type.BODY, UUID.fromString("C1C72771-8B8E-BA4A-ACE0-81A93C8928B2"));
         return map;
+    }
+
+    public static AttributeSupplier.Builder add(AttributeSupplier.Builder builder, Attribute attribute, double value) {
+        return builder.add(holder(attribute), value);
+    }
+
+    public static AttributeSupplier.Builder add(AttributeSupplier.Builder builder, Attribute attribute) {
+        return builder.add(holder(attribute));
     }
 }

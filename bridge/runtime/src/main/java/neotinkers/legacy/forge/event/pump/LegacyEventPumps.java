@@ -2,6 +2,8 @@ package neotinkers.legacy.forge.event.pump;
 
 import neotinkers.legacy.forge.event.TickEvent;
 import neotinkers.legacy.forge.event.TickEvent.Phase;
+import neotinkers.legacy.forge.event.entity.living.LivingAttackEvent;
+import neotinkers.legacy.forge.event.entity.living.LivingDamageEvent;
 import neotinkers.legacy.forge.event.entity.living.LivingHurtEvent;
 import neotinkers.legacy.forge.event.entity.living.LivingTickEvent;
 import neotinkers.legacy.forge.event.entity.living.ShieldBlockEvent;
@@ -42,6 +44,23 @@ public final class LegacyEventPumps {
                 e -> bus.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide()), Phase.START, e.getLevel(), e::hasTime)));
         bus.addListener(EventPriority.NORMAL, false, LevelTickEvent.Post.class,
                 e -> bus.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide()), Phase.END, e.getLevel(), e::hasTime)));
+
+        // LivingAttackEvent first (Forge fired it at the start of hurt, before LivingHurtEvent): cancelling stops the damage
+        bus.addListener(EventPriority.HIGH, false, LivingIncomingDamageEvent.class, e -> {
+            if (bus.post(new LivingAttackEvent(e.getEntity(), e.getSource(), e.getAmount())).isCanceled()) {
+                e.setCanceled(true);
+            }
+        });
+
+        // Forge's LivingDamageEvent from LivingDamageEvent.Pre: the final damage after armor and absorption
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre.class, e -> {
+            LivingDamageEvent legacy = bus.post(new LivingDamageEvent(e.getEntity(), e.getSource(), e.getNewDamage()));
+            if (legacy.isCanceled()) {
+                e.setNewDamage(0);
+            } else if (legacy.getAmount() != e.getNewDamage()) {
+                e.setNewDamage(legacy.getAmount());
+            }
+        });
 
         // LivingHurtEvent from LivingIncomingDamageEvent: not posted when another listener already cancelled the damage
         bus.addListener(EventPriority.NORMAL, false, LivingIncomingDamageEvent.class, e -> {

@@ -1,12 +1,18 @@
 package neotinkers.legacy.mc;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +20,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.EffectCures;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -182,5 +196,44 @@ public final class LegacyEntity {
     /** 1.20.1 isIndirect: the attacker is not the entity that hit (a projectile hit) */
     public static boolean isIndirect(DamageSource source) {
         return !source.isDirect();
+    }
+
+    public static MobType getMobType(LivingEntity entity) {
+        return MobType.of(entity);
+    }
+
+    /** 1.20.1 armor formula, without the 1.21.1 enchantment hooks that need the entity */
+    public static float getDamageAfterAbsorb(float damage, float armor, float toughness) {
+        float f = 2.0F + toughness / 4.0F;
+        float f1 = Mth.clamp(armor - damage / f, armor * 0.2F, 20.0F);
+        return damage * (1.0F - f1 / 25.0F);
+    }
+
+    public static boolean isCurativeItem(MobEffectInstance instance, ItemStack stack) {
+        if (stack.is(Items.MILK_BUCKET)) {
+            return instance.getCures().contains(EffectCures.MILK);
+        }
+        if (stack.is(Items.HONEY_BOTTLE)) {
+            return instance.getCures().contains(EffectCures.HONEY);
+        }
+        return false;
+    }
+
+    public static boolean hasFrostWalker(LivingEntity entity) {
+        return EnchantmentHelper.getEnchantmentLevel(
+                entity.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FROST_WALKER), entity) > 0;
+    }
+
+    public static boolean isCorrectToolForDrops(BlockState state, Player player) {
+        return !state.requiresCorrectToolForDrops() || player.getMainHandItem().isCorrectToolForDrops(state);
+    }
+
+    /** 1.20.1 returned the experience to drop, or -1 when the break was cancelled */
+    public static int onBlockBreakEvent(Level level, GameType gameType, ServerPlayer player, BlockPos pos) {
+        return CommonHooks.fireBlockBreak(level, gameType, player, pos, level.getBlockState(pos)).isCanceled() ? -1 : 0;
+    }
+
+    public static boolean isValidResourceLocation(String id) {
+        return ResourceLocation.tryParse(id) != null;
     }
 }

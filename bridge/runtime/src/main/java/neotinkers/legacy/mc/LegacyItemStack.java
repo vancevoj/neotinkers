@@ -1,5 +1,7 @@
 package neotinkers.legacy.mc;
 
+import com.google.common.collect.LinkedHashMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,12 +13,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -180,5 +186,33 @@ public final class LegacyItemStack {
     private static ServerLevel overworld() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return server != null ? server.overworld() : null;
+    }
+
+    /** 1.20.1 had no entity argument; items that need one see none */
+    public static int getUseDuration(ItemStack stack) {
+        try {
+            return stack.getUseDuration(null);
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    public static boolean hasCustomHoverName(ItemStack stack) {
+        return stack.has(DataComponents.CUSTOM_NAME);
+    }
+
+    public static boolean isEdible(ItemStack stack) {
+        return stack.has(DataComponents.FOOD);
+    }
+
+    /** 1.20.1 per slot modifiers, the item's defaults included */
+    public static Multimap<Attribute, AttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
+        Multimap<Attribute, AttributeModifier> out = LinkedHashMultimap.create();
+        for (ItemAttributeModifiers.Entry e : stack.getAttributeModifiers().modifiers()) {
+            if (e.slot().test(slot)) {
+                out.put(e.attribute().value(), e.modifier());
+            }
+        }
+        return out;
     }
 }
