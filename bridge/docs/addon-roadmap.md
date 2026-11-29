@@ -27,7 +27,7 @@ Tinkers' Things (281k, JSON Things), TConJEI (254k), Construct's Casting (234k, 
 | Wave D start (v1.35-exp.4) | Tinkers Innovation and Tinkers' Compatibility run; Tinkers' Devotion needs a runtime datapack translator (it writes 1.20.1 recipes at run time) and custom ingredients |
 | v1.35-exp.5 | Tinker's Planner Reborn opens without closing the game: `unfinal` rule (overrides of methods 1.21.1 made final, AbstractWidget.render) and `supercall` rule (legacy super.render reaching Screen.render skips the 1.21.1 blur); the scan reports OVERRIDES_FINAL (Sakura Tinker shader uniforms and Tinker's Newlife getDimensions still open) |
 | Wave D/E continued (v1.35-exp.5) | EsotericismTinker, Dream Tinker, TConstruct Armor Extension, Maid's Construct and TinkerSurvival run (about 60 more APIs, `supercall`, runtime access transformer, mixin overload choice, legacy equipment slots); skip list per Vance: only official stable dependency versions; big dependency mappings wait for his decision (Iron's Spells, Epic Fight, Create recipes, KubeJS, GTCEu, Modular Golems/L2); big vanilla ones noted (ArmorMaterial for Extended Tinker, rendering for Sakura Tinker) |
-| v1.35-exp.6 (in progress) | Extended Tinker runs: 1.20.1 `ArmorMaterial` (interface) and `ArmorMaterials` become a runtime interface with helpers that also answer for 1.21.1 records and Tinkers' armor materials; `HorseArmorItem` is an `AnimalArmorItem`; mixin shadows of now inherited or removed members are dropped |
+| v37-exp.1 (first build on v37) | Extended Tinker runs: 1.20.1 `ArmorMaterial` (interface) and `ArmorMaterials` become a runtime interface with helpers that also answer for 1.21.1 records and Tinkers' armor materials; `HorseArmorItem` is an `AnimalArmorItem`; mixin shadows of now inherited or removed members are dropped |
 | Tested | 52 addons (exp.6 adds Extended Tinker); was 51 (exp.5 adds EsotericismTinker, Dream Tinker, TConstruct Armor Extension, Maid's Construct, TinkerSurvival); was 46 (Tinkers' Delight by Cxxxxxlt, Tinkers' Compatibility, Tinkers' Gears, Tinkers Innovation and the Tinkers' Advanced family new in exp.4) |
 
 Found on the way and fixed for every addon: missing members of other installed mods are skipped instead of crashing,
@@ -115,7 +115,7 @@ Minecraft ones are added as addons need them.
 7. **Parity with Forge.** Addons do exactly what they did on Forge, including replacing Tinkers recipes or data.
 
 ## 4. Releases
-An experimental build (`v1.35-exp.N`, CurseForge Alpha) after each wave or every few addons, with the README's tested list
+An experimental build (`v37-exp.N`, named after the release it is built on, CurseForge Alpha) after each wave or every few addons, with the README's tested list
 updated in the same commit. Wave progress is on the local status page.
 
 ## 5. Later
