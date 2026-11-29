@@ -236,7 +236,7 @@ public class FluidTagProvider extends IntrinsicTagsProvider<Fluid> {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Fluid TinkerTags";
+    return "Neo Tinkers' Fluid TinkerTags";
   }
 
   /** Adds tags for an unplacable fluid */

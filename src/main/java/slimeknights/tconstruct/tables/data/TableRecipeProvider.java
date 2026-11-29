@@ -53,7 +53,7 @@ public class TableRecipeProvider extends BaseRecipeProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Table Recipes";
+    return "Neo Tinkers' Table Recipes";
   }
 
   @Override

@@ -44,6 +44,6 @@ public class BiomeTagProvider extends BiomeTagsProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Biome Tags";
+    return "Neo Tinkers' Biome Tags";
   }
 }

@@ -784,7 +784,7 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Item Tags";
+    return "Neo Tinkers' Item Tags";
   }
 
 

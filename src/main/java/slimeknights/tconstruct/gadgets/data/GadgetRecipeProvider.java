@@ -40,7 +40,7 @@ public class GadgetRecipeProvider extends BaseRecipeProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Gadget Recipes";
+    return "Neo Tinkers' Gadget Recipes";
   }
 
   @Override

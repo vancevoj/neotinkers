@@ -152,6 +152,6 @@ public class ModelSpriteProvider extends GenericTextureGenerator {
 
   @Override
   public String getName() {
-    return "Neo Tinkers model sprite provider";
+    return "Neo Tinkers' model sprite provider";
   }
 }

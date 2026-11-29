@@ -928,6 +928,6 @@ public class ToolDefinitionDataProvider extends AbstractToolDefinitionDataProvid
 
   @Override
   public String getName() {
-    return "Neo Tinkers Tool Definition Data Generator";
+    return "Neo Tinkers' Tool Definition Data Generator";
   }
 }
