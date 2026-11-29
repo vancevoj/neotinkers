@@ -38,6 +38,7 @@ import slimeknights.tconstruct.library.tools.nbt.IToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.Schedule;
 import slimeknights.tconstruct.shared.TinkerEffects;
 import slimeknights.tconstruct.tools.TinkerToolActions;
@@ -302,7 +303,7 @@ public class ThrownShuriken extends Projectile implements ToolProjectile, Projec
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
     if (tag.contains(KEY_STACK, CompoundTag.TAG_COMPOUND)) {
-      setStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound(KEY_STACK)));
+      setStack(LegacyData.parseItem(this.registryAccess(), tag.getCompound(KEY_STACK)));
     }
     this.entityData.set(WATER_INERTIA, tag.getFloat(KEY_WATER_INERTIA));
     if (tag.contains(KEY_TASKS, CompoundTag.TAG_LIST)) {

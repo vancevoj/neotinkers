@@ -15,6 +15,7 @@ import slimeknights.tconstruct.common.SoundUtils;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.network.InventorySlotSyncPacket;
 import slimeknights.tconstruct.common.network.TinkerNetwork;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.tables.menu.TabbedContainerMenu;
 import slimeknights.tconstruct.tables.network.UpdateStationScreenPacket;
 
@@ -36,6 +37,12 @@ public abstract class TableBlockEntity extends InventoryBlockEntity {
 
   public TableBlockEntity(BlockEntityType<?> tileEntityTypeIn, BlockPos pos, BlockState state, Component name, int inventorySize, int maxStackSize) {
     super(tileEntityTypeIn, pos, state, name, false, inventorySize, maxStackSize);
+  }
+
+  @Override
+  public void readInventoryFromNBT(CompoundTag tag, HolderLookup.Provider registries) {
+    // item stacks saved by 1.20.1 are not upgraded by the game inside block entities
+    super.readInventoryFromNBT(LegacyData.upgradeInventory(tag), registries);
   }
 
   /* Syncing */
