@@ -35,7 +35,9 @@ public final class FinalVerifier {
      */
     public enum Kind { MISSING_CLASS, MISSING_METHOD, MISSING_FIELD, WRONG_KIND, UNIMPLEMENTED, LOST_OVERRIDE, NEEDS_MOD,
         /** A mixin Mixin would refuse to apply (missing target method, field or injection point): the game would crash */
-        MIXIN }
+        MIXIN,
+        /** A method overriding one that 1.21.1 made final: loading the class fails with IncompatibleClassChangeError */
+        OVERRIDES_FINAL }
 
     /** One problem; {@code ref} is the referenced symbol, {@code cls} and {@code method} where the addon uses it. */
     public record Issue(Kind kind, String ref, String cls, String method) {
@@ -92,6 +94,9 @@ public final class FinalVerifier {
             Set<String> srg = srgMethods.getOrDefault(cls, Set.of());
             if (!srg.isEmpty()) {
                 checkOverrides(cls, ci, e.getValue(), srg, lookup, issues);
+            }
+            if (!ci.isInterface()) {
+                checkFinalOverrides(cls, ci, e.getValue(), lookup, issues);
             }
         }
         // hard dependencies on mods that are not installed: a self-contained class creating a class that cannot load
@@ -386,6 +391,40 @@ public final class FinalVerifier {
             if (!implemented.contains(a.getKey()) && !lookup.isOwn(a.getValue())) {
                 issues.add(new Issue(Kind.UNIMPLEMENTED, a.getValue() + "." + a.getKey(), c.name(), ""));
             }
+        }
+    }
+
+    /**
+     * Methods that override a final method of a game or mod superclass (1.21.1 made some final, such as
+     * {@code AbstractWidget.render}): the JVM refuses to load the class, which crashes the game when it is first used.
+     */
+    private static void checkFinalOverrides(String cls, ClassInfo c, byte[] bytes, ClassLookup lookup, List<Issue> issues) {
+        if (isMixin(bytes)) {
+            return;
+        }
+        Map<String, ClassInfo.MemberInfo> mine = new LinkedHashMap<>();
+        for (ClassInfo.MemberInfo m : c.methods()) {
+            if (!m.isStatic() && !m.isPrivate() && !m.name().startsWith("<")) {
+                mine.put(m.name() + m.desc(), m);
+            }
+        }
+        if (mine.isEmpty()) {
+            return;
+        }
+        Set<String> visited = new HashSet<>();
+        String sup = c.superName();
+        while (sup != null && visited.add(sup)) {
+            ClassInfo s = lookup.find(sup);
+            if (s == null) {
+                return;
+            }
+            for (ClassInfo.MemberInfo m : s.methods()) {
+                if ((m.access() & org.objectweb.asm.Opcodes.ACC_FINAL) != 0 && !m.isStatic() && !m.isPrivate()
+                        && mine.remove(m.name() + m.desc()) != null && !lookup.isOwn(s.name())) {
+                    issues.add(new Issue(Kind.OVERRIDES_FINAL, s.name() + "." + m.name() + m.desc(), cls, m.name()));
+                }
+            }
+            sup = s.superName();
         }
     }
 

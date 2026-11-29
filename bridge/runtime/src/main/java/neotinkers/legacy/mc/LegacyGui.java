@@ -27,6 +27,16 @@ public final class LegacyGui {
         screen.renderTransparentBackground(graphics);
     }
 
+    /**
+     * {@code super.render(...)} of a legacy screen that reaches {@code Screen.render}: 1.20.1 drew only the renderables
+     * there, 1.21.1 draws the (blurred) background first, which would blur everything the screen drew before the call.
+     */
+    public static void screenRender(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        for (net.minecraft.client.gui.components.Renderable renderable : screen.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
+    }
+
     public static void moveCursorToEnd(EditBox box) {
         box.moveCursorToEnd(false);
     }

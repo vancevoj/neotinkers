@@ -117,6 +117,7 @@ public final class LegacyRewriter {
             }
         }
         c.methods.addAll(superBridges.values());
+        renameFinalOverrides(c);
         addOverrideBridges(c);
         implementMissing(c);
         adaptModConstructor(c);
@@ -309,6 +310,9 @@ public final class LegacyRewriter {
 
     private void rewriteCall0(ClassNode c, MethodNode m, MethodInsnNode mi, Map<String, Deque<TypeInsnNode>> pendingNew,
                               Map<String, MethodNode> superBridges) {
+        if (rewriteUnfinalSuperCall(mi) || rewriteSuperCallRule(mi)) {
+            return;
+        }
         if (mi.name.equals("<init>")) {
             MemberRule r = constructorRule(mi.owner, mi.desc);
             if (r == null) {
@@ -700,6 +704,125 @@ public final class LegacyRewriter {
         mi.name = bridgeName;
         mi.desc = ov.oldDesc();
         mi.itf = (c.access & Opcodes.ACC_INTERFACE) != 0;
+    }
+
+    /**
+     * Super call to a method 1.21.1 made final ({@code unfinal} rule, such as {@code AbstractWidget.render}): when an addon
+     * class above the call's owner overrides it, the call goes to that override under its new name; otherwise it reaches
+     * the game's method, which is the rule's helper (it runs the final method without handing back to the override).
+     */
+    private boolean rewriteUnfinalSuperCall(MethodInsnNode mi) {
+        if (mi.getOpcode() != Opcodes.INVOKESPECIAL || mi.name.startsWith("<") || rules.unfinalRules().isEmpty()) {
+            return false;
+        }
+        for (String[] r : rules.unfinalRules()) {
+            if (!mi.desc.equals(r[2]) || !(mi.name.equals(r[1]) || mi.name.equals(r[4]))
+                    || !hierarchy.isSubtype(rules.mapType(mi.owner), rules.mapType(r[0]))) {
+                continue;
+            }
+            boolean addonOverride = false;
+            for (String x = mi.owner; x != null; ) {
+                ClassNode n = addon.get(x);
+                if (n == null) {
+                    break;
+                }
+                if (hasMethod(n, r[1], r[2]) || hasMethod(n, r[4], r[2])) {
+                    addonOverride = true;
+                    break;
+                }
+                x = n.superName;
+            }
+            if (addonOverride) {
+                mi.name = r[4];
+            } else {
+                mi.setOpcode(Opcodes.INVOKESTATIC);
+                mi.owner = r[5];
+                mi.name = r[6];
+                mi.desc = "(L" + r[0] + ";" + mi.desc.substring(1);
+                mi.itf = false;
+            }
+            count("super call to a final method redirected");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Super call reaching a game method whose 1.21.1 body does more than the 1.20.1 one ({@code supercall} rule, such as
+     * {@code Screen.render}, which draws the blurred background first now): it calls the rule's helper with the 1.20.1
+     * behaviour. Calls that an addon class or a game subclass in between overrides are left alone.
+     */
+    private boolean rewriteSuperCallRule(MethodInsnNode mi) {
+        if (mi.getOpcode() != Opcodes.INVOKESPECIAL || mi.name.startsWith("<") || rules.superCallRules().isEmpty()) {
+            return false;
+        }
+        for (String[] r : rules.superCallRules()) {
+            if (!mi.name.equals(r[1]) || !mi.desc.equals(r[2]) || !superCallReaches(mi.owner, r[0], r[1], r[2])) {
+                continue;
+            }
+            mi.setOpcode(Opcodes.INVOKESTATIC);
+            mi.owner = r[3];
+            mi.name = r[4];
+            mi.desc = "(L" + r[0] + ";" + mi.desc.substring(1);
+            mi.itf = false;
+            count("super call adapted");
+            return true;
+        }
+        return false;
+    }
+
+    /** True when a super call on {@code owner} (old name) lands on {@code target}'s own method. */
+    private boolean superCallReaches(String owner, String target, String name, String desc) {
+        String finalTarget = rules.mapType(target);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        String x = owner;
+        while (x != null && seen.add(x)) {
+            ClassNode n = addon.get(x);
+            if (n != null) {
+                if (hasMethod(n, name, desc)) {
+                    return false;
+                }
+                x = n.superName;
+                continue;
+            }
+            String mapped = rules.mapType(x);
+            if (mapped.equals(finalTarget)) {
+                return true;
+            }
+            if (declaresMethod.test(mapped, name + desc)) {
+                return false;
+            }
+            Hierarchy.Node node = hierarchy.node(mapped);
+            x = node == null ? null : node.superName();
+        }
+        return false;
+    }
+
+    /**
+     * An addon override of a method 1.21.1 made final would stop the class from loading: it is renamed to the rule's
+     * interface method and the class implements that interface, which the runtime calls from the final method.
+     */
+    private void renameFinalOverrides(ClassNode c) {
+        if (rules.unfinalRules().isEmpty() || (c.access & Opcodes.ACC_INTERFACE) != 0 || !mixinTargets(c).isEmpty()) {
+            return;
+        }
+        String self = rules.mapType(c.name);
+        for (String[] r : rules.unfinalRules()) {
+            String owner = rules.mapType(r[0]);
+            if (self.equals(owner) || !hierarchy.isSubtype(self, owner)) {
+                continue;
+            }
+            for (MethodNode m : c.methods) {
+                if (m.name.equals(r[1]) && m.desc.equals(r[2]) && (m.access & Opcodes.ACC_STATIC) == 0) {
+                    m.name = r[4];
+                    m.access = (m.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL)) | Opcodes.ACC_PUBLIC;
+                    if (!c.interfaces.contains(r[3])) {
+                        c.interfaces.add(r[3]);
+                    }
+                    count("override of a final method renamed");
+                }
+            }
+        }
     }
 
     /** For each addon override of an old signature, add the new signature as a bridge to it. */
