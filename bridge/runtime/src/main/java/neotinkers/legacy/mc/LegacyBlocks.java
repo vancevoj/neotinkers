@@ -220,4 +220,21 @@ public final class LegacyBlocks {
     public static BlockPos readBlockPos(CompoundTag tag) {
         return new BlockPos(tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z"));
     }
+
+    /** 1.20.1's {@code playerWillDestroy} returned nothing; 1.21.1 returns the state the block had */
+    public static void playerWillDestroy(net.minecraft.world.level.block.Block block, net.minecraft.world.level.Level level, BlockPos pos,
+                                         BlockState state, net.minecraft.world.entity.player.Player player) {
+        block.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** 1.20.1's {@code isValidBonemealTarget} also took whether the level is a client level, 1.21.1 reads it from the level */
+    public static boolean isValidBonemealTarget(net.minecraft.world.level.block.BonemealableBlock block, net.minecraft.world.level.LevelReader level,
+                                                BlockPos pos, BlockState state, boolean client) {
+        return block.isValidBonemealTarget(level, pos, state);
+    }
+
+    /** The "is client" argument 1.20.1 passed to {@code isValidBonemealTarget} */
+    public static boolean isClientSide(net.minecraft.world.level.LevelReader level) {
+        return level.isClientSide();
+    }
 }

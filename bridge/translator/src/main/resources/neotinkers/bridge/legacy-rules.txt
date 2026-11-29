@@ -367,6 +367,15 @@ samret net/minecraft/world/level/levelgen/heightproviders/HeightProviderType cod
 samret net/minecraft/util/valueproviders/IntProviderType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
 samret net/minecraft/util/valueproviders/FloatProviderType codec ()Lcom/mojang/serialization/Codec; -> ()Lcom/mojang/serialization/MapCodec; conv neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
 
+# 1.21.1 playerWillDestroy returns the block state (the 1.20.1 one returned nothing)
+override net/minecraft/world/level/block/Block playerWillDestroy (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)V -> playerWillDestroy (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/level/block/state/BlockState; ret $2
+method net/minecraft/world/level/block/Block playerWillDestroy (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)V -> static neotinkers/legacy/mc/LegacyBlocks playerWillDestroy
+# bonemeal targets no longer get told whether the level is a client level
+override net/minecraft/world/level/block/BonemealableBlock isValidBonemealTarget (Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z -> isValidBonemealTarget (Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z args $0,$1,$2,$0:neotinkers/legacy/mc/LegacyBlocks.isClientSide superargs $0,$1,$2
+method net/minecraft/world/level/block/BonemealableBlock isValidBonemealTarget (Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z -> static neotinkers/legacy/mc/LegacyBlocks isValidBonemealTarget
+# 1.20.1 projectile dispensing, gone in 1.21.1: the runtime has the 1.20.1 class
+type net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior neotinkers/legacy/mc/AbstractProjectileDispenseBehavior
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids

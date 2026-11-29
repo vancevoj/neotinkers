@@ -57,7 +57,9 @@ class DataTranslatorTest {
                 {"type":"minecraft:crafting_shaped","pattern":["#"],"key":{"#":{"tag":"forge:ingots/tin"}},
                  "result":{"item":"x:thing","count":2,"nbt":"{display:{Name:'{\\"text\\":\\"Hi\\"}'},tic_materials:[\\"x:tin\\"],Material:\\"x:steel\\"}"}}""",
                 "data/x/recipes/stone.json", """
-                {"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:stone"},"result":"x:brick","count":4}""");
+                {"type":"minecraft:stonecutting","ingredient":{"item":"minecraft:stone"},"result":"x:brick","count":4}""",
+                "data/x/recipes/bare.json", """
+                {"type":"crafting_shapeless","ingredients":[{"item":"minecraft:stone"}],"result":{"item":"x:mix"}}""");
         JsonObject cast = json(r, "data/x/recipe/cast.json");
         assertTrue(cast.has("neoforge:conditions"));
         assertEquals("neoforge:mod_loaded", cast.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
@@ -79,6 +81,9 @@ class DataTranslatorTest {
         assertEquals("x:brick", stone.getAsJsonObject("result").get("id").getAsString());
         assertEquals(4, stone.getAsJsonObject("result").get("count").getAsInt());
         assertFalse(stone.has("count"));
+        JsonObject bare = json(r, "data/x/recipe/bare.json");
+        assertEquals("minecraft:crafting_shapeless", bare.get("type").getAsString());
+        assertEquals("x:mix", bare.getAsJsonObject("result").get("id").getAsString());
         assertTrue(r.untranslatable().isEmpty(), r.untranslatable().toString());
     }
 

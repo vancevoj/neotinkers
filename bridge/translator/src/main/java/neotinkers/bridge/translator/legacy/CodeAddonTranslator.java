@@ -216,7 +216,14 @@ public final class CodeAddonTranslator {
                 case RUNTIME -> runtime.add(i);
             }
         }
-        runtime.addAll(verifyMixins(jar, target, entries, remapped.refmaps().keySet(), classes.classes()));
+        for (FinalVerifier.Issue i : verifyMixins(jar, target, entries, remapped.refmaps().keySet(), classes.classes())) {
+            // mixins into client classes count as client only where those classes are absent (dedicated servers)
+            if (FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.CLIENT_ONLY) {
+                clientOnly++;
+            } else {
+                runtime.add(i);
+            }
+        }
         return new Result(out, runtime, datagenCount, optional, classes.counts(), classes.problems(), droppedNested);
     }
 

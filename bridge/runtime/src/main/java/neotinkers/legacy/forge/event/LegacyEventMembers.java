@@ -101,4 +101,50 @@ public final class LegacyEventMembers {
     public static neotinkers.legacy.forge.common.util.MutableHashedLinkedMap getEntries(BuildCreativeModeTabContentsEvent event) {
         return neotinkers.legacy.forge.common.util.MutableHashedLinkedMap.of(event);
     }
+
+    /*
+     * BreakEvent experience: Forge let block break listeners set the experience the block drops. NeoForge moved the
+     * experience to BlockDropsEvent, fired later in the same break, so the value set here is applied there.
+     */
+    private static final java.util.Map<Object, Integer> PENDING_EXP = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile boolean expListening;
+
+    private static Object expKey(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        return java.util.List.of(level, pos.immutable());
+    }
+
+    public static void setExpToDrop(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event, int exp) {
+        listenForExp();
+        PENDING_EXP.put(expKey(event.getLevel(), event.getPos()), exp);
+    }
+
+    /** What the block would drop (Forge computed it when the event was made: nothing when the tool cannot harvest it). */
+    public static int getExpToDrop(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        Integer set = PENDING_EXP.get(expKey(event.getLevel(), event.getPos()));
+        if (set != null) {
+            return set;
+        }
+        net.minecraft.world.entity.player.Player player = event.getPlayer();
+        net.minecraft.world.level.block.state.BlockState state = event.getState();
+        if (player == null || state.requiresCorrectToolForDrops() && !player.getMainHandItem().isCorrectToolForDrops(state)) {
+            return 0;
+        }
+        return state.getExpDrop(event.getLevel(), event.getPos(), event.getLevel().getBlockEntity(event.getPos()), player, player.getMainHandItem());
+    }
+
+    private static synchronized void listenForExp() {
+        if (expListening) {
+            return;
+        }
+        expListening = true;
+        net.neoforged.bus.api.IEventBus bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, false, net.neoforged.neoforge.event.level.BlockDropsEvent.class, e -> {
+            Integer exp = PENDING_EXP.remove(expKey(e.getLevel(), e.getPos()));
+            if (exp != null) {
+                e.setDroppedExperience(exp);
+            }
+        });
+        // a break that drops nothing (creative mode, cancelled) leaves its value behind: the break and its drops happen in one tick
+        bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> PENDING_EXP.clear());
+    }
 }

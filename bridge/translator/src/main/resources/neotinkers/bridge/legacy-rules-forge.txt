@@ -118,6 +118,13 @@ method net/minecraftforge/event/ForgeEventFactory onProjectileImpactResult (Lnet
 method net/minecraftforge/event/ForgeEventFactory onProjectileImpactResultNullable (Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult; -> static neotinkers/legacy/forge/event/LegacyEventHooks onProjectileImpactResultNullable
 
 # event members that changed shape
+method net/minecraftforge/event/ForgeEventFactory onApplyBonemeal (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)I -> static neotinkers/legacy/forge/event/LegacyEventHooks onApplyBonemeal
+method net/minecraftforge/event/level/BlockEvent$BreakEvent setExpToDrop (I)V -> static neotinkers/legacy/forge/event/LegacyEventMembers setExpToDrop
+method net/minecraftforge/event/level/BlockEvent$BreakEvent getExpToDrop ()I -> static neotinkers/legacy/forge/event/LegacyEventMembers getExpToDrop
+# brewing recipes are built per world from an event now
+method net/minecraftforge/common/brewing/BrewingRecipeRegistry addRecipe (Lnet/minecraftforge/common/brewing/IBrewingRecipe;)Z -> static neotinkers/legacy/forge/common/brewing/LegacyBrewing addRecipe
+method net/minecraftforge/common/brewing/BrewingRecipeRegistry addRecipe (Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)Z -> static neotinkers/legacy/forge/common/brewing/LegacyBrewing addRecipe
+method net/minecraftforge/items/ItemHandlerHelper copyStackWithSize (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyItemStack copyStackWithSize
 method net/minecraftforge/event/AnvilUpdateEvent setCost (I)V -> static neotinkers/legacy/forge/event/LegacyEventMembers setCost
 method net/minecraftforge/event/entity/living/LivingDropsEvent getLootingLevel ()I -> static neotinkers/legacy/forge/event/LegacyEventMembers getLootingLevel
 method net/minecraftforge/event/entity/EntityAttributeModificationEvent add (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/Attribute;D)V -> static neotinkers/legacy/forge/event/LegacyEventMembers add

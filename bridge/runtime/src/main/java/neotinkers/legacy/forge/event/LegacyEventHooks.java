@@ -37,4 +37,18 @@ public final class LegacyEventHooks {
     public static ImpactResult onProjectileImpactResultNullable(Projectile projectile, HitResult ray) {
         return EventHooks.onProjectileImpact(projectile, ray) ? null : ImpactResult.DEFAULT;
     }
+
+    /**
+     * Forge's {@code onApplyBonemeal}: -1 when a listener stopped the bonemeal, 1 when a listener handled it, 0 to let
+     * the block grow. NeoForge listeners that handle it cancel the event and mark it successful (and use the item).
+     */
+    public static int onApplyBonemeal(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+                                      net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+                                      net.minecraft.world.item.ItemStack stack) {
+        net.neoforged.neoforge.event.entity.player.BonemealEvent event = EventHooks.fireBonemealEvent(player, level, pos, state, stack);
+        if (event.isCanceled()) {
+            return event.isSuccessful() ? 1 : -1;
+        }
+        return 0;
+    }
 }

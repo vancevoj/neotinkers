@@ -808,7 +808,10 @@ public final class LegacyRewriter {
         code.add(new MethodInsnNode(itf ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, c.name, old.name, old.desc, itf));
         Type oldRet = Type.getReturnType(ov.oldDesc());
         Type newRet = Type.getReturnType(ov.newDesc());
-        if (ov.retOwner() != null) {
+        if ("$".equals(ov.retOwner())) {
+            int i = Integer.parseInt(ov.retName());
+            code.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        } else if (ov.retOwner() != null) {
             String convDesc = oldRet.getSort() == Type.VOID ? "()" + newRet.getDescriptor() : "(" + oldRet.getDescriptor() + ")" + newRet.getDescriptor();
             code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, ov.retOwner(), ov.retName(), convDesc, false));
         } else if (oldRet.getSort() != Type.VOID && newRet.getSort() == Type.VOID) {

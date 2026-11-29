@@ -103,7 +103,7 @@ final class JsonRules {
             "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
             "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material",
-            "farmersdelight:cooking");
+            "farmersdelight:cooking", "create:mechanical_crafting");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
@@ -115,6 +115,12 @@ final class JsonRules {
         JsonElement r = root.deepCopy();
         if (r.isJsonObject()) {
             JsonObject o = r.getAsJsonObject();
+            // a recipe type without a namespace is a Minecraft one ("crafting_shapeless"); spelled out, the rules below match it
+            String rootType = ctx.category == Category.RECIPE ? Json.str(o, "type") : null;
+            if (rootType != null && !rootType.isEmpty() && rootType.indexOf(':') < 0) {
+                o.addProperty("type", "minecraft:" + rootType);
+                ctx.changed = true;
+            }
             if (ctx.category == Category.RECIPE && "forge:conditional".equals(Json.str(o, "type"))) {
                 JsonObject flat = flattenConditional(o, ctx, "recipes", "recipe");
                 if (flat != null) {
