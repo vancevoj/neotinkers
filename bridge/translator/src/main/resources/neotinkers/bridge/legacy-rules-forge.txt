@@ -27,6 +27,7 @@ type net/minecraftforge/common/extensions/IForgeLivingEntity net/neoforged/neofo
 type net/minecraftforge/common/extensions/IForgePlayer     net/neoforged/neoforge/common/extensions/IPlayerExtension
 type net/minecraftforge/event/ForgeEventFactory            net/neoforged/neoforge/event/EventHooks
 type net/minecraftforge/common/crafting/conditions/        net/neoforged/neoforge/common/conditions/
+type net/minecraftforge/common/crafting/conditions/IConditionSerializer neotinkers/legacy/forge/common/crafting/IConditionSerializer
 type net/minecraftforge/common/IForgeShearable             net/neoforged/neoforge/common/IShearable
 type net/minecraftforge/common/ForgeSpawnEggItem           net/neoforged/neoforge/common/DeferredSpawnEggItem
 type net/minecraftforge/common/extensions/IForgeMenuType   net/neoforged/neoforge/common/extensions/IMenuTypeExtension
@@ -203,3 +204,8 @@ field net/minecraftforge/common/Tags$Items TOOLS_BOWS * -> TOOLS_BOW
 field net/minecraftforge/common/Tags$Items TOOLS_CROSSBOWS * -> TOOLS_CROSSBOW
 field net/minecraftforge/common/Tags$Items TOOLS_SHIELDS * -> TOOLS_SHIELD
 field net/minecraftforge/common/Tags$Items TOOLS_TRIDENTS * -> TOOLS_SPEAR
+# recipe conditions: 1.20.1 serializers become map codecs in NeoForge's condition registry
+method net/minecraftforge/common/crafting/CraftingHelper register (Lnet/minecraftforge/common/crafting/conditions/IConditionSerializer;)Lnet/minecraftforge/common/crafting/conditions/IConditionSerializer; -> static neotinkers/legacy/forge/common/crafting/LegacyConditions register
+implement net/minecraftforge/common/crafting/conditions/ICondition codec ()Lcom/mojang/serialization/MapCodec; -> static neotinkers/legacy/forge/common/crafting/LegacyConditions codecOf
+# biome modifiers: codec() returned a Codec
+override net/minecraftforge/common/world/BiomeModifier codec ()Lcom/mojang/serialization/Codec; -> codec ()Lcom/mojang/serialization/MapCodec; ret neotinkers/legacy/mc/LegacyRecipeCodecs.mapCodec
