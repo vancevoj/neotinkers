@@ -67,6 +67,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinker's Tool Leveling | 1.3.0 | |
 | Tinkers' Tools | 1.3.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Unexplored | 1.0.0 | needs Regions Unexplored for 1.21.1; one blackstone recipe and two woods are missing (renamed in Regions Unexplored 1.21.1) |
+| Tinkers' Useful Items | 1.3.0b | needs JSON Things (0.13.7 or newer) and JSON More (1.2.7b) for 1.21.1; Qikas TconLib, bundled inside it, runs with it |
 | Tinkers' Weaponry | 0.0.6 | |
 | Tinkers' Wood | 1.0.0 | |
 | TinkerSurvival | 5.0.0.7 | needs Survivalist Essentials for 1.21.1; its modpack book uses Patchouli |

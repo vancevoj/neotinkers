@@ -103,7 +103,7 @@ final class JsonRules {
             "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
             "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material",
-            "farmersdelight:cooking", "create:mechanical_crafting");
+            "farmersdelight:cooking", "create:mechanical_crafting", "jsonmore:shaped_consuming", "jsonmore:shapeless_consuming");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
@@ -367,7 +367,28 @@ final class JsonRules {
         }
     }
 
+    /**
+     * Tinkers' {@code crafting_shaped_materials}: 1.20.1 named its part ingredients by key symbols ({@code "parts": "c"}),
+     * Neo Tinkers' reads the ingredients themselves, in the same order.
+     */
+    private static void shapedMaterialsParts(JsonObject o, Ctx ctx) {
+        if (!"tconstruct:crafting_shaped_materials".equals(Json.str(o, "type")) || !Json.isString(o.get("parts")) || !(o.get("key") instanceof JsonObject key)) {
+            return;
+        }
+        com.google.gson.JsonArray parts = new com.google.gson.JsonArray();
+        for (char symbol : o.get("parts").getAsString().toCharArray()) {
+            JsonElement ingredient = key.get(String.valueOf(symbol));
+            if (ingredient == null) {
+                return;
+            }
+            parts.add(ingredient.deepCopy());
+        }
+        o.add("parts", parts);
+        ctx.changed = true;
+    }
+
     private static void recipeResult(JsonObject o, Ctx ctx) {
+        shapedMaterialsParts(o, ctx);
         String type = Json.str(o, "type");
         if (type == null || !VANILLA_RESULT_TYPES.contains(type)) {
             return;
