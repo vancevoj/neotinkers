@@ -36,6 +36,7 @@ public final class ForgeTags {
         exact("shears", "c:tools/shear");
         exact("dusts/prismarine", "c:gems/prismarine");
         exact("tools/bows", "c:tools/bow");
+        exact("tools/knives", "c:tools/knife");
         exact("tools/crossbows", "c:tools/crossbow");
         exact("tools/fishing_rods", "c:tools/fishing_rod");
         exact("tools/shields", "c:tools/shield");

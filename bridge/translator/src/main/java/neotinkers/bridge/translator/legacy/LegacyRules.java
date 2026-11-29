@@ -88,7 +88,7 @@ public final class LegacyRules {
      * A super or this constructor call (no NEW to replace) whose signature changed: the arguments on the stack are
      * adapted with a few stack operations, then the new constructor is called.
      *
-     * @param ops "swap" or {@code conv:owner.method:desc} (a static call on the top value), applied in order
+     * @param ops "swap", "dup2", "pop" or {@code conv:owner.method:desc} (a static call on the top values), applied in order
      */
     public record SuperCtorRule(String owner, String oldDesc, String newDesc, List<String> ops, int line) {
     }
@@ -268,7 +268,7 @@ public final class LegacyRules {
                                 List.copyOf(pre), superArgs == null ? null : List.copyOf(superArgs), superRetOwner, superRetName, line));
             }
             case "superctor" -> {
-                // superctor <owner> <old desc> -> <new desc> ops op,op,...   (op: swap | conv:owner.method:desc)
+                // superctor <owner> <old desc> -> <new desc> ops op,op,...   (op: swap | dup2 | pop | conv:owner.method:desc)
                 need(t, 7);
                 arrow(t, 3);
                 if (!t[5].equals("ops")) {

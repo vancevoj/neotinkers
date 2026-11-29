@@ -41,6 +41,7 @@ class LegacyRewriteTest {
     private static final String RULES = """
             type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
             type net/minecraftforge/fml/ net/neoforged/fml/
+            superctor net/minecraft/world/item/SwordItem (Lnet/minecraft/world/item/Tier;IFLnet/minecraft/world/item/Item$Properties;)V -> (Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V ops conv:legacy/Items.toolArgs:(IFLnet/minecraft/world/item/Item$Properties;)Llegacy/Items$ToolArgs;,dup2,conv:legacy/Items.swordProperties:(Lnet/minecraft/world/item/Tier;Llegacy/Items$ToolArgs;)Lnet/minecraft/world/item/Item$Properties;,swap,pop
             type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
             new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
             method net/minecraft/world/item/ItemStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static legacy/Stacks getTag
@@ -265,5 +266,32 @@ class LegacyRewriteTest {
         assertEquals(Opcodes.IFEQ, code.get(2).getOpcode());
         assertEquals(Opcodes.RETURN, code.get(3).getOpcode());
         assertEquals("read", ((MethodInsnNode) code.get(4)).name);
+    }
+
+    @Test
+    void swordSuperConstructorKeepsTheTier() {
+        String sword = "net/minecraft/world/item/SwordItem";
+        String oldDesc = "(Lnet/minecraft/world/item/Tier;IFLnet/minecraft/world/item/Item$Properties;)V";
+        ClassNode c = newClass("addon/Knife", sword);
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitInsn(Opcodes.ICONST_3);
+        mv.visitLdcInsn(-2.4f);
+        mv.visitVarInsn(Opcodes.ALOAD, 2);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, sword, "<init>", oldDesc, false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        List<AbstractInsnNode> code = insns(method(translate(c).get("addon/Knife"), "<init>"));
+        // this, tier, 3, -2.4, props -> toolArgs, dup2, swordProperties, swap, pop -> super(tier, props)
+        assertEquals("toolArgs", ((MethodInsnNode) code.get(5)).name);
+        assertEquals(Opcodes.DUP2, code.get(6).getOpcode());
+        assertEquals("swordProperties", ((MethodInsnNode) code.get(7)).name);
+        assertEquals(Opcodes.SWAP, code.get(8).getOpcode());
+        assertEquals(Opcodes.POP, code.get(9).getOpcode());
+        MethodInsnNode sup = (MethodInsnNode) code.get(10);
+        assertEquals("(Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V", sup.desc);
     }
 }

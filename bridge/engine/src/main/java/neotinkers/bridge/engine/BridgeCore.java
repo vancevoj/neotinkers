@@ -330,6 +330,13 @@ public final class BridgeCore {
         return owner.substring(owner.lastIndexOf('/') + 1).replace('$', '.') + member;
     }
 
+    /**
+     * Addons that only work on the client and crash a dedicated server the same way on Forge (they build client classes in
+     * their mod constructor). Players install them on the client only; a server that has them skips them.
+     */
+    static final Set<String> CLIENT_ONLY = Set.of(
+            "tponder"); // Tinkers' Ponder: Ponder's scene index is client code
+
     /** First reason a jar cannot be loaded, before dependencies are considered; null when it may load. */
     private static String firstProblem(Work w, Input in, Map<String, Work> legacyIds) {
         if (in.config().isDisabled(w.fileName, w.modIds)) {
@@ -348,6 +355,9 @@ public final class BridgeCore {
         }
         if (w.modIds.isEmpty()) {
             return "its META-INF/mods.toml declares no mod";
+        }
+        if (in.dedicatedServer() && w.modIds.stream().anyMatch(CLIENT_ONLY::contains)) {
+            return "it only runs on the client (servers do not need it)";
         }
         for (String id : w.modIds) {
             if (in.nativeMods().containsKey(id)) {

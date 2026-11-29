@@ -102,7 +102,8 @@ final class JsonRules {
             "minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:stonecutting",
             "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
-            "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material");
+            "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material",
+            "farmersdelight:cooking");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
@@ -115,7 +116,16 @@ final class JsonRules {
         if (r.isJsonObject()) {
             JsonObject o = r.getAsJsonObject();
             if (ctx.category == Category.RECIPE && "forge:conditional".equals(Json.str(o, "type"))) {
-                JsonObject flat = flattenConditional(o, ctx);
+                JsonObject flat = flattenConditional(o, ctx, "recipes", "recipe");
+                if (flat != null) {
+                    o = flat;
+                    r = flat;
+                    ctx.changed = true;
+                }
+            }
+            // Forge's conditional advancement: {"advancements": [{"conditions": [...], "advancement": {...}}]}
+            if (ctx.category == Category.ADVANCEMENT && o.has("advancements") && !o.has("criteria")) {
+                JsonObject flat = flattenConditional(o, ctx, "advancements", "advancement");
                 if (flat != null) {
                     o = flat;
                     r = flat;
@@ -125,6 +135,7 @@ final class JsonRules {
             loadingConditions(o, ctx);
             if (ctx.category == Category.RECIPE) {
                 recipeResult(o, ctx);
+                farmersDelightCutting(o, ctx);
             }
             if (ctx.category == Category.ADVANCEMENT) {
                 advancement(o, ctx);
@@ -170,20 +181,20 @@ final class JsonRules {
         }
     }
 
-    private static JsonObject flattenConditional(JsonObject o, Ctx ctx) {
-        JsonArray recipes = Json.array(o, "recipes");
-        if (recipes == null || recipes.isEmpty() || !recipes.get(0).isJsonObject()) {
-            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional recipe without alternatives");
+    private static JsonObject flattenConditional(JsonObject o, Ctx ctx, String listKey, String entryKey) {
+        JsonArray entries = Json.array(o, listKey);
+        if (entries == null || entries.isEmpty() || !entries.get(0).isJsonObject()) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional " + entryKey + " without alternatives");
             return null;
         }
-        if (recipes.size() > 1) {
-            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional recipe with " + recipes.size()
+        if (entries.size() > 1) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional " + entryKey + " with " + entries.size()
                     + " alternatives: NeoForge 1.21 has no equivalent, only the first alternative was kept");
         }
-        JsonObject first = recipes.get(0).getAsJsonObject();
-        JsonObject recipe = Json.obj(first, "recipe");
-        if (recipe == null) {
-            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional entry without recipe");
+        JsonObject first = entries.get(0).getAsJsonObject();
+        JsonObject inner = Json.obj(first, entryKey);
+        if (inner == null) {
+            ctx.issue(Severity.UNTRANSLATABLE, "forge:conditional entry without " + entryKey);
             return null;
         }
         JsonObject out = new JsonObject();
@@ -191,12 +202,63 @@ final class JsonRules {
         if (conds != null && !conds.isEmpty()) {
             out.add("neoforge:conditions", conds);
         }
-        for (Map.Entry<String, JsonElement> e : recipe.entrySet()) {
+        for (Map.Entry<String, JsonElement> e : inner.entrySet()) {
             if (!e.getKey().equals("conditions")) {
                 out.add(e.getKey(), e.getValue());
             }
         }
         return out;
+    }
+
+    /**
+     * Farmer's Delight cutting board recipes: 1.20.1 results are {@code [{item, count, chance}]} and the tool a
+     * {@code farmersdelight:tool_action}; 1.21.1 results wrap the stack, {@code [{item: {id, count}, chance}]}, and the
+     * tool is an {@code farmersdelight:item_ability}.
+     */
+    private static void farmersDelightCutting(JsonObject o, Ctx ctx) {
+        // cooking pot: the container (a bowl) is an item stack
+        if ("farmersdelight:cooking".equals(Json.str(o, "type")) && o.has("container") && o.get("container").isJsonObject()) {
+            itemStack(o.getAsJsonObject("container"), ctx, "cooking container", false);
+        }
+        if (!"farmersdelight:cutting".equals(Json.str(o, "type"))) {
+            return;
+        }
+        JsonElement result = o.get("result");
+        if (result != null && result.isJsonArray()) {
+            for (JsonElement e : result.getAsJsonArray()) {
+                if (!e.isJsonObject()) {
+                    continue;
+                }
+                JsonObject entry = e.getAsJsonObject();
+                if (!Json.isString(entry.get("item"))) {
+                    continue;
+                }
+                JsonObject stack = new JsonObject();
+                stack.addProperty("id", entry.get("item").getAsString());
+                if (entry.has("count")) {
+                    stack.add("count", entry.remove("count"));
+                }
+                if (entry.has("nbt")) {
+                    stack.add("nbt", entry.remove("nbt"));
+                }
+                entry.remove("item");
+                itemStack(stack, ctx, "cutting result", false);
+                entry.add("item", stack);
+                ctx.changed = true;
+            }
+        }
+        // the sound is a sound event object now
+        if (Json.isString(o.get("sound"))) {
+            JsonObject sound = new JsonObject();
+            sound.addProperty("sound_id", o.get("sound").getAsString());
+            o.add("sound", sound);
+            ctx.changed = true;
+        }
+        JsonElement tool = o.get("tool");
+        if (tool != null && tool.isJsonObject() && "farmersdelight:tool_action".equals(Json.str(tool.getAsJsonObject(), "type"))) {
+            tool.getAsJsonObject().addProperty("type", "farmersdelight:item_ability");
+            ctx.changed = true;
+        }
     }
 
     private static void recipeResult(JsonObject o, Ctx ctx) {

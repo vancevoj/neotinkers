@@ -93,12 +93,18 @@ class ShellTest {
         Files.write(mods.resolve("universal-code.jar"), zip(Map.of("META-INF/mods.toml", ADDON_TOML, "META-INF/neoforge.mods.toml", "x",
                 "data/x/recipes/a.json", "{}", "x/Mod.class", "")));
         Files.write(mods.resolve("other-forge.jar"), zip(Map.of("META-INF/mods.toml", "[[mods]]\nmodId=\"o\"\n[[dependencies.o]]\nmodId=\"forge\"\n")));
+        // named for Tinkers with Tinkers IDs in its data, but no declared dependency (Tinkers' Delight): claimed
+        Files.write(mods.resolve("named-tinkers.jar"), zip(Map.of("META-INF/mods.toml", "[[mods]]\nmodId=\"td\"\ndisplayName=\"Tinkers' Delight\"\n",
+                "data/td/recipes/a.json", "{\"result\": \"tconstruct:cheese\"}")));
+        // Tinkers IDs in its data but not named for Tinkers (a big mod with compat recipes): left alone
+        Files.write(mods.resolve("compat-forge.jar"), zip(Map.of("META-INF/mods.toml", "[[mods]]\nmodId=\"big\"\ndisplayName=\"Big Mod\"\n",
+                "data/big/recipes/a.json", "{\"result\": \"tconstruct:cheese\"}")));
         Files.write(mods.resolve("located.jar"), zip(Map.of("META-INF/mods.toml", ADDON_TOML)));
         Files.write(mods.resolve("broken.jar"), "not a zip".getBytes(StandardCharsets.UTF_8));
         Files.write(mods.resolve("readme.txt"), zip(Map.of("META-INF/mods.toml", ADDON_TOML)));
         Files.createDirectory(mods.resolve("dir.jar"));
         List<Path> claimed = ClaimScanner.scan(mods, p -> p.getFileName().toString().equals("located.jar"));
-        assertEquals(List.of("A-addon.jar", "b-addon.JAR", "universal-old.jar"), claimed.stream().map(p -> p.getFileName().toString()).toList());
+        assertEquals(List.of("A-addon.jar", "b-addon.JAR", "named-tinkers.jar", "universal-old.jar"), claimed.stream().map(p -> p.getFileName().toString()).toList());
         assertTrue(ClaimScanner.scan(mods.resolve("missing"), p -> false).isEmpty());
     }
 

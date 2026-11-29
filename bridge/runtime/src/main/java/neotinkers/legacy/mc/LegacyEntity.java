@@ -6,6 +6,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -176,5 +177,10 @@ public final class LegacyEntity {
         } catch (Throwable t) {
             throw new IllegalStateException("could not set the trident item", t);
         }
+    }
+
+    /** 1.20.1 isIndirect: the attacker is not the entity that hit (a projectile hit) */
+    public static boolean isIndirect(DamageSource source) {
+        return !source.isDirect();
     }
 }

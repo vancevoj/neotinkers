@@ -3,17 +3,23 @@ package neotinkers.legacy.mc;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.DiggerItem;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 import java.util.List;
 
@@ -80,5 +86,47 @@ public final class LegacyItems {
             return 3;
         }
         return 4;
+    }
+
+    /* 1.20.1 tool constructors took the attack damage and speed; 1.21.1 takes them as attributes on the properties */
+
+    /** The damage, speed and properties of a 1.20.1 tool constructor call, while the tier is still on the stack */
+    public record ToolArgs(float damage, float speed, Item.Properties properties) {
+    }
+
+    public static ToolArgs toolArgs(int damage, float speed, Item.Properties properties) {
+        return new ToolArgs(damage, speed, properties);
+    }
+
+    public static ToolArgs toolArgs(float damage, float speed, Item.Properties properties) {
+        return new ToolArgs(damage, speed, properties);
+    }
+
+    public static Item.Properties swordProperties(Tier tier, ToolArgs args) {
+        return args.properties().attributes(SwordItem.createAttributes(tier, (int) args.damage(), args.speed()));
+    }
+
+    public static Item.Properties diggerProperties(Tier tier, ToolArgs args) {
+        return args.properties().attributes(DiggerItem.createAttributes(tier, args.damage(), args.speed()));
+    }
+
+    public static SwordItem swordItem(Tier tier, int damage, float speed, Item.Properties properties) {
+        return new SwordItem(tier, properties.attributes(SwordItem.createAttributes(tier, damage, speed)));
+    }
+
+    public static PickaxeItem pickaxeItem(Tier tier, int damage, float speed, Item.Properties properties) {
+        return new PickaxeItem(tier, properties.attributes(DiggerItem.createAttributes(tier, damage, speed)));
+    }
+
+    public static AxeItem axeItem(Tier tier, float damage, float speed, Item.Properties properties) {
+        return new AxeItem(tier, properties.attributes(DiggerItem.createAttributes(tier, damage, speed)));
+    }
+
+    public static ShovelItem shovelItem(Tier tier, float damage, float speed, Item.Properties properties) {
+        return new ShovelItem(tier, properties.attributes(DiggerItem.createAttributes(tier, damage, speed)));
+    }
+
+    public static HoeItem hoeItem(Tier tier, int damage, float speed, Item.Properties properties) {
+        return new HoeItem(tier, properties.attributes(DiggerItem.createAttributes(tier, damage, speed)));
     }
 }

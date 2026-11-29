@@ -4,6 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
@@ -25,5 +26,12 @@ public final class LegacyForgeMod {
 
     private static DeferredHolder<Attribute, Attribute> of(Holder<Attribute> attribute) {
         return DeferredHolder.create(attribute.unwrapKey().orElseThrow());
+    }
+
+    public static final DeferredHolder<FluidType, FluidType> LAVA_TYPE = holder(NeoForgeMod.LAVA_TYPE);
+    public static final DeferredHolder<FluidType, FluidType> WATER_TYPE = holder(NeoForgeMod.WATER_TYPE);
+
+    private static <T> DeferredHolder<T, T> holder(Holder<T> holder) {
+        return DeferredHolder.create(holder.unwrapKey().orElseThrow());
     }
 }
