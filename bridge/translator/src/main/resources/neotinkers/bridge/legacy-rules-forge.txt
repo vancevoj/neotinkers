@@ -323,3 +323,20 @@ override net/minecraftforge/common/extensions/IForgeItem getEnchantmentLevel (Ln
 override net/minecraftforge/common/extensions/IForgeItem getAllEnchantments (Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map; -> getAllEnchantments (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/HolderLookup$RegistryLookup;)Lnet/minecraft/world/item/enchantment/ItemEnchantments; args $0 ret neotinkers/legacy/mc/LegacyItemHooks.toItemEnchantments
 # armor textures: a layer instead of the "overlay" type, a ResourceLocation instead of a string
 override net/minecraftforge/common/extensions/IForgeItem getArmorTexture (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String; -> getArmorTexture (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ArmorMaterial$Layer;Z)Lnet/minecraft/resources/ResourceLocation; args $0,$1,$2,$3:neotinkers/legacy/mc/LegacyItemHooks.layerType ret neotinkers/legacy/mc/LegacyItemHooks.armorTexture
+
+# --- Tinker's Newlife: Forge events and helpers that changed shape ---
+override net/minecraftforge/common/extensions/IForgeEntity onAddedToWorld ()V -> onAddedToLevel ()V
+override net/minecraftforge/common/extensions/IForgeEntity onRemovedFromWorld ()V -> onRemovedFromLevel ()V
+method net/minecraftforge/fluids/FluidUtil getFluidHandler (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/mc/LegacyWorld fluidHandler
+method net/minecraftforge/fluids/FluidUtil getFluidHandler (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/mc/LegacyWorld fluidHandler
+method net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickBlock setCancellationResult (Lnet/minecraft/world/InteractionResult;)V -> static neotinkers/legacy/mc/LegacyWorld setCancellationResult
+method net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock getUseBlock ()Lnet/minecraftforge/eventbus/api/Event$Result; -> static neotinkers/legacy/mc/LegacyWorld getUseBlock
+method net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock setUseBlock (Lnet/minecraftforge/eventbus/api/Event$Result;)V -> static neotinkers/legacy/mc/LegacyWorld setUseBlock
+method net/minecraftforge/event/entity/player/BonemealEvent getEntity ()Lnet/minecraft/world/entity/player/Player; -> getPlayer
+method net/minecraftforge/common/util/BlockSnapshot getCurrentBlock ()Lnet/minecraft/world/level/block/state/BlockState; -> getCurrentState
+method net/minecraftforge/common/util/BlockSnapshot getReplacedBlock ()Lnet/minecraft/world/level/block/state/BlockState; -> getState
+method net/minecraftforge/client/event/ModelEvent$RegisterAdditional register (Lnet/minecraft/resources/ResourceLocation;)V -> static neotinkers/legacy/mc/client/LegacyPlayerSkins registerAdditional
+method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getSkin (Ljava/lang/String;)Lnet/minecraft/client/renderer/entity/LivingEntityRenderer; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getSkin
+method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getPlayerSkin (Ljava/lang/String;)Lnet/minecraft/client/renderer/entity/EntityRenderer; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getPlayerSkin
+method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getRenderer (Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/client/renderer/entity/LivingEntityRenderer; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getRenderer
+method net/minecraftforge/common/extensions/IForgeItem initCapabilities (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraftforge/common/capabilities/ICapabilityProvider; -> static neotinkers/legacy/mc/LegacyWorld initCapabilities

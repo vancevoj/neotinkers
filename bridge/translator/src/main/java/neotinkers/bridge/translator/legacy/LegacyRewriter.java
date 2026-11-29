@@ -316,6 +316,12 @@ public final class LegacyRewriter {
         if (mi.name.equals("<init>")) {
             MemberRule r = constructorRule(mi.owner, mi.desc);
             if (r == null) {
+                // a constructor without a rule still ends its own `new` (javac nests them strictly): without this an outer
+                // `new` with a rule would take the inner one (new X(..., cond ? new X(y) : null, ...))
+                Deque<TypeInsnNode> pending = pendingNew.get(mi.owner);
+                if (pending != null && !pending.isEmpty()) {
+                    pending.poll();
+                }
                 adaptSuperConstructor(m, mi);
                 return;
             }
