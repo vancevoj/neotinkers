@@ -550,4 +550,70 @@ public final class LegacyEntity {
         }
         level.createFireworks(x, y, z, dx, dy, dz, explosions);
     }
+
+    // --- LivingEntity.getDimensions is final in 1.21.1 (unfinal rule) ---
+    private static final ThreadLocal<Object> DIMENSIONS_BYPASS = new ThreadLocal<>();
+
+    /** The legacy override's dimensions, or null to run the game's own method. */
+    public static net.minecraft.world.entity.EntityDimensions legacyDimensions(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.entity.Pose pose) {
+        if (DIMENSIONS_BYPASS.get() == entity) {
+            DIMENSIONS_BYPASS.remove();
+            return null;
+        }
+        return entity instanceof LegacyEntityDimensions legacy ? legacy.neotinkers$getDimensions(pose) : null;
+    }
+
+    /** {@code super.getDimensions(pose)} from a legacy override: the game's method, without handing back to the override. */
+    public static net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.entity.Pose pose) {
+        DIMENSIONS_BYPASS.set(entity);
+        try {
+            return entity.getDimensions(pose);
+        } finally {
+            DIMENSIONS_BYPASS.remove();
+        }
+    }
+
+    // --- death loot takes the server level in 1.21.1 ---
+    public static net.minecraft.server.level.ServerLevel serverLevel(Object entity) {
+        return entity instanceof Entity e && e.level() instanceof net.minecraft.server.level.ServerLevel level ? level : null;
+    }
+
+    /** The looting level 1.20.1 passed to dropCustomDeathLoot: the killer's looting. */
+    public static int lootingLevel(net.minecraft.world.damagesource.DamageSource source) {
+        if (source != null && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+            return living.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getHolder(net.minecraft.world.item.enchantment.Enchantments.LOOTING)
+                    .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, living)).orElse(0);
+        }
+        return 0;
+    }
+
+    // --- loot tables are keys in 1.21.1 ---
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTableKey(net.minecraft.resources.ResourceLocation id) {
+        return id == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
+    public static net.minecraft.resources.ResourceLocation lootTableId(net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> key) {
+        return key == null ? null : key.location();
+    }
+
+    public static net.minecraft.resources.ResourceLocation getLootTable(net.minecraft.world.entity.LivingEntity entity) {
+        return lootTableId(entity.getLootTable());
+    }
+
+    // --- saved data: 1.20.1 load function and constructor ---
+    public static <T extends net.minecraft.world.level.saveddata.SavedData> T computeIfAbsent(net.minecraft.world.level.storage.DimensionDataStorage storage,
+            java.util.function.Function<net.minecraft.nbt.CompoundTag, T> load, java.util.function.Supplier<T> create, String name) {
+        return storage.computeIfAbsent(new net.minecraft.world.level.saveddata.SavedData.Factory<>(create, (tag, provider) -> load.apply(tag), null), name);
+    }
+
+    /** 1.20.1 average tick time in milliseconds */
+    public static float averageTickTime(net.minecraft.server.MinecraftServer server) {
+        return server.getAverageTickTimeNanos() / 1_000_000.0F;
+    }
+
+    /** 1.20.1 setTame(tame) applied the taming side effects (health, attributes) */
+    public static void setTame(net.minecraft.world.entity.TamableAnimal animal, boolean tame) {
+        animal.setTame(tame, true);
+    }
 }
