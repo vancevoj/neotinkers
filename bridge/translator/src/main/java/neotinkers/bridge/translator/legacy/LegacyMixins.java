@@ -148,6 +148,12 @@ final class LegacyMixins {
                     return true;
                 }
                 Selector out = renamed(owner, sel);
+                LegacyRules.MixinShape shape = out.desc == null ? null : rules.mixinShape(owner, out.name, out.desc);
+                if (shape != null && (!a.desc.equals(INJECT) || capturedArgs(handler) == 0)) {
+                    // the target method's parameters changed; the handler does not see them
+                    out = new Selector(out.owner, out.name, shape.newDesc());
+                    count("mixin selector given the new method shape");
+                }
                 if (out.desc == null && a.desc.equals(INJECT) && capturedArgs(handler) > 0) {
                     // a selector by name only into a method whose parameters changed: the override rule gives the old signature
                     OverrideRule byName = overrideRuleByName(owner, out.name);
@@ -201,9 +207,107 @@ final class LegacyMixins {
         for (Object o : atList(a)) {
             if (o instanceof AnnotationNode at) {
                 changed |= atTarget(c, at);
+                if (simpleName(a.desc).equals("Redirect")) {
+                    changed |= redirectShape(c, handler, a, at, bridges);
+                }
             }
         }
         return changed;
+    }
+
+    /**
+     * A redirected call to a method whose parameters changed ({@code mixinshape} rule): the call is matched with its new
+     * descriptor and a bridge with the new parameters becomes the handler, building the old arguments for the addon's
+     * handler. Captured arguments of the enclosing method after the call's arguments pass through.
+     */
+    private boolean redirectShape(ClassNode c, MethodNode handler, AnnotationNode a, AnnotationNode at, List<MethodNode> bridges) {
+        Object point = value(at, "value");
+        Object tg = value(at, "target");
+        if (!(point instanceof String p) || !p.startsWith("INVOKE") || !(tg instanceof String raw)) {
+            return false;
+        }
+        Map<String, String> rm = refmap.get(c.name);
+        String resolved = rm != null && rm.containsKey(raw) ? rm.get(raw) : raw;
+        Selector sel = Selector.parse(resolved);
+        if (sel == null || sel.owner == null || sel.desc == null) {
+            return false;
+        }
+        LegacyRules.MixinShape shape = rules.mixinShape(sel.owner, sel.name, sel.desc);
+        if (shape == null) {
+            return false;
+        }
+        Type[] oldArgs = Type.getArgumentTypes(shape.oldDesc());
+        Type[] newArgs = Type.getArgumentTypes(shape.newDesc());
+        Type[] hArgs = Type.getArgumentTypes(handler.desc);
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        // static targets: the handler takes the call's arguments; instance targets also take the receiver first
+        int receiver = hArgs.length > oldArgs.length && hArgs.length > 0 && !hArgs[0].equals(oldArgs.length > 0 ? oldArgs[0] : null)
+                && hArgs[0].getSort() == Type.OBJECT && hArgs[0].getInternalName().equals(sel.owner) ? 1 : 0;
+        if (hArgs.length < receiver + oldArgs.length) {
+            return false;
+        }
+        Type[] bArgs = new Type[hArgs.length - oldArgs.length + newArgs.length];
+        int k = 0;
+        for (int i = 0; i < receiver; i++) {
+            bArgs[k++] = hArgs[i];
+        }
+        for (Type t : newArgs) {
+            bArgs[k++] = t;
+        }
+        for (int i = receiver + oldArgs.length; i < hArgs.length; i++) {
+            bArgs[k++] = hArgs[i];
+        }
+        String bDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), bArgs);
+        MethodNode b = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0), handler.name + "$neotinkersShape", bDesc, null, null);
+        int[] slots = new int[bArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < bArgs.length; i++) {
+            slots[i] = slot;
+            slot += bArgs[i].getSize();
+        }
+        InsnList code = b.instructions;
+        if (!isStatic) {
+            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        for (int i = 0; i < receiver; i++) {
+            code.add(new VarInsnNode(bArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        }
+        for (int i = 0; i < oldArgs.length; i++) {
+            ArgSource s = shape.args().get(i);
+            if (s.newIndex() >= 0) {
+                int bi = receiver + s.newIndex();
+                code.add(new VarInsnNode(bArgs[bi].getOpcode(Opcodes.ILOAD), slots[bi]));
+                if (s.convOwner() != null) {
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(),
+                            "(" + newArgs[s.newIndex()].getDescriptor() + ")" + oldArgs[i].getDescriptor(), false));
+                }
+            } else if (s.convOwner() != null) {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(), "()" + oldArgs[i].getDescriptor(), false));
+            } else {
+                code.add(LegacyRewriter.defaultValue(oldArgs[i]));
+            }
+        }
+        for (int i = receiver + newArgs.length; i < bArgs.length; i++) {
+            code.add(new VarInsnNode(bArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        }
+        int op = isStatic ? Opcodes.INVOKESTATIC : (handler.access & Opcodes.ACC_PRIVATE) != 0 ? Opcodes.INVOKESPECIAL : Opcodes.INVOKEVIRTUAL;
+        code.add(new MethodInsnNode(op, c.name, handler.name, handler.desc, false));
+        code.add(new InsnNode(Type.getReturnType(handler.desc).getOpcode(Opcodes.IRETURN)));
+        // the annotation moves to the bridge
+        if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a)) {
+            b.visibleAnnotations = new ArrayList<>(List.of(a));
+        } else if (handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(a)) {
+            b.invisibleAnnotations = new ArrayList<>(List.of(a));
+        }
+        String text = new Selector(sel.owner, sel.name, shape.newDesc()).toString();
+        if (rm != null && rm.containsKey(raw)) {
+            rm.put(raw, text);
+        } else {
+            set(at, "target", text);
+        }
+        bridges.add(b);
+        count("mixin redirect given the new call shape");
+        return true;
     }
 
     private boolean atTarget(ClassNode c, AnnotationNode at) {

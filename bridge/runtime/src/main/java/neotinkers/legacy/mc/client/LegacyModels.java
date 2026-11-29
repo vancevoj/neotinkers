@@ -62,6 +62,12 @@ public final class LegacyModels {
      * sharing the game's buffers, at the pose the caller had.
      */
     public static void renderTiledFluid(PoseStack matrices, AbstractContainerScreen<?> screen, FluidStack stack, int x, int y, int width, int height, int depth) {
+        GuiGraphics same = neotinkers.legacy.mc.LegacyGui.graphicsOf(matrices);
+        if (same != null) {
+            // the pose stack of the graphics Neo Tinkers' drew with: draw with that graphics, as Forge did
+            GuiUtil.renderTiledFluid(same, screen, stack, x, y, width, height, depth);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         graphics.pose().last().pose().set(matrices.last().pose());

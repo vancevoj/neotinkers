@@ -40,7 +40,7 @@ public final class LegacyScanMain {
         List<Path> targetDirs = new ArrayList<>();
         List<Path> targetJars = new ArrayList<>();
         List<Path> addons = new ArrayList<>();
-        Path seed = null, cache = Path.of("build/neotinkers-bridge-cache"), out = null, rulesFile = null;
+        Path seed = null, cache = Path.of("build/neotinkers-bridge-cache"), out = null, rulesFile = null, dump = null;
         int show = 25;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -51,6 +51,8 @@ public final class LegacyScanMain {
                 case "--rules" -> rulesFile = Path.of(args[++i]);
                 case "--out" -> out = Path.of(args[++i]);
                 case "--show" -> show = Integer.parseInt(args[++i]);
+                // --dump DIR: also write each translated jar there, to inspect what the bridge made
+                case "--dump" -> dump = Path.of(args[++i]);
                 default -> addons.add(Path.of(args[i]));
             }
         }
@@ -85,6 +87,10 @@ public final class LegacyScanMain {
                     continue;
                 }
                 neotinkers.bridge.translator.legacy.CodeAddonTranslator.Result res = translator.translate(jar, target, versions, "scan");
+                if (dump != null) {
+                    Files.createDirectories(dump);
+                    Files.write(dump.resolve(name), res.jar().toZip());
+                }
                 List<FinalVerifier.Issue> issues = res.runtimeIssues();
                 int dg = res.datagenIssues();
                 int opt = res.optionalMods().size();

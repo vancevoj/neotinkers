@@ -117,6 +117,14 @@ public final class LegacyRules {
      * super helper owner, super helper name
      */
     private final List<String[]> unfinalRules = new ArrayList<>();
+    private final List<MixinShape> mixinShapes = new ArrayList<>();
+
+    /**
+     * A method whose parameters changed, as mixins see it: injector selectors into it take the new descriptor, and an
+     * {@code @Redirect} of a call to it gets a handler bridge with the new parameters, each old one built by {@code args}.
+     */
+    public record MixinShape(String owner, String name, String oldDesc, String newDesc, List<ArgSource> args) {
+    }
     /** Super calls that reach a game method whose 1.21.1 body does more than the 1.20.1 one: owner, name, desc, helper owner, helper name */
     private final List<String[]> superCallRules = new ArrayList<>();
     /** Interfaces an addon class implements directly that are swapped for a runtime adapter interface */
@@ -366,6 +374,18 @@ public final class LegacyRules {
                 need(t, 4);
                 implementsSwaps.put(t[1], t[3]);
             }
+            case "mixinshape" -> {
+                // mixinshape <owner> <name> <oldDesc> -> <newDesc> args <sources for the old arguments, from the new ones>
+                need(t, 8);
+                if (!t[6].equals("args")) {
+                    throw new IllegalArgumentException("mixinshape needs 'args <sources>'");
+                }
+                List<ArgSource> a = parseArgs(t[7]);
+                if (a.size() != Descriptors.argCount(t[3])) {
+                    throw new IllegalArgumentException("mixinshape args lists " + a.size() + " sources but the old method takes " + Descriptors.argCount(t[3]));
+                }
+                mixinShapes.add(new MixinShape(t[1], t[2], t[3], t[5], List.copyOf(a)));
+            }
             case "unfinal" -> {
                 // unfinal <owner> <name> <desc> -> <interface> <interface method> super <helper owner> <helper name>: an addon
                 // override of a method 1.21.1 made final is renamed to the interface method (the runtime calls it from the
@@ -575,6 +595,15 @@ public final class LegacyRules {
 
     public List<String[]> superCallRules() {
         return superCallRules;
+    }
+
+    public MixinShape mixinShape(String owner, String name, String desc) {
+        for (MixinShape m : mixinShapes) {
+            if (m.name().equals(name) && m.oldDesc().equals(desc) && (m.owner().equals(owner) || mapType(m.owner()).equals(mapType(owner)))) {
+                return m;
+            }
+        }
+        return null;
     }
 
     public List<String[]> unfinalRules() {
