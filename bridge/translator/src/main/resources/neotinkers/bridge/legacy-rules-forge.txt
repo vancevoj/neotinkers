@@ -9,6 +9,7 @@
 type net/minecraftforge/eventbus/api/                      net/neoforged/bus/api/
 type net/minecraftforge/api/distmarker/                    net/neoforged/api/distmarker/
 type net/minecraftforge/fml/common/Mod$EventBusSubscriber  net/neoforged/fml/common/EventBusSubscriber
+type net/minecraftforge/fml/common/Mod$EventBusSubscriber$Bus net/neoforged/fml/common/EventBusSubscriber$Bus
 type net/minecraftforge/fml/common/Mod                     net/neoforged/fml/common/Mod
 type net/minecraftforge/common/ForgeConfigSpec             net/neoforged/neoforge/common/ModConfigSpec
 type net/minecraftforge/common/MinecraftForge              net/neoforged/neoforge/common/NeoForge
@@ -35,6 +36,7 @@ type net/minecraftforge/fml/                               net/neoforged/fml/
 # loading context, configs, extension points, side checks
 type net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext neotinkers/legacy/forge/fml/FMLJavaModLoadingContext
 type net/minecraftforge/fml/DistExecutor                   neotinkers/legacy/forge/fml/DistExecutor
+type net/minecraftforge/common/ForgeI18n                   neotinkers/legacy/forge/common/ForgeI18n
 type net/minecraftforge/fml/IExtensionPoint$DisplayTest    neotinkers/legacy/forge/fml/DisplayTest
 type net/minecraftforge/client/ConfigScreenHandler$ConfigScreenFactory neotinkers/legacy/forge/client/ConfigScreenFactory
 # registries and tags
@@ -73,6 +75,7 @@ type net/minecraftforge/                                   net/neoforged/neoforg
 
 # @Mod.EventBusSubscriber(bus = FORGE) is GAME on NeoForge
 field net/minecraftforge/fml/common/Mod$EventBusSubscriber$Bus FORGE * -> GAME
+method net/minecraftforge/fml/common/Mod$EventBusSubscriber$Bus bus ()Ljava/util/function/Supplier; -> static neotinkers/legacy/forge/fml/LegacyBus bus
 
 # DeferredRegister: NeoForge has the same class; creating one from a Forge registry goes through the runtime
 method net/minecraftforge/registries/DeferredRegister create (Lnet/minecraftforge/registries/IForgeRegistry;Ljava/lang/String;)Lnet/minecraftforge/registries/DeferredRegister; -> static neotinkers/legacy/forge/registries/LegacyRegistries createRegister
@@ -110,6 +113,10 @@ method net/minecraftforge/event/entity/EntityAttributeModificationEvent add (Lne
 method net/minecraftforge/event/entity/EntityAttributeModificationEvent add (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/Attribute;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers add
 method net/minecraftforge/event/level/BlockEvent$BlockToolModificationEvent getToolAction ()Lnet/minecraftforge/common/ToolAction; -> getItemAbility
 method net/minecraftforge/client/event/InputEvent$MouseScrollingEvent getScrollDelta ()D -> getScrollDeltaY
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Ljava/util/function/Supplier;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$TabVisibility;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/registries/RegisterEvent$RegisterHelper register (Ljava/lang/String;Ljava/lang/Object;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers register
+new net/minecraftforge/items/wrapper/RecipeWrapper (Lnet/minecraftforge/items/IItemHandlerModifiable;)V -> static neotinkers/legacy/mc/LegacyRecipes recipeWrapper
 
 # ForgeMod attributes: reach, gravity and step height are vanilla attributes in 1.21.1, the rest NeoForge holders
 field net/minecraftforge/common/ForgeMod BLOCK_REACH Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod BLOCK_REACH Lnet/minecraftforge/registries/RegistryObject;
@@ -118,6 +125,8 @@ field net/minecraftforge/common/ForgeMod ENTITY_GRAVITY Lnet/minecraftforge/regi
 field net/minecraftforge/common/ForgeMod STEP_HEIGHT_ADDITION Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod STEP_HEIGHT_ADDITION Lnet/minecraftforge/registries/RegistryObject;
 field net/minecraftforge/common/ForgeMod SWIM_SPEED Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod SWIM_SPEED Lnet/minecraftforge/registries/RegistryObject;
 field net/minecraftforge/common/ForgeMod NAMETAG_DISTANCE Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod NAMETAG_DISTANCE Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod LAVA_TYPE Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod LAVA_TYPE Lnet/minecraftforge/registries/RegistryObject;
+field net/minecraftforge/common/ForgeMod WATER_TYPE Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/forge/common/LegacyForgeMod WATER_TYPE Lnet/minecraftforge/registries/RegistryObject;
 
 # Forge item tags that became vanilla tags
 field net/minecraftforge/common/Tags$Items ARMORS_HELMETS Lnet/minecraft/tags/TagKey; -> net/minecraft/tags/ItemTags HEAD_ARMOR Lnet/minecraft/tags/TagKey;

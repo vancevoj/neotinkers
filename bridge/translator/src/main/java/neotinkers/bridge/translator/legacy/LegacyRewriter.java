@@ -477,6 +477,10 @@ public final class LegacyRewriter {
         for (String op : sr.ops()) {
             if (op.equals("swap")) {
                 before.add(new InsnNode(Opcodes.SWAP));
+            } else if (op.equals("dup2")) {
+                before.add(new InsnNode(Opcodes.DUP2));
+            } else if (op.equals("pop")) {
+                before.add(new InsnNode(Opcodes.POP));
             } else if (op.startsWith("conv:")) {
                 String[] parts = op.substring(5).split(":", 2);
                 int dot = parts[0].lastIndexOf('.');

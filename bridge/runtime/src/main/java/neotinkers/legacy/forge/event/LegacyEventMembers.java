@@ -2,14 +2,21 @@ package neotinkers.legacy.forge.event;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ItemLike;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import java.util.function.Supplier;
 
 /** Members of NeoForge events that exist under the same class name as in Forge but changed shape. */
 public final class LegacyEventMembers {
@@ -43,5 +50,20 @@ public final class LegacyEventMembers {
     @SuppressWarnings("unchecked")
     public static void add(EntityAttributeModificationEvent event, EntityType<?> type, Attribute attribute) {
         event.add((EntityType<? extends LivingEntity>) type, BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute));
+    }
+
+    /** Forge's creative tab event took suppliers (registry objects) */
+    public static void accept(BuildCreativeModeTabContentsEvent event, Supplier<? extends ItemLike> item) {
+        event.accept(item.get());
+    }
+
+    public static void accept(BuildCreativeModeTabContentsEvent event, Supplier<? extends ItemLike> item, CreativeModeTab.TabVisibility visibility) {
+        event.accept(item.get(), visibility);
+    }
+
+    /** Forge's register(name, value) used the namespace of the mod handling the event */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void register(RegisterEvent.RegisterHelper helper, String name, Object value) {
+        helper.register(ResourceLocation.fromNamespaceAndPath(ModLoadingContext.get().getActiveNamespace(), name), value);
     }
 }

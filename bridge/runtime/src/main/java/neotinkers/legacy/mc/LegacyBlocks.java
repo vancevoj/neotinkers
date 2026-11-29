@@ -1,5 +1,6 @@
 package neotinkers.legacy.mc;
 
+import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleOptions;
@@ -17,6 +18,8 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateHolder;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 
@@ -81,5 +84,10 @@ public final class LegacyBlocks {
 
     public static void fromTag(SimpleContainer container, ListTag tag) {
         container.fromTag(tag, LegacyContext.registries());
+    }
+
+    /** 1.20.1 returned an ImmutableMap */
+    public static ImmutableMap<Property<?>, Comparable<?>> getValues(StateHolder<?, ?> state) {
+        return ImmutableMap.copyOf(state.getValues());
     }
 }

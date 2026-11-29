@@ -75,8 +75,10 @@ public final class ClaimScanner {
             if (isLegacyTinkersAddon(text)) {
                 return !hasNeoToml || isLegacyDataOnly(zip);
             }
-            // some addons use Tinkers without declaring it: claim plain Forge jars whose code references it
-            return !hasNeoToml && !declaresTarget(text) && referencesTinkers(zip);
+            // some addons use Tinkers without declaring it: claim plain Forge jars whose code references it, or that
+            // are named for Tinkers and use its content in their data (Tinkers' Delight, Tinkers' Bounce Pad)
+            return !hasNeoToml && !declaresTarget(text)
+                    && (referencesTinkers(zip) || (namedForTinkers(text) && dataReferencesTinkers(zip)));
         } catch (IOException | RuntimeException e) {
             return false;
         }
@@ -91,6 +93,50 @@ public final class ClaimScanner {
             }
             try (InputStream in = zip.getInputStream(e)) {
                 if (contains(in.readNBytes(1 << 20), TINKERS_PACKAGES)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static final Pattern DISPLAY_NAME = Pattern.compile("(?:^|[\\s{,])displayName\\s*=\\s*[\"']([^\"']+)[\"']");
+    private static final byte[] TINKERS_ID = "tconstruct:".getBytes(StandardCharsets.US_ASCII);
+
+    /** True when a mod of the toml has Tinkers in its ID or display name. */
+    static boolean namedForTinkers(String modsToml) {
+        String section = "";
+        for (String raw : modsToml.split("\r?\n")) {
+            String line = stripComment(raw);
+            Matcher t = TABLE.matcher(line);
+            if (t.find()) {
+                section = t.group(1).replace("\"", "").replace("'", "").toLowerCase(Locale.ROOT);
+                line = line.substring(t.end());
+            }
+            if (section.equals("mods")) {
+                for (Matcher m : List.of(MOD_ID.matcher(line), DISPLAY_NAME.matcher(line))) {
+                    while (m.find()) {
+                        String v = m.group(1).toLowerCase(Locale.ROOT);
+                        if (v.contains("tinker") || v.contains("tconstruct")) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True when a JSON file of the jar's data or assets mentions a Tinkers ID. */
+    static boolean dataReferencesTinkers(ZipFile zip) throws IOException {
+        for (java.util.Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            String n = e.getName();
+            if (!n.endsWith(".json") || !(n.startsWith("data/") || n.startsWith("assets/"))) {
+                continue;
+            }
+            try (InputStream in = zip.getInputStream(e)) {
+                if (contains(in.readNBytes(1 << 20), TINKERS_ID)) {
                     return true;
                 }
             }

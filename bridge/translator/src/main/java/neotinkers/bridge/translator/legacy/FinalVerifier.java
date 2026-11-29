@@ -455,7 +455,10 @@ public final class FinalVerifier {
                 }
             }
         }
-        if (!owner.isEmpty() && !ownClass.test(owner)) {
+        // a missing member of a class that exists belongs to another mod that is installed (its class resolved): its
+        // code runs, so the reference breaks in game (Tinker's Kitchen on Farmer's Delight 1.21.1, whose effect fields
+        // changed type). Only a missing class means the other mod is absent and the addon guards that code.
+        if (!owner.isEmpty() && !ownClass.test(owner) && i.kind() == Kind.MISSING_CLASS) {
             boolean platform = false;
             for (String p : PLATFORM) {
                 if (owner.startsWith(p)) {

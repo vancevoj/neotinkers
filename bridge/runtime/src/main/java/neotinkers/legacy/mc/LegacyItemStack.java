@@ -1,22 +1,29 @@
 package neotinkers.legacy.mc;
 
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.List;
 
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 
 /**
  * ItemStack NBT of 1.20.1 over the 1.21.1 {@code minecraft:custom_data} component. Every call that hands out a tag
@@ -142,5 +149,36 @@ public final class LegacyItemStack {
     public static CompoundTag getBlockEntityData(ItemStack stack) {
         CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         return data == null ? null : data.copyTag();
+    }
+
+    /**
+     * 1.20.1 {@code hurt(amount, random, player)}: damages the stack (unbreaking applies) without breaking it and returns
+     * whether it is broken now; the caller removes it.
+     */
+    public static boolean hurt(ItemStack stack, int amount, RandomSource random, @Nullable ServerPlayer player) {
+        if (!stack.isDamageableItem()) {
+            return false;
+        }
+        if (amount > 0) {
+            ServerLevel level = player != null ? player.serverLevel() : overworld();
+            if (level != null) {
+                amount = EnchantmentHelper.processDurabilityChange(level, stack, amount);
+            }
+            if (amount <= 0) {
+                return false;
+            }
+        }
+        int damage = stack.getDamageValue() + amount;
+        if (player != null && amount != 0) {
+            CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, stack, damage);
+        }
+        stack.setDamageValue(damage);
+        return damage >= stack.getMaxDamage();
+    }
+
+    @Nullable
+    private static ServerLevel overworld() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server != null ? server.overworld() : null;
     }
 }

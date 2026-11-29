@@ -156,4 +156,33 @@ class DataTranslatorTest {
         assertEquals("neoforge:composite", model.get("loader").getAsString());
         assertEquals("neoforge:item/default", model.get("parent").getAsString());
     }
+
+    @Test
+    void farmersDelightRecipes() {
+        DataTranslator.Result r = run(
+            "data/k/recipes/cooking/soup.json", "{\"type\": \"farmersdelight:cooking\", \"ingredients\": [{\"tag\": \"forge:milk\"}], \"result\": {\"item\": \"k:soup\"}}",
+            "data/k/recipes/cutting/ham.json", "{\"type\": \"farmersdelight:cutting\", \"ingredients\": [{\"item\": \"k:ham\"}], "
+                + "\"tool\": {\"tag\": \"forge:tools/knives\"}, \"result\": [{\"item\": \"k:slice\", \"count\": 2}, {\"item\": \"k:bone\", \"chance\": 0.5}]}",
+            "data/k/recipes/cutting/log.json", "{\"type\": \"farmersdelight:cutting\", \"ingredients\": [{\"item\": \"k:log\"}], "
+                + "\"tool\": {\"type\": \"farmersdelight:tool_action\", \"action\": \"axe_strip\"}, \"sound\": \"minecraft:item.axe.strip\", \"result\": [{\"item\": \"k:bark\"}]}",
+            "data/k/recipes/cooking/stew.json", "{\"type\": \"farmersdelight:cooking\", \"ingredients\": [], \"container\": {\"item\": \"minecraft:bowl\"}, \"result\": {\"item\": \"k:stew\"}}",
+            "data/k/advancements/recipes/pad.json", "{\"advancements\": [{\"conditions\": [{\"type\": \"forge:mod_loaded\", \"modid\": \"tconstruct\"}], "
+                + "\"advancement\": {\"parent\": \"minecraft:recipes/root\", \"criteria\": {\"x\": {\"trigger\": \"minecraft:impossible\"}}}}]}");
+        assertEquals("k:soup", json(r, "data/k/recipe/cooking/soup.json").getAsJsonObject("result").get("id").getAsString());
+        JsonObject ham = json(r, "data/k/recipe/cutting/ham.json");
+        JsonObject slice = ham.getAsJsonArray("result").get(0).getAsJsonObject();
+        assertEquals("k:slice", slice.getAsJsonObject("item").get("id").getAsString());
+        assertEquals(2, slice.getAsJsonObject("item").get("count").getAsInt());
+        JsonObject bone = ham.getAsJsonArray("result").get(1).getAsJsonObject();
+        assertEquals(0.5, bone.get("chance").getAsDouble());
+        assertEquals("k:bone", bone.getAsJsonObject("item").get("id").getAsString());
+        assertEquals("c:tools/knife", ham.getAsJsonObject("tool").get("tag").getAsString());
+        JsonObject log = json(r, "data/k/recipe/cutting/log.json");
+        assertEquals("farmersdelight:item_ability", log.getAsJsonObject("tool").get("type").getAsString());
+        assertEquals("minecraft:item.axe.strip", log.getAsJsonObject("sound").get("sound_id").getAsString());
+        assertEquals("minecraft:bowl", json(r, "data/k/recipe/cooking/stew.json").getAsJsonObject("container").get("id").getAsString());
+        JsonObject pad = json(r, "data/k/advancement/recipes/pad.json");
+        assertTrue(pad.has("criteria"), pad.toString());
+        assertEquals("neoforge:mod_loaded", pad.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+    }
 }

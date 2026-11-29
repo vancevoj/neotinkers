@@ -36,6 +36,33 @@ import java.util.regex.Pattern;
  * Free of FML types; the engine calls it and decides from {@link Result#runtimeIssues()} whether the addon loads.
  */
 public final class CodeAddonTranslator {
+    /**
+     * Members NeoForge's access transformer opens, as {@code owner.field} or {@code owner.method(desc)}. In game the
+     * bridge reads Minecraft classes before that transformer runs (on the offline target it is already applied), so a
+     * field such as {@code CreativeModeTabs.BUILDING_BLOCKS} would look private.
+     */
+    static final Set<String> NEOFORGE_OPENED = loadNeoForgeOpened();
+
+    private static Set<String> loadNeoForgeOpened() {
+        Set<String> out = new HashSet<>();
+        try (java.io.InputStream in = CodeAddonTranslator.class.getResourceAsStream("/neotinkers/bridge/neoforge-at.cfg")) {
+            if (in == null) {
+                return Set.of();
+            }
+            for (neotinkers.bridge.translator.jar.AccessTransformer.Entry e
+                    : new neotinkers.bridge.translator.jar.AccessTransformer(new String(in.readAllBytes(), StandardCharsets.UTF_8)).entries()) {
+                if (e.isClass() || e.level().equals("private")) {
+                    continue;
+                }
+                String owner = e.className().replace('.', '/');
+                out.add(owner + "." + (e.isWildcard() ? "*" : e.isMethod() ? e.member() + e.desc() : e.member()));
+            }
+        } catch (java.io.IOException e) {
+            return Set.of();
+        }
+        return Set.copyOf(out);
+    }
+
     /** Mod id of the legacy runtime every code addon depends on. */
     public static final String RUNTIME_MOD_ID = "neotinkers_legacy";
     private static final Pattern TYPE_IN_STRING = Pattern.compile("L([A-Za-z_$][\\w$]*(?:/[\\w$]+)+);");
@@ -120,6 +147,14 @@ public final class CodeAddonTranslator {
         }
         legacy.withRefmap(refmapEntries);
         LegacyTranslator.Result classes = legacy.translate(remapped.classes());
+        // field reads whose type changed in another mod's 1.21.1 version (RegistryObject fields became DeferredBlock...)
+        Map<String, Integer> fieldFixes = new LinkedHashMap<>();
+        Map<String, byte[]> fixedClasses = FieldTypeFixer.fix(classes.classes(), target, fieldFixes);
+        if (fixedClasses != classes.classes()) {
+            Map<String, Integer> counts = new LinkedHashMap<>(classes.counts());
+            fieldFixes.forEach((k, v) -> counts.merge(k, v, Integer::sum));
+            classes = new LegacyTranslator.Result(fixedClasses, counts, classes.problems(), classes.rewrittenClasses());
+        }
 
         Map<String, byte[]> entries = new LinkedHashMap<>();
         List<String> droppedNested = new ArrayList<>();
@@ -153,8 +188,8 @@ public final class CodeAddonTranslator {
         Set<String> optional = new TreeSet<>();
         int datagenCount = 0;
         int clientOnly = 0;
-        // members the addon's own access transformer opens (it is applied in game)
-        Set<String> opened = new HashSet<>();
+        // members NeoForge's and the addon's own access transformers open (both are applied in game)
+        Set<String> opened = new HashSet<>(NEOFORGE_OPENED);
         if (remapped.accessTransformer() != null) {
             for (neotinkers.bridge.translator.jar.AccessTransformer.Entry e : remapped.accessTransformer().entries()) {
                 if (e.isClass() || e.level().equals("private")) {

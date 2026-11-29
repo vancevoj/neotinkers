@@ -70,4 +70,8 @@ public final class LegacyEffects {
     public static boolean keepEffect() {
         return true;
     }
+
+    public static MobEffectInstance removeEffectNoUpdate(LivingEntity entity, MobEffect effect) {
+        return entity.removeEffectNoUpdate(holder(effect));
+    }
 }
