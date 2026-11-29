@@ -199,4 +199,24 @@ public final class LegacyItems {
     public static net.minecraft.world.item.ArmorItem.Type[] armorTypes() {
         return LEGACY_ARMOR_TYPES.clone();
     }
+
+    /** {@code Item.Properties.defaultDurability(n)}: 1.20.1 set no durability for 0 (1.21.1 rejects a max damage of 0). */
+    public static net.minecraft.world.item.Item.Properties defaultDurability(net.minecraft.world.item.Item.Properties properties, int durability) {
+        return durability > 0 ? properties.durability(durability) : properties.stacksTo(1);
+    }
+
+    /** 1.20.1 firework explosion NBT ({Type, Colors, FadeColors, Trail, Flicker}) as a 1.21.1 explosion */
+    public static net.minecraft.world.item.component.FireworkExplosion fireworkExplosion(net.minecraft.nbt.CompoundTag tag) {
+        return new net.minecraft.world.item.component.FireworkExplosion(
+                net.minecraft.world.item.component.FireworkExplosion.Shape.byId(tag.getByte("Type")),
+                it.unimi.dsi.fastutil.ints.IntList.of(tag.getIntArray("Colors")), it.unimi.dsi.fastutil.ints.IntList.of(tag.getIntArray("FadeColors")),
+                tag.getBoolean("Trail"), tag.getBoolean("Flicker"));
+    }
+
+    /** {@code FireworkStarItem.appendHoverText(explosionTag, tooltip)} */
+    public static void fireworkStarTooltip(net.minecraft.nbt.CompoundTag tag, java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        net.minecraft.world.item.component.FireworkExplosion explosion = fireworkExplosion(tag);
+        explosion.addShapeNameTooltip(tooltip::add);
+        explosion.addAdditionalTooltip(tooltip::add);
+    }
 }

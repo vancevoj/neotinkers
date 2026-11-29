@@ -294,3 +294,6 @@ method net/minecraft/world/entity/Entity invalidateCaps ()V -> static neotinkers
 override slimeknights/tconstruct/tools/logic/ToolEvents livingHurt (Lnet/minecraftforge/event/entity/living/LivingHurtEvent;)V -> livingHurt (Lnet/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent;)V args $0:neotinkers/legacy/forge/event/entity/living/LivingHurtEvent.of
 # registering: global loot modifier serializers are MapCodecs in NeoForge 21 (Dream Tinker registers Codecs)
 method net/minecraftforge/registries/DeferredRegister register (Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/minecraftforge/registries/RegistryObject; -> static neotinkers/legacy/forge/registries/LegacyRegistries register
+# Mantle 1.20.1 menu registration with Forge's container factory, and InventoryBlockEntity.itemHandlerCap
+method slimeknights/mantle/registration/deferred/MenuTypeDeferredRegister register (Ljava/lang/String;Lnet/minecraftforge/network/IContainerFactory;)Lnet/minecraftforge/registries/RegistryObject; -> static neotinkers/legacy/mantle/LegacyMantle registerMenu
+field slimeknights/mantle/block/entity/InventoryBlockEntity itemHandlerCap Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/mantle/LegacyMantle itemHandlerCap
