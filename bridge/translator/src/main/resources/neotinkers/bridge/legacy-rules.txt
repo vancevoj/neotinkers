@@ -327,6 +327,8 @@ dropinject slimeknights/tconstruct/tools/logic/ModifiableArrowDispenserBehavior 
 field vectorwing/farmersdelight/common/registry/ModEffects COMFORT Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/compat/FarmersDelight COMFORT Lnet/minecraftforge/registries/RegistryObject;
 field vectorwing/farmersdelight/common/registry/ModEffects NOURISHMENT Lnet/minecraftforge/registries/RegistryObject; -> neotinkers/legacy/compat/FarmersDelight NOURISHMENT Lnet/minecraftforge/registries/RegistryObject;
 field vectorwing/farmersdelight/common/tag/CommonTags$Items TOOLS_KNIVES * -> TOOLS_KNIFE
+method vectorwing/farmersdelight/common/utility/ItemUtils isInventoryEmpty (Lnet/minecraftforge/items/IItemHandler;)Z -> static neotinkers/legacy/compat/FarmersDelight isInventoryEmpty
+method vectorwing/farmersdelight/common/utility/TextUtils addFoodEffectTooltip (Lnet/minecraft/world/item/ItemStack;Ljava/util/List;F)V -> static neotinkers/legacy/compat/FarmersDelight addFoodEffectTooltip
 
 # --- JEI (Forge 1.20.1 API -> NeoForge 1.21.1 API) ---
 type mezz/jei/api/forge/                                   mezz/jei/api/neoforge/

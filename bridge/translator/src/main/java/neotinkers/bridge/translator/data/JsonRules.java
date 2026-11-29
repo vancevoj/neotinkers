@@ -136,6 +136,7 @@ final class JsonRules {
             if (ctx.category == Category.RECIPE) {
                 recipeResult(o, ctx);
                 farmersDelightCutting(o, ctx);
+                createRecipe(o, ctx);
             }
             if (ctx.category == Category.ADVANCEMENT) {
                 advancement(o, ctx);
@@ -208,6 +209,82 @@ final class JsonRules {
             }
         }
         return out;
+    }
+
+    /** Create recipe keys that went from camelCase to snake_case for 1.21.1 */
+    private static final Map<String, String> CREATE_KEYS = Map.of(
+            "heatRequirement", "heat_requirement",
+            "processingTime", "processing_time",
+            "keepHeldItem", "keep_held_item",
+            "transitionalItem", "transitional_item",
+            "acceptMirrored", "accept_mirrored");
+
+    /**
+     * Create processing recipes: results are {@code {id, count, chance}} (items) or {@code {id, amount}} (fluids) instead of
+     * {@code {item, ...}} and {@code {fluid, amount}}; fluid ingredients are NeoForge sized fluid ingredients
+     * ({@code neoforge:single} or {@code neoforge:tag}) instead of {@code {fluid, amount}} and {@code {fluidTag, amount}}.
+     */
+    private static void createRecipe(JsonObject o, Ctx ctx) {
+        String type = Json.str(o, "type");
+        if (type == null || !type.startsWith("create:")) {
+            return;
+        }
+        for (Map.Entry<String, String> k : CREATE_KEYS.entrySet()) {
+            if (o.has(k.getKey()) && !o.has(k.getValue())) {
+                o.add(k.getValue(), o.remove(k.getKey()));
+                ctx.changed = true;
+            }
+        }
+        JsonArray results = Json.array(o, "results");
+        if (results != null) {
+            for (JsonElement e : results) {
+                if (!e.isJsonObject()) {
+                    continue;
+                }
+                JsonObject r = e.getAsJsonObject();
+                if (Json.isString(r.get("item"))) {
+                    r.add("id", r.remove("item"));
+                    if (r.has("nbt")) {
+                        itemStack(r, ctx, "Create result", false);
+                    }
+                    ctx.changed = true;
+                } else if (Json.isString(r.get("fluid"))) {
+                    r.add("id", r.remove("fluid"));
+                    ctx.changed = true;
+                }
+            }
+        }
+        JsonArray ingredients = Json.array(o, "ingredients");
+        if (ingredients != null) {
+            for (JsonElement e : ingredients) {
+                if (!e.isJsonObject()) {
+                    continue;
+                }
+                JsonObject i = e.getAsJsonObject();
+                if (Json.isString(i.get("fluidTag"))) {
+                    i.addProperty("type", "neoforge:tag");
+                    i.add("tag", i.remove("fluidTag"));
+                    ctx.changed = true;
+                } else if (Json.isString(i.get("fluid")) && i.has("amount") && !i.has("type")) {
+                    i.addProperty("type", "neoforge:single");
+                    ctx.changed = true;
+                }
+            }
+        }
+        // sequenced assembly: each step is a recipe of its own
+        JsonArray sequence = Json.array(o, "sequence");
+        if (sequence != null) {
+            for (JsonElement e : sequence) {
+                if (e.isJsonObject()) {
+                    createRecipe(e.getAsJsonObject(), ctx);
+                }
+            }
+        }
+        JsonElement transitional = o.get("transitional_item");
+        if (transitional != null && transitional.isJsonObject() && Json.isString(transitional.getAsJsonObject().get("item"))) {
+            transitional.getAsJsonObject().add("id", transitional.getAsJsonObject().remove("item"));
+            ctx.changed = true;
+        }
     }
 
     /**
