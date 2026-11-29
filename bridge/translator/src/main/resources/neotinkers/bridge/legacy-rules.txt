@@ -334,6 +334,13 @@ type net/minecraft/server/packs/repository/Pack$ResourcesSupplier neotinkers/leg
 method net/minecraft/server/packs/repository/Pack readMetaAndCreate (Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;Lnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack; -> static neotinkers/legacy/mc/LegacyPacks readMetaAndCreate
 new net/minecraft/server/packs/PathPackResources (Ljava/lang/String;Ljava/nio/file/Path;Z)V -> static neotinkers/legacy/mc/LegacyPacks pathResources
 
+# combat and ids
+method net/minecraft/world/item/enchantment/EnchantmentHelper getDamageProtection (Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;)I -> static neotinkers/legacy/mc/LegacyEnchantments getDamageProtection
+method net/minecraft/world/level/Explosion getDamageSource ()Lnet/minecraft/world/damagesource/DamageSource; -> static neotinkers/legacy/mc/LegacyEntity getDamageSource
+method net/minecraft/resources/ResourceLocation of (Ljava/lang/String;C)Lnet/minecraft/resources/ResourceLocation; -> bySeparator
+field net/minecraft/world/item/Item BASE_ATTACK_DAMAGE_UUID Ljava/util/UUID; -> neotinkers/legacy/mc/LegacyAttributes BASE_ATTACK_DAMAGE_UUID Ljava/util/UUID;
+field net/minecraft/world/item/Item BASE_ATTACK_SPEED_UUID Ljava/util/UUID; -> neotinkers/legacy/mc/LegacyAttributes BASE_ATTACK_SPEED_UUID Ljava/util/UUID;
+
 ########## 5. Tinkers and Mantle ##########
 
 # effects: attribute modifiers take Holders and ResourceLocation ids

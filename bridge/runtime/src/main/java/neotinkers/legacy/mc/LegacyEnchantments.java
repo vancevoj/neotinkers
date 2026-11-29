@@ -147,4 +147,39 @@ public final class LegacyEnchantments {
     public static boolean isCurse(Enchantment enchantment) {
         return holder(enchantment).is(EnchantmentTags.CURSE);
     }
+
+    /** 1.20.1 protection from armor enchantments (the ProtectionEnchantment formula), without the 1.21.1 entity hooks */
+    public static int getDamageProtection(Iterable<ItemStack> armor, net.minecraft.world.damagesource.DamageSource source) {
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return 0;
+        }
+        int total = 0;
+        for (ItemStack stack : armor) {
+            total += getItemEnchantmentLevel(resolve(Enchantments.PROTECTION), stack);
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+                total += getItemEnchantmentLevel(resolve(Enchantments.FIRE_PROTECTION), stack) * 2;
+            }
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)) {
+                total += getItemEnchantmentLevel(resolve(Enchantments.FEATHER_FALLING), stack) * 3;
+            }
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+                total += getItemEnchantmentLevel(resolve(Enchantments.BLAST_PROTECTION), stack) * 2;
+            }
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
+                total += getItemEnchantmentLevel(resolve(Enchantments.PROJECTILE_PROTECTION), stack) * 2;
+            }
+        }
+        return total;
+    }
+
+    /** Forge's {@code getAllEnchantments()}: stored and modifier given enchantments, by enchantment */
+    public static Map<Enchantment, Integer> getAllEnchantments(ItemStack stack) {
+        Map<Enchantment, Integer> out = new java.util.LinkedHashMap<>();
+        net.minecraft.world.item.enchantment.ItemEnchantments all = stack.getAllEnchantments(
+                LegacyContext.registries().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT));
+        for (it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<Holder<Enchantment>> e : all.entrySet()) {
+            out.put(e.getKey().value(), e.getIntValue());
+        }
+        return out;
+    }
 }

@@ -27,7 +27,17 @@ public final class LegacyAttributes {
     private LegacyAttributes() {
     }
 
+    /** 1.20.1 {@code Item.BASE_ATTACK_DAMAGE_UUID} and {@code BASE_ATTACK_SPEED_UUID} */
+    public static final UUID BASE_ATTACK_DAMAGE_UUID = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
+    public static final UUID BASE_ATTACK_SPEED_UUID = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
+
     public static ResourceLocation id(UUID uuid) {
+        if (BASE_ATTACK_DAMAGE_UUID.equals(uuid)) {
+            return net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID;
+        }
+        if (BASE_ATTACK_SPEED_UUID.equals(uuid)) {
+            return net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID;
+        }
         return ResourceLocation.fromNamespaceAndPath(NAMESPACE, PREFIX + uuid.toString().toLowerCase(Locale.ROOT));
     }
 
