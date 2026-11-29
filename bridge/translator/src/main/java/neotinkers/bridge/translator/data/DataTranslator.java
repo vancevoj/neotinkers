@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * Rule based rewrite of an addon's {@code data/} (and the few {@code assets/} model loader ids) from the
  * Forge 1.20.1 layout and formats to NeoForge 1.21.1. Rules were derived from the official Tinkers 1.20.1
- * data versus the Neo Tinkers 1.21.1 data (git upstream/1.20.1 against 1.21.1-dev) and from the vanilla
+ * data versus the Neo Tinkers' 1.21.1 data (git upstream/1.20.1 against 1.21.1-dev) and from the vanilla
  * 1.20.5 format changes. Every file that cannot be translated safely is reported, never silently dropped.
  */
 public final class DataTranslator {

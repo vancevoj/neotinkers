@@ -55,6 +55,6 @@ public class FluidContainerTransferProvider extends AbstractFluidContainerTransf
 
   @Override
   public String getName() {
-    return "Neo Tinkers Fluid Container Transfer";
+    return "Neo Tinkers' Fluid Container Transfer";
   }
 }

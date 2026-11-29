@@ -125,8 +125,8 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
     /** The commented file written on first run. */
     public static String defaultText() {
         return new TomlWriter()
-                .comment("Neo Tinkers addon bridge")
-                .comment("Loads Minecraft 1.20.1 Tinkers Construct and Mantle addons next to Neo Tinkers.")
+                .comment("Neo Tinkers' addon bridge")
+                .comment("Loads Minecraft 1.20.1 Tinkers Construct and Mantle addons next to Neo Tinkers'.")
                 .comment("This build runs data addons only; addons that contain code are switched off with a reason.")
                 .comment("The launch flag -Dneotinkers.bridge=false turns the bridge off for one launch without editing this file.")
                 .blank()
@@ -134,7 +134,7 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
                 .kv("enabled", true)
                 .blank()
                 .comment("\"all\": load every addon the bridge can run; addons that are not on the verified list load with a warning.")
-                .comment("\"verified_only\": load only addons on the Neo Tinkers verified list.")
+                .comment("\"verified_only\": load only addons on the Neo Tinkers' verified list.")
                 .kv("mode", MODE_ALL)
                 .blank()
                 .comment("Addons to switch off, by jar file name or mod id, for example [\"Tinker-Wood-1.20.1-1.0.0.jar\", \"tinkers_wood\"].")

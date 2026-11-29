@@ -80,7 +80,7 @@ class BridgeCoreTest {
             Map<String, Object> neo = Toml.parse(new String(z.getInputStream(z.getEntry("META-INF/neoforge.mods.toml")).readAllBytes(), StandardCharsets.UTF_8));
             assertEquals("lowcodefml", neo.get("modLoader"));
             String desc = String.valueOf(((Map<?, ?>) ((List<?>) neo.get("mods")).get(0)).get("description"));
-            assertTrue(desc.contains("Loaded through the Neo Tinkers addon bridge"), desc);
+            assertTrue(desc.contains("Loaded through the Neo Tinkers' addon bridge"), desc);
             String pack = new String(z.getInputStream(z.getEntry("pack.mcmeta")).readAllBytes(), StandardCharsets.UTF_8);
             assertFalse(pack.contains("pack_format"), pack);
             assertTrue(pack.contains("old pack"));
@@ -100,7 +100,7 @@ class BridgeCoreTest {
         Map<String, String> newer = new LinkedHashMap<>(NATIVE);
         newer.put("tconstruct", "1.21.1-3.12.1-v1.34");
         BridgeCore.Outcome third = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, newer, VerifiedList.empty()));
-        assertNotEquals(d.translated(), third.decisions().get(0).translated(), "a new Neo Tinkers version gives a new cache key");
+        assertNotEquals(d.translated(), third.decisions().get(0).translated(), "a new Neo Tinkers' version gives a new cache key");
         assertFalse(third.decisions().get(0).cacheHit());
         assertNotEquals(BridgeCache.key("a", "f", "v1"), BridgeCache.key("a", "f", "v2"));
     }

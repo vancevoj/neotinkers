@@ -7,7 +7,7 @@ import java.util.Map;
  * Forge 1.20.1 {@code forge:} tag ids to their NeoForge 1.21.1 equivalents. Most paths carry over unchanged into
  * the {@code c:} namespace (metals, gems, dusts, ores, storage blocks, Tinkers' molten fluids); the exceptions
  * below are the renames from the NeoForge 20.5 tag overhaul plus the ones observed in the official 1.20.1 vs
- * Neo Tinkers data diff (cobblestone to cobblestones, glass to glass_blocks, tools/bows to tools/bow, heads to
+ * Neo Tinkers' data diff (cobblestone to cobblestones, glass to glass_blocks, tools/bows to tools/bow, heads to
  * minecraft:skulls, ...). Tag type (item, block, fluid) does not change the mapping.
  */
 public final class ForgeTags {
