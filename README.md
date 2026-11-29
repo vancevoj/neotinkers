@@ -28,20 +28,25 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Stupendous Smeltery Accelerator | 1.0.1 | |
 | TCIntegrations | 2.0.26.0 | |
 | TCompat | 1.2.2 | rose gold stays hidden without Embers, as on Forge |
+| TConJEI | 1.6.1 | needs JEI for 1.21.1 |
 | The Joy of Tinkering | 1.0.0 | |
 | Tinkers' Ad Astra | 1.0.4 | needs Ad Astra for 1.21.1 |
 | Tinkers' Analyzer | 0.1 alpha 1 | |
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
 | Tinkers' Better Combat | 0.14 | |
+| Tinkers' Bounce Pad | 1.5.0 | |
 | Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
+| Tinkers' Delight (NoCube) | 1.2.0 | Farmer's Delight for 1.21.1 adds its cooking and cutting recipes |
 | Tinkers' Enchanting | 0.2 | |
 | Tinker's Fuels EMI Support | 1.0.0 | needs EMI for 1.21.1 |
 | Tinkers' Katanas | 1.6.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
+| Tinker's Kitchen | 1.0.0 | needs Farmer's Delight for 1.21.1; three soup recipes name items the addon never adds, as on Forge |
 | Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |
 | Tinkers Mossy Modifier | 1.0.0 | |
 | Tinkers Oreganized | 1.2.0 | needs Oreganized for 1.21.1; its Modular Golems molten lead tweak is missing (Oreganized moved that block) |
 | Tinkers' Planner (Reborn) | 1.8.0 | |
 | Tinkers' Platinum & Tungsten | 1.1.0 | |
+| Tinkers' Ponder | 1.2 | client only; needs Create for 1.21.1 (it brings Ponder) |
 | Tinkers' Rapier | 1.0.1 | |
 | Tinkers Reposession | 1.1 | |
 | Tinkers' Things | 1.3.4 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
