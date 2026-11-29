@@ -15,6 +15,8 @@ import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -118,6 +120,7 @@ public final class LegacyRewriter {
         adaptModConstructor(c);
         dropListenersOfMissingEvents(c);
         dropEmptySubscriber(c);
+        skipConfigUnloading(c);
         collectConsumerHooks(c);
         return total() != before;
     }
@@ -775,6 +778,32 @@ public final class LegacyRewriter {
             }
             c.methods.remove(m);
             count("listener for a missing event dropped");
+        }
+    }
+
+    static final String FORGE_CONFIG_EVENT = "net/minecraftforge/fml/event/config/ModConfigEvent";
+
+    /**
+     * Forge fired {@code ModConfigEvent.Unloading} while the config values could still be read; NeoForge empties the config
+     * first. A listener for every config event (the 1.20.1 MDK template reads all its values in one) then throws "Cannot get
+     * config value before config is loaded" when the world closes, which stops the server with an error. Listeners for
+     * all config events skip the unloading one: they only re-read values that are about to go away.
+     */
+    private void skipConfigUnloading(ClassNode c) {
+        String desc = "(L" + FORGE_CONFIG_EVENT + ";)V";
+        for (MethodNode m : c.methods) {
+            if (!m.desc.equals(desc) || m.instructions == null || m.instructions.size() == 0 || (m.access & Opcodes.ACC_ABSTRACT) != 0) {
+                continue;
+            }
+            InsnList guard = new InsnList();
+            LabelNode go = new LabelNode();
+            guard.add(new VarInsnNode(Opcodes.ALOAD, (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1));
+            guard.add(new TypeInsnNode(Opcodes.INSTANCEOF, FORGE_CONFIG_EVENT + "$Unloading"));
+            guard.add(new JumpInsnNode(Opcodes.IFEQ, go));
+            guard.add(new InsnNode(Opcodes.RETURN));
+            guard.add(go);
+            m.instructions.insert(guard);
+            count("config listener skips unloading");
         }
     }
 

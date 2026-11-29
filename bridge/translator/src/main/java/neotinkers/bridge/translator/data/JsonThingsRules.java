@@ -60,14 +60,20 @@ public final class JsonThingsRules {
             }
         }
         for (Map.Entry<String, JsonElement> e : parsed.entrySet()) {
+            if (!e.getValue().isJsonObject()) {
+                continue;
+            }
+            // items, and the items of blocks (their "item" object; the block item has the block's id)
             String item = thingId(e.getKey(), "item");
-            if (item != null && e.getValue().isJsonObject()) {
-                JsonObject obj = e.getValue().getAsJsonObject();
-                if (obj.has("group") && obj.get("group").isJsonPrimitive()
-                    && tabItems.getOrDefault(withNamespace(obj.get("group").getAsString()), java.util.Set.of()).contains(item)) {
-                    obj.remove("group");
-                    changed.add(e.getKey());
-                }
+            JsonObject obj = e.getValue().getAsJsonObject();
+            if (item == null) {
+                item = thingId(e.getKey(), "block");
+                obj = item != null && obj.has("item") && obj.get("item").isJsonObject() ? obj.getAsJsonObject("item") : null;
+            }
+            if (item != null && obj != null && obj.has("group") && obj.get("group").isJsonPrimitive()
+                && tabItems.getOrDefault(withNamespace(obj.get("group").getAsString()), java.util.Set.of()).contains(item)) {
+                obj.remove("group");
+                changed.add(e.getKey());
             }
         }
         Map<String, byte[]> out = new java.util.LinkedHashMap<>();

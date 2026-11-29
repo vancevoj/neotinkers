@@ -14,6 +14,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ class LegacyRewriteTest {
 
     private static final String RULES = """
             type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
+            type net/minecraftforge/fml/ net/neoforged/fml/
             type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
             new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
             method net/minecraft/world/item/ItemStack getTag ()Lnet/minecraft/nbt/CompoundTag; -> static legacy/Stacks getTag
@@ -241,5 +243,27 @@ class LegacyRewriteTest {
         assertEquals("net/minecraft/core/dispenser/NewSource", call.owner);
         assertEquals("pos", call.name);
         assertFalse(call.itf);
+    }
+
+    @Test
+    void configListenersSkipUnloading() {
+        // the 1.20.1 MDK template: one static listener for every config event, reading the values
+        String event = "net/minecraftforge/fml/event/config/ModConfigEvent";
+        ClassNode c = newClass("addon/Config", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_STATIC, "onLoad", "(L" + event + ";)V", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, "addon/Config", "read", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        MethodNode m = method(translate(c).get("addon/Config"), "onLoad");
+        assertEquals("(Lnet/neoforged/fml/event/config/ModConfigEvent;)V", m.desc);
+        List<AbstractInsnNode> code = insns(m);
+        assertEquals(Opcodes.ALOAD, code.get(0).getOpcode());
+        assertEquals(0, ((VarInsnNode) code.get(0)).var);
+        assertEquals("net/neoforged/fml/event/config/ModConfigEvent$Unloading", ((TypeInsnNode) code.get(1)).desc);
+        assertEquals(Opcodes.IFEQ, code.get(2).getOpcode());
+        assertEquals(Opcodes.RETURN, code.get(3).getOpcode());
+        assertEquals("read", ((MethodInsnNode) code.get(4)).name);
     }
 }
