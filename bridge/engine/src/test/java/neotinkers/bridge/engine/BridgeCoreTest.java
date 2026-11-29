@@ -62,15 +62,15 @@ class BridgeCoreTest {
         return jar(mods, file, e);
     }
 
-    static BridgeCore.Input input(List<Path> claimed, ShellConfig config, Path game, boolean server, Map<String, String> nativeMods, VerifiedList verified) {
-        return new BridgeCore.Input(claimed, config, nativeMods, new BridgeCache(game), server, "shell-1", verified);
+    static BridgeCore.Input input(List<Path> claimed, ShellConfig config, Path game, boolean server, Map<String, String> nativeMods) {
+        return new BridgeCore.Input(claimed, config, nativeMods, new BridgeCache(game), server, "shell-1");
     }
 
     @Test
     void translatesDataAddonsAndReusesTheCache(@TempDir Path game) throws Exception {
         Path mods = Files.createDirectories(game.resolve("mods"));
         Path wood = dataAddon(mods, "Wood.jar", "wood");
-        BridgeCore.Outcome first = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty()));
+        BridgeCore.Outcome first = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, NATIVE));
         BridgeCore.Decision d = first.decisions().get(0);
         assertTrue(d.loaded(), String.valueOf(d.reason()));
         assertFalse(d.cacheHit());
@@ -89,17 +89,18 @@ class BridgeCoreTest {
         }
         String report = Files.readString(d.report());
         assertTrue(report.contains("data/wood/recipes/nbt.json") && report.contains("partial NBT"), report);
-        assertEquals(1, first.warnings().size(), "an unverified addon loads with a warning");
+        assertEquals(1, first.warnings().size(), "running addons get the one general warning");
+        assertTrue(first.warnings().get(0).contains("compatibility layer") && first.warnings().get(0).contains("Addon wood"), first.warnings().toString());
 
         byte[] cached = Files.readAllBytes(d.translated());
-        BridgeCore.Outcome second = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty()));
+        BridgeCore.Outcome second = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, NATIVE));
         assertTrue(second.decisions().get(0).cacheHit());
         assertEquals(d.translated(), second.decisions().get(0).translated());
         assertTrue(java.util.Arrays.equals(cached, Files.readAllBytes(d.translated())));
 
         Map<String, String> newer = new LinkedHashMap<>(NATIVE);
         newer.put("tconstruct", "1.21.1-3.12.1-v1.34");
-        BridgeCore.Outcome third = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, newer, VerifiedList.empty()));
+        BridgeCore.Outcome third = new BridgeCore().run(input(List.of(wood), ShellConfig.defaults(), game, false, newer));
         assertNotEquals(d.translated(), third.decisions().get(0).translated(), "a new Neo Tinkers' version gives a new cache key");
         assertFalse(third.decisions().get(0).cacheHit());
         assertNotEquals(BridgeCache.key("a", "f", "v1"), BridgeCache.key("a", "f", "v2"));
@@ -117,28 +118,26 @@ class BridgeCoreTest {
         Path twin = dataAddon(mods, "Twin.jar", "needs_jei");
         ShellConfig config = ShellConfig.parse("disabled = [\"offmod\"]\n");
         BridgeCore.Outcome out = new BridgeCore().run(input(List.of(code, needsCode, needsMissing, needsJei, off, dup, twin), config, game, true,
-                NATIVE, VerifiedList.empty()));
+                NATIVE));
         Map<String, String> reasons = new LinkedHashMap<>();
         out.decisions().forEach(d -> reasons.put(d.fileName(), d.reason()));
         assertEquals(Messages.CONTAINS_CODE, reasons.get("Code.jar"));
         assertTrue(reasons.get("NeedsCode.jar").startsWith("it depends on Codey (codey), which was not loaded"), reasons.get("NeedsCode.jar"));
-        assertEquals("it needs create, which is not installed", reasons.get("NeedsCreate.jar"));
+        assertEquals("it needs Create (create) for Minecraft 1.21.1, which is not installed", reasons.get("NeedsCreate.jar"));
         assertNull(reasons.get("NeedsJei.jar"), "a required mod that is installed natively is fine");
         assertTrue(reasons.get("Off.jar").contains("switched off in config/neotinkers-bridge.toml"));
         assertEquals("a NeoForge version of jei is already installed", reasons.get("Dup.jar"));
         assertTrue(reasons.get("Twin.jar").startsWith("another legacy jar already provides needs_jei"), reasons.get("Twin.jar"));
         assertEquals(1, out.loaded().size());
         assertTrue(out.warningsAsIssues(), "a dedicated server reports warnings every start");
-        assertTrue(out.warnings().stream().anyMatch(w -> w.contains("Codey (Code.jar) was not loaded: it contains code")));
+        assertTrue(out.warnings().stream().anyMatch(w -> w.contains("Not loaded: Codey (Code.jar) cannot run with Neo Tinkers") && w.contains("it contains code")), out.warnings().toString());
+        assertTrue(out.warnings().get(0).contains("running a Forge 1.20.1 Tinkers addon"), "the general warning comes first");
         assertTrue(out.warnings().stream().noneMatch(w -> w.contains("'")), "no ASCII apostrophes in FML message patterns");
 
-        ShellConfig strict = ShellConfig.parse("mode = \"verified_only\"\n");
-        String sha = Hashing.sha256(Files.readAllBytes(needsJei));
-        VerifiedList verified = VerifiedList.parse("[[addon]]\nsha256 = \"" + sha + "\"\nmodId = \"needs_jei\"\n");
-        BridgeCore.Outcome only = new BridgeCore().run(input(List.of(needsJei, needsMissing), strict, game, true, NATIVE, verified));
-        assertTrue(only.decisions().get(0).loaded() && only.decisions().get(0).verified());
-        assertTrue(only.decisions().get(1).reason().contains("verified_only"));
-        assertTrue(only.warnings().stream().noneMatch(w -> w.contains("NeedsJei.jar")), "a verified addon loads without a warning");
+        ShellConfig oldFile = ShellConfig.parse("mode = \"verified_only\"\n");
+        assertNull(oldFile.problem(), "the mode setting of older builds is ignored");
+        BridgeCore.Outcome all = new BridgeCore().run(input(List.of(needsJei), oldFile, game, true, NATIVE));
+        assertTrue(all.decisions().get(0).loaded(), "there is no verified list: every addon that can run loads");
     }
 
     @Test
@@ -147,24 +146,18 @@ class BridgeCoreTest {
         Path a = dataAddon(mods, "A.jar", "mod_a");
         Path b = dataAddon(mods, "B.jar", "mod_b");
         BridgeCore core = new BridgeCore();
-        assertTrue(core.run(input(List.of(a, b), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty())).warningsAsIssues());
-        BridgeCore.Outcome same = core.run(input(List.of(a, b), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty()));
+        assertTrue(core.run(input(List.of(a, b), ShellConfig.defaults(), game, false, NATIVE)).warningsAsIssues());
+        BridgeCore.Outcome same = core.run(input(List.of(a, b), ShellConfig.defaults(), game, false, NATIVE));
         assertFalse(same.warningsAsIssues(), "unchanged set: no client screen");
-        assertEquals(2, same.warnings().size(), "but still logged");
-        assertTrue(core.run(input(List.of(a, b), ShellConfig.defaults(), game, true, NATIVE, VerifiedList.empty())).warningsAsIssues(),
+        assertEquals(1, same.warnings().size(), "but still logged, as one general warning");
+        assertTrue(core.run(input(List.of(a, b), ShellConfig.defaults(), game, true, NATIVE)).warningsAsIssues(),
                 "a dedicated server reports every start");
-        BridgeCore.Outcome removed = core.run(input(List.of(a), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty()));
+        BridgeCore.Outcome removed = core.run(input(List.of(a), ShellConfig.defaults(), game, false, NATIVE));
         assertTrue(removed.warningsAsIssues());
         assertTrue(removed.warnings().stream().anyMatch(w -> w.contains("Addon mod_b (mod_b) was loaded through the addon bridge last time")
                 && w.contains("disappear")), removed.warnings().toString());
-        assertFalse(core.run(input(List.of(a), ShellConfig.defaults(), game, false, NATIVE, VerifiedList.empty())).warnings().stream()
+        assertFalse(core.run(input(List.of(a), ShellConfig.defaults(), game, false, NATIVE)).warnings().stream()
                 .anyMatch(w -> w.contains("last time")), "the switched off warning appears once");
     }
 
-    @Test
-    void verifiedListShippedInTheEngineParses() throws Exception {
-        VerifiedList list = VerifiedList.load(BridgeCoreTest.class.getClassLoader());
-        assertEquals(3, list.size());
-        assertTrue(list.contains("220e478eeeac336256fba93ca8b2e5a29bdb029548aab4cac58518a49c8684af"));
-    }
 }

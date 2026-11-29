@@ -47,12 +47,12 @@ public final class BridgeCore {
      * @param nativeMods mod id to version of every mod FML already found (Minecraft, NeoForge, Neo Tinkers', ...)
      */
     public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
-                        boolean dedicatedServer, String shellVersion, VerifiedList verified, Path legacyRuntime,
+                        boolean dedicatedServer, String shellVersion, Path legacyRuntime,
                         String legacyRuntimeSha256, MappingSource mappings, List<Path> classpath, List<ClassSource> modSources) {
         /** Data addons only (no runtime, no mappings): the P2 behaviour. */
         public Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
-                     boolean dedicatedServer, String shellVersion, VerifiedList verified) {
-            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, verified, null, null, null, List.of(), List.of());
+                     boolean dedicatedServer, String shellVersion) {
+            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, null, null, null, List.of(), List.of());
         }
     }
 
@@ -64,7 +64,7 @@ public final class BridgeCore {
 
     /** Outcome for one claimed jar. {@code translated} is set for loaded addons. */
     public record Decision(Path source, String fileName, String sha256, List<String> modIds, String displayName,
-                           boolean verified, boolean loaded, String reason, Path translated, boolean cacheHit, Path report,
+                           boolean loaded, String reason, Path translated, boolean cacheHit, Path report,
                            boolean code) {
     }
 
@@ -94,7 +94,6 @@ public final class BridgeCore {
         String sha256;
         List<String> modIds = List.of();
         String name;
-        boolean verified;
         String reason;
         Path translated;
         boolean cacheHit;
@@ -126,7 +125,6 @@ public final class BridgeCore {
             }
             w.sha256 = w.jar.sha256();
             w.code = hasCode(w.jar);
-            w.verified = in.verified().contains(w.sha256);
             w.modIds = w.jar.modIds();
             ModsToml toml = w.jar.modsToml();
             if (toml != null && !toml.mods().isEmpty() && toml.mods().get(0).displayName() != null) {
@@ -214,27 +212,30 @@ public final class BridgeCore {
 
         List<Decision> decisions = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
+        List<String> running = new ArrayList<>();
         Map<String, String> loadedNow = new TreeMap<>();
         for (Work w : works) {
             Path report = in.cache().reportFile(w.fileName);
             writeReport(report, w, fingerprint);
             String reportShown = in.cache().dir().getParent().getParent().relativize(report).toString().replace('\\', '/');
             boolean loaded = w.reason == null;
-            decisions.add(new Decision(w.source, w.fileName, w.sha256, w.modIds, w.name, w.verified, loaded, w.reason,
+            decisions.add(new Decision(w.source, w.fileName, w.sha256, w.modIds, w.name, loaded, w.reason,
                     w.translated, w.cacheHit, report, w.code));
             if (loaded) {
                 for (String id : w.modIds) {
                     loadedNow.put(id, w.name);
                 }
-                log.add("loaded " + w.fileName + " as " + String.join(", ", w.modIds) + (w.verified ? " (verified)" : " (not verified)")
+                log.add("loaded " + w.fileName + " as " + String.join(", ", w.modIds)
                         + (w.cacheHit ? ", reused cached translation " : ", translated to ") + w.translated.getFileName());
-                if (!w.verified) {
-                    warnings.add(Messages.unverifiedLoaded(w.name, w.fileName));
-                }
+                running.add(w.name);
             } else {
                 log.add("skipped " + w.fileName + ": " + w.reason);
                 warnings.add(Messages.skipped(w.name, w.fileName, w.reason, reportShown));
             }
+        }
+        if (!running.isEmpty()) {
+            // one general warning for everything that runs, before the warnings about addons that cannot
+            warnings.add(0, Messages.running(running));
         }
         BridgeCache.State last = in.cache().readState();
         for (Map.Entry<String, String> e : last.loaded().entrySet()) {
@@ -288,8 +289,7 @@ public final class BridgeCore {
         }
         if (!neededMods.isEmpty()) {
             // a hard dependency the addon never declared: no setting can make it load
-            w.reason = "it needs " + String.join(", ", neededMods) + (neededMods.size() == 1 ? ", which is" : ", which are")
-                    + " not installed (some of its blocks or items build on classes from there)";
+            w.reason = Messages.needs(neededMods) + " (some of its blocks or items build on classes from there)";
             return false;
         }
         if (!issues.isEmpty() && !ShellConfig.CODE_LENIENT.equals(in.config().codeAddons())) {
@@ -349,9 +349,6 @@ public final class BridgeCore {
         if (w.modIds.isEmpty()) {
             return "its META-INF/mods.toml declares no mod";
         }
-        if (in.config().verifiedOnly() && !w.verified) {
-            return "it is not on the Neo Tinkers' verified list, and config/" + ShellConfig.FILE_NAME + " is set to verified_only";
-        }
         for (String id : w.modIds) {
             if (in.nativeMods().containsKey(id)) {
                 return "a NeoForge version of " + id + " is already installed";
@@ -405,7 +402,7 @@ public final class BridgeCore {
                 if (!off.isEmpty()) {
                     w.reason = "it depends on " + String.join(", ", off) + ", which " + (off.size() == 1 ? "was" : "were") + " not loaded";
                 } else if (!missing.isEmpty()) {
-                    w.reason = "it needs " + String.join(", ", missing) + ", which " + (missing.size() == 1 ? "is" : "are") + " not installed";
+                    w.reason = Messages.needs(missing);
                 }
                 if (w.reason != null) {
                     changed = true;
@@ -426,7 +423,6 @@ public final class BridgeCore {
         sb.append("jar: ").append(w.fileName).append('\n');
         sb.append("sha256: ").append(w.sha256).append('\n');
         sb.append("mods: ").append(String.join(", ", w.modIds)).append(" (").append(w.name).append(")\n");
-        sb.append("verified: ").append(w.verified).append('\n');
         sb.append("result: ").append(w.reason == null ? "loaded" : "not loaded, " + w.reason).append('\n');
         sb.append("target: ").append(fingerprint).append(", translator ").append(TRANSLATOR_VERSION).append('\n');
         if (w.translated != null) {
