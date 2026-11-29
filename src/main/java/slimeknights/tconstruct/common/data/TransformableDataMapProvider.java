@@ -58,6 +58,6 @@ public class TransformableDataMapProvider extends DataMapProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Transformable Data Maps";
+    return "Neo Tinkers' Transformable Data Maps";
   }
 }

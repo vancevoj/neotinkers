@@ -92,7 +92,7 @@ public class EntityModifierCapability {
   }
 
   /**
-   * Restores modifiers saved by Neo Tinkers for 1.21.1, which stored this attachment as a bare modifier list. 26.3 attachments read through a
+   * Restores modifiers saved by Neo Tinkers' for 1.21.1, which stored this attachment as a bare modifier list. 26.3 attachments read through a
    * {@link ValueInput} child, which must be a compound, so such an attachment loads empty (see {@link Storage}). This reads the old list from the
    * entity data instead. Called after an entity finished loading, see {@link slimeknights.tconstruct.mixin.EntityMixin}.
    * @param entity  Entity that finished loading

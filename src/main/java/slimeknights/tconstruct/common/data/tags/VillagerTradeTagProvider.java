@@ -31,6 +31,6 @@ public class VillagerTradeTagProvider extends VillagerTradesTagsProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Villager Trade Tags";
+    return "Neo Tinkers' Villager Trade Tags";
   }
 }

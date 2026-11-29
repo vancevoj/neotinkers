@@ -561,7 +561,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Block Tags";
+    return "Neo Tinkers' Block Tags";
   }
 
   /** Applies a tag to a set of suppliers */

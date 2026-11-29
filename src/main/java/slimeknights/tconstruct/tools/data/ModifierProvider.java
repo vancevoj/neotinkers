@@ -1778,7 +1778,7 @@ public class ModifierProvider extends AbstractModifierProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Modifiers";
+    return "Neo Tinkers' Modifiers";
   }
 
   /** Short helper to get a modifier ID */

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 
 /**
- * Restores projectile modifiers saved by Neo Tinkers for 1.21.1.
+ * Restores projectile modifiers saved by Neo Tinkers' for 1.21.1.
  * <p>
  * The modifiers attachment used to be saved as a bare list. 26.3 attachments only read compounds and get no access to the surrounding data,
  * and no NeoForge event exposes the entity save data, so the old list is read once the entity finished loading.

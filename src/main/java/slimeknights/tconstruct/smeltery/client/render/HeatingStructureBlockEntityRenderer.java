@@ -167,7 +167,16 @@ public class HeatingStructureBlockEntityRenderer implements BlockEntityRenderer<
     BlockPos errorOffset = state.errorOffset;
     if (errorOffset != null) {
       // color will be yellow if the structure is valid (expanding), red if invalid
-      RenderType renderType = state.highlightError ? TinkerRenderTypes.ERROR_BLOCK : RenderTypes.lines();
+      // the outline is half transparent, so with improved transparency it is drawn in that pass, which needs a render type that
+      // supports it; plain lines do not, so use the translucent lines vanilla uses for the block outline in that mode
+      RenderType renderType;
+      if (state.highlightError) {
+        renderType = TinkerRenderTypes.ERROR_BLOCK;
+      } else if (Minecraft.getInstance().gameRenderer.useImprovedTransparency()) {
+        renderType = RenderTypes.linesTranslucentNoDepthWrite();
+      } else {
+        renderType = RenderTypes.lines();
+      }
       int color = ARGB.colorFromFloat(0.5f, 1f, state.structureValid ? 1f : 0f, 0f);
       float width = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
       matrices.pushPose();
