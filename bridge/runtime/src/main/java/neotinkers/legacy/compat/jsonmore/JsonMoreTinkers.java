@@ -146,11 +146,7 @@ public final class JsonMoreTinkers {
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // 1.20.1 tank items held their tank as a fluid handler (TankItem.initCapabilities)
-        if (!TANK_ITEMS.isEmpty()) {
-            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new slimeknights.tconstruct.smeltery.item.TankItemFluidHandler(
-                    (slimeknights.tconstruct.smeltery.item.TankItem) stack.getItem(), stack), TANK_ITEMS.toArray(Item[]::new));
-        }
+        // tank items (TankItem subclasses) get their fluid handler from Neo Tinkers' SmelteryCapabilities
         if (!CAN_ITEMS.isEmpty()) {
             event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FlexCanItem.FluidHandler(stack, ((FlexCanItem) stack.getItem()).getCapacity()),
                     CAN_ITEMS.toArray(Item[]::new));
