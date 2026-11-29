@@ -36,7 +36,7 @@ import java.util.TreeMap;
  */
 public final class BridgeCore {
     /** Bump whenever translation output changes; part of the cache key. */
-    public static final String TRANSLATOR_VERSION = "p3.2";
+    public static final String TRANSLATOR_VERSION = "p3.3";
     /** Untranslated references listed in a skip reason. */
     private static final int REASON_REFS = 3;
 
