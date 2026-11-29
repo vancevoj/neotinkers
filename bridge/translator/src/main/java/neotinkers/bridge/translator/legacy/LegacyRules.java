@@ -106,6 +106,13 @@ public final class LegacyRules {
     private final Map<String, String[]> samReturns = new HashMap<>();
     /** Methods 1.21.1 made abstract that 1.20.1 addon classes lack: owner, name, desc, helper owner, helper name */
     private final List<String[]> implementRules = new ArrayList<>();
+    /**
+     * Methods 1.21.1 made final that 1.20.1 addon classes override: owner, name, desc, interface, interface method,
+     * super helper owner, super helper name
+     */
+    private final List<String[]> unfinalRules = new ArrayList<>();
+    /** Super calls that reach a game method whose 1.21.1 body does more than the 1.20.1 one: owner, name, desc, helper owner, helper name */
+    private final List<String[]> superCallRules = new ArrayList<>();
     /** Interfaces an addon class implements directly that are swapped for a runtime adapter interface */
     private final Map<String, String> implementsSwaps = new HashMap<>();
     /** owner + " " + old field descriptor -> field names (empty: every field) that are Holders in 1.21.1. */
@@ -348,6 +355,22 @@ public final class LegacyRules {
                 need(t, 4);
                 implementsSwaps.put(t[1], t[3]);
             }
+            case "unfinal" -> {
+                // unfinal <owner> <name> <desc> -> <interface> <interface method> super <helper owner> <helper name>: an addon
+                // override of a method 1.21.1 made final is renamed to the interface method (the runtime calls it from the
+                // final method); super calls that reach the game's method call the helper (owner, args...) instead
+                need(t, 10);
+                if (!t[7].equals("super")) {
+                    throw new IllegalArgumentException("unfinal needs 'super <helper owner> <helper name>'");
+                }
+                unfinalRules.add(new String[] {t[1], t[2], t[3], t[5], t[6], t[8], t[9]});
+            }
+            case "supercall" -> {
+                // supercall <owner> <name> <desc> -> static <helper owner> <helper name>: an addon super call that reaches the
+                // owner's own method (no addon or game subclass in between overrides it) calls helper(this, args...) instead
+                need(t, 8);
+                superCallRules.add(new String[] {t[1], t[2], t[3], t[6], t[7]});
+            }
             case "dropinject" -> {
                 // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
                 need(t, 3);
@@ -522,6 +545,14 @@ public final class LegacyRules {
 
     public List<String[]> implementRules() {
         return implementRules;
+    }
+
+    public List<String[]> superCallRules() {
+        return superCallRules;
+    }
+
+    public List<String[]> unfinalRules() {
+        return unfinalRules;
     }
 
     /** Adapter interface for an interface an addon class implements directly, or null */

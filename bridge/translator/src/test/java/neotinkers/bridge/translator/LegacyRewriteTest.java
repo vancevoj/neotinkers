@@ -37,6 +37,9 @@ class LegacyRewriteTest {
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";
     private static final String EFFECT = "net/minecraft/world/effect/MobEffect";
     private static final String ITEM = "net/minecraft/world/item/Item";
+    private static final String WIDGET = "net/minecraft/client/gui/components/AbstractWidget";
+    private static final String RENDER = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+    private static final String SCREEN = "net/minecraft/client/gui/screens/Screen";
 
     private static final String RULES = """
             type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
@@ -54,13 +57,15 @@ class LegacyRewriteTest {
             override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level superargs $0:legacy/Items.context
             method net/minecraft/world/item/ArmorItem$Type values ()[Lnet/minecraft/world/item/ArmorItem$Type; -> static legacy/Items armorTypes
             override net/minecraft/world/item/Item willBreak (ILnet/minecraft/nbt/CompoundTag;)V -> willBreak (ILnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; ret $1
+            supercall net/minecraft/client/gui/screens/Screen render (Lnet/minecraft/client/gui/GuiGraphics;IIF)V -> static legacy/Gui screenRender
+            unfinal net/minecraft/client/gui/components/AbstractWidget render (Lnet/minecraft/client/gui/GuiGraphics;IIF)V -> legacy/WidgetRender neotinkers$render super legacy/Widgets render
             """;
 
     /** Target hierarchy: Player extends LivingEntity, Item is a class, NewSource is a class (OldSource was an interface). */
     private static Hierarchy.Node target(String name) {
         return switch (name) {
             case PLAYER -> new Hierarchy.Node(ENTITY, List.of(), false);
-            case ENTITY, ITEM, STACK, RL, "net/minecraft/core/dispenser/NewSource" -> new Hierarchy.Node("java/lang/Object", List.of(), false);
+            case ENTITY, ITEM, STACK, RL, WIDGET, SCREEN, "net/minecraft/core/dispenser/NewSource" -> new Hierarchy.Node("java/lang/Object", List.of(), false);
             default -> null;
         };
     }
@@ -403,5 +408,76 @@ class LegacyRewriteTest {
         ClassNode out = translate(c).get("addon/Armor");
         assertEquals("armorTypes", ((MethodInsnNode) insns(method(out, "loop")).get(0)).name);
         assertEquals("values", ((MethodInsnNode) insns(method(out, "table")).get(0)).name, "switch tables keep the full values");
+    }
+
+    /** A render override calling super.render on the class named, as javac compiles it. */
+    private static void renderCallingSuper(ClassNode c, String superOwner) {
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC, "render", RENDER, null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitVarInsn(Opcodes.ILOAD, 2);
+        mv.visitVarInsn(Opcodes.ILOAD, 3);
+        mv.visitVarInsn(Opcodes.FLOAD, 4);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, superOwner, "render", RENDER, false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+    }
+
+    @Test
+    void overridesOfFinalMethodsAreRenamed() {
+        ClassNode panel = newClass("addon/Panel", WIDGET);
+        ClassNode paged = newClass("addon/Paged", "addon/Panel");
+        renderCallingSuper(paged, "addon/Panel");
+        ClassNode sub = newClass("addon/Sub", "addon/Paged");
+        renderCallingSuper(sub, "addon/Paged");
+        ClassNode user = newClass("addon/User", "java/lang/Object");
+        MethodVisitor mv = user.visitMethod(Opcodes.ACC_STATIC, "draw", "(Laddon/Paged;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.FCONST_0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "addon/Paged", "render", RENDER, false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        Map<String, ClassNode> out = translate(panel, paged, sub, user);
+        ClassNode p = out.get("addon/Paged");
+        assertTrue(p.methods.stream().noneMatch(m -> m.name.equals("render")), "the override of the final method stays");
+        MethodNode renamed = method(p, "neotinkers$render");
+        assertEquals(RENDER, renamed.desc);
+        assertTrue(p.interfaces.contains("legacy/WidgetRender"));
+        MethodInsnNode toGame = (MethodInsnNode) insns(renamed).get(5);
+        assertEquals(Opcodes.INVOKESTATIC, toGame.getOpcode());
+        assertEquals("legacy/Widgets", toGame.owner);
+        assertEquals("render", toGame.name);
+        assertEquals("(L" + WIDGET + ";Lnet/minecraft/client/gui/GuiGraphics;IIF)V", toGame.desc);
+        MethodInsnNode toAddon = (MethodInsnNode) insns(method(out.get("addon/Sub"), "neotinkers$render")).get(5);
+        assertEquals(Opcodes.INVOKESPECIAL, toAddon.getOpcode());
+        assertEquals("addon/Paged", toAddon.owner);
+        assertEquals("neotinkers$render", toAddon.name);
+        MethodInsnNode call = (MethodInsnNode) insns(method(out.get("addon/User"), "draw")).get(5);
+        assertEquals("render", call.name, "plain calls reach the final method, which runs the override");
+        assertTrue(out.get("addon/Panel").interfaces.isEmpty(), "classes without an override are left alone");
+    }
+
+    @Test
+    void superCallsReachingTheGameMethodGetItsOldBehaviour() {
+        ClassNode screen = newClass("addon/MyScreen", SCREEN);
+        renderCallingSuper(screen, SCREEN);
+        ClassNode sub = newClass("addon/SubScreen", "addon/MyScreen");
+        renderCallingSuper(sub, "addon/MyScreen");
+        Map<String, ClassNode> out = translate(screen, sub);
+        MethodInsnNode toGame = (MethodInsnNode) insns(method(out.get("addon/MyScreen"), "render")).get(5);
+        assertEquals(Opcodes.INVOKESTATIC, toGame.getOpcode());
+        assertEquals("legacy/Gui", toGame.owner);
+        assertEquals("screenRender", toGame.name);
+        assertEquals("(L" + SCREEN + ";Lnet/minecraft/client/gui/GuiGraphics;IIF)V", toGame.desc);
+        MethodInsnNode toAddon = (MethodInsnNode) insns(method(out.get("addon/SubScreen"), "render")).get(5);
+        assertEquals(Opcodes.INVOKESPECIAL, toAddon.getOpcode(), "a super call reaching an addon override stays");
+        assertEquals("addon/MyScreen", toAddon.owner);
     }
 }

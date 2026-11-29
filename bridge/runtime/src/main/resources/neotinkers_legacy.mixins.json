@@ -6,6 +6,9 @@
   "mixins": [
     "TabContentsMixin"
   ],
+  "client": [
+    "AbstractWidgetMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

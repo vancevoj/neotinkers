@@ -564,3 +564,10 @@ dropinject net/minecraft/world/item/enchantment/EnchantmentHelper getEnchantment
 # EtSTLib: the casting lambda captures one more value in Neo Tinkers' (the recipe id); only that injection is dropped
 dropinject slimeknights/tconstruct/smeltery/block/entity/CastingBlockEntity lambda$loadRecipe$3
 
+
+# Methods 1.21.1 made final. AbstractWidget.render was overridable on 1.20.1 (Tinker's Planner Reborn's panels draw their
+# page bar after super.render); the override is renamed and the runtime calls it from the final render
+unfinal net/minecraft/client/gui/components/AbstractWidget render (Lnet/minecraft/client/gui/GuiGraphics;IIF)V -> neotinkers/legacy/mc/client/LegacyWidgetRender neotinkers$render super neotinkers/legacy/mc/client/LegacyWidgets render
+# Screen.render draws the (blurred) background itself in 1.21.1; on 1.20.1 it drew only the widgets and legacy screens
+# drew their background first, so their super.render call would blur what they drew (Tinker's Planner Reborn's blueprint)
+supercall net/minecraft/client/gui/screens/Screen render (Lnet/minecraft/client/gui/GuiGraphics;IIF)V -> static neotinkers/legacy/mc/LegacyGui screenRender

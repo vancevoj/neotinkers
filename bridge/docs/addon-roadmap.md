@@ -25,6 +25,7 @@ Tinkers' Things (281k, JSON Things), TConJEI (254k), Construct's Casting (234k, 
 | Wave C (v1.35-exp.4) | about 150 shared 1.20.1 APIs (recipe API, conditions, loot, damage events, fluids, arrows, particles, Tinkers hooks, Create and Farmer's Delight, custom registries, vibrations, worldgen types); full scan 1515 -> 573 problems, 47 of 76 addons clean |
 | Wave E start (v1.35-exp.4) | EtSTLib, Tinkers' Advanced, Tinkers' Advanced-Materials run: dependency-ordered translation, Forge-style subscribers, `samret` lambdas |
 | Wave D start (v1.35-exp.4) | Tinkers Innovation and Tinkers' Compatibility run; Tinkers' Devotion needs a runtime datapack translator (it writes 1.20.1 recipes at run time) and custom ingredients |
+| v1.35-exp.5 | Tinker's Planner Reborn opens without closing the game: `unfinal` rule (overrides of methods 1.21.1 made final, AbstractWidget.render) and `supercall` rule (legacy super.render reaching Screen.render skips the 1.21.1 blur); the scan reports OVERRIDES_FINAL (Sakura Tinker shader uniforms and Tinker's Newlife getDimensions still open) |
 | Tested | 46 addons (Tinkers' Delight by Cxxxxxlt, Tinkers' Compatibility, Tinkers' Gears, Tinkers Innovation and the Tinkers' Advanced family new in exp.4) |
 
 Found on the way and fixed for every addon: missing members of other installed mods are skipped instead of crashing,
