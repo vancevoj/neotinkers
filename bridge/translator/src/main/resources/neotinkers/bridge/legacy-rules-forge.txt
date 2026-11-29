@@ -123,6 +123,11 @@ method net/minecraftforge/event/level/BlockEvent$BlockToolModificationEvent getT
 method net/minecraftforge/client/event/InputEvent$MouseScrollingEvent getScrollDelta ()D -> getScrollDeltaY
 method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Ljava/util/function/Supplier;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
 method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$TabVisibility;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Lnet/minecraft/world/level/ItemLike;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/item/CreativeModeTab$TabVisibility;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent accept (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/CreativeModeTab$TabVisibility;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers accept
+method net/minecraftforge/event/BuildCreativeModeTabContentsEvent acceptAll (Ljava/util/Collection;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers acceptAll
 method net/minecraftforge/registries/RegisterEvent$RegisterHelper register (Ljava/lang/String;Ljava/lang/Object;)V -> static neotinkers/legacy/forge/event/LegacyEventMembers register
 new net/minecraftforge/items/wrapper/RecipeWrapper (Lnet/minecraftforge/items/IItemHandlerModifiable;)V -> static neotinkers/legacy/mc/LegacyRecipes recipeWrapper
 

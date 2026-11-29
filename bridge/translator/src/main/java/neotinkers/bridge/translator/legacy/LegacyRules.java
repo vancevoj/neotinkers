@@ -203,7 +203,10 @@ public final class LegacyRules {
                     // trailing "super": the helper never calls back into the addon, so super calls may use it too;
                     // "super name": super calls use that other helper (same shape), for helpers that would recurse
                     String superName = t.length > 8 && t[8].equals("super") ? (t.length > 9 ? t[9] : t[7]) : null;
-                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], null, superName, line);
+                    // trailing descriptor: the helper's own (erased) descriptor, for helpers that take another mod's
+                    // objects as Object and reach them reflectively
+                    String helperDesc = t.length > 8 && t[8].startsWith("(") ? t[8] : null;
+                    rule = new MemberRule(field, owner, name, desc, Action.STATIC, t[6], t[7], helperDesc, superName, line);
                 } else if (t.length >= 8) {
                     // new owner, new name and new descriptor given
                     rule = new MemberRule(field, owner, name, desc, Action.RENAME, t[5].equals("=") ? owner : t[5], t[6], t[7], null, line);
