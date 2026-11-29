@@ -56,6 +56,7 @@ import slimeknights.tconstruct.library.tools.nbt.StatsNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.part.MaterialItem;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
@@ -85,6 +86,12 @@ public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay
 
   public ModifiableArmorItem(ModifiableArmorMaterial material, ArmorItem.Type type, Properties properties) {
     this(material, type, properties, Objects.requireNonNull(material.getArmorDefinition(type), "Missing tool definition for " + type.getName()));
+  }
+
+  @Override
+  public void verifyComponentsAfterLoad(ItemStack stack) {
+    // tools saved by 1.20.1 come out of the world upgrade with their data in custom data
+    LegacyData.migrateToolStack(stack);
   }
 
   /* Basic properties */

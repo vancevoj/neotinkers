@@ -76,6 +76,7 @@ import slimeknights.tconstruct.library.tools.nbt.MaterialIdNBT;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.nbt.ModifierNBT;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
+import slimeknights.tconstruct.library.utils.LegacyData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -825,7 +826,7 @@ public class ToolModel implements IUnbakedGeometry<ToolModel> {
       ModDataNBT persistentData = tool.getPersistentData();
       if (ammoKey != null && persistentData.contains(ammoKey, Tag.TAG_COMPOUND)) {
         CompoundTag ammoTag = persistentData.getCompound(ammoKey);
-        ammo = ItemStack.parseOptional(Minecraft.getInstance().level.registryAccess(), ammoTag);
+        ammo = LegacyData.parseItem(Minecraft.getInstance().level.registryAccess(), ammoTag);
         builder.add(ammo.getItem());
         // 1.21: item NBT moved to components; the serialized ammo tag is the stable cache discriminator
         if (!ammoTag.isEmpty()) {

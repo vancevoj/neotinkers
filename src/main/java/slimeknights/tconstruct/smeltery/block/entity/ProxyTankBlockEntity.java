@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
 import slimeknights.mantle.fluid.FluidTransferHelper;
 import slimeknights.tconstruct.library.fluid.IFluidTankUpdater;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.tank.ProxyItemTank;
 
@@ -127,7 +128,7 @@ public class ProxyTankBlockEntity extends MantleBlockEntity implements IFluidTan
   public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
     super.loadAdditional(tag, registries);
     if (tag.contains(TAG_ITEM, Tag.TAG_COMPOUND)) {
-      itemTank.readFromNBT(tag.getCompound(TAG_ITEM), registries);
+      itemTank.readFromNBT(LegacyData.upgradeItem(tag.getCompound(TAG_ITEM)), registries);
     }
   }
 

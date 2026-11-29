@@ -38,6 +38,7 @@ import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithPower;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectManager;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffects;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.Util;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
@@ -358,6 +359,6 @@ public class FluidEffectProjectile extends Projectile implements ProjectileWithK
     } else {
       this.cannon = null;
     }
-    setFluid(FluidStack.parseOptional(this.registryAccess(), nbt.getCompound(KEY_FLUID)));
+    setFluid(LegacyData.parseFluid(this.registryAccess(), nbt.getCompound(KEY_FLUID)));
   }
 }

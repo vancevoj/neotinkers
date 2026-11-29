@@ -29,6 +29,7 @@ import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectManager;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffects;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.library.utils.NBTTags;
 import slimeknights.tconstruct.library.utils.Util;
 import slimeknights.tconstruct.shared.TinkerCommons;
@@ -165,9 +166,9 @@ public class FluidCannonBlockEntity extends TankBlockEntity implements ITankInve
   @Override
   public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
     super.loadAdditional(tag, registries);
-    tank.readFromNBT(registries, tag.getCompound(NBTTags.TANK));
+    tank.readFromNBT(registries, LegacyData.upgradeTank(tag.getCompound(NBTTags.TANK)));
     if (tag.contains(TAG_ITEM, Tag.TAG_COMPOUND)) {
-      itemHandler.readFromNBT(tag.getCompound(TAG_ITEM), registries);
+      itemHandler.readFromNBT(LegacyData.upgradeItem(tag.getCompound(TAG_ITEM)), registries);
     }
   }
 

@@ -14,6 +14,7 @@ import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
 import slimeknights.tconstruct.library.recipe.melting.IMeltingContainer;
 import slimeknights.tconstruct.library.recipe.melting.IMeltingRecipe;
+import slimeknights.tconstruct.library.utils.LegacyData;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -231,7 +232,7 @@ public class MeltingModule implements IMeltingContainer, ContainerData {
     // 1.21: the module tag also carries slot/temp/time fields, so a non-empty compound without an
     // item "id" would make the strict ItemStack codec throw ("No key id in MapLike"). Only parse an
     // item when one is actually present (spammed 83 errors on world load otherwise).
-    stack = nbt.contains("id") ? ItemStack.parseOptional(registries, nbt) : ItemStack.EMPTY;
+    stack = LegacyData.parseItem(registries, nbt);
     if (!stack.isEmpty()) {
       currentTime = nbt.getInt(TAG_CURRENT_TIME);
       requiredTime = nbt.getInt(TAG_REQUIRED_TIME);
