@@ -36,6 +36,7 @@ import slimeknights.tconstruct.library.tools.nbt.IToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.part.MaterialItem;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.tools.entity.ModifiableArrow;
 
 import javax.annotation.Nullable;
@@ -97,6 +98,12 @@ public class ModifiableArrowItem extends ArrowItem implements IModifiableDisplay
     return InteractionResultHolder.pass(stack);
   }
 
+
+  @Override
+  public void verifyComponentsAfterLoad(ItemStack stack) {
+    // tools saved by 1.20.1 come out of the world upgrade with their data in custom data
+    LegacyData.migrateToolStack(stack);
+  }
 
   /* Loading */
 

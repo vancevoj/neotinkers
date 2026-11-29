@@ -17,6 +17,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import slimeknights.mantle.util.RetexturedHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.model.ModelProperties;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.component.SmelteryInputOutputBlockEntity.SmelteryFluidIO;
 import slimeknights.tconstruct.smeltery.block.entity.inventory.DuctItemHandler;
@@ -92,7 +93,7 @@ public class DuctBlockEntity extends SmelteryFluidIO implements MenuProvider {
   public void loadAdditional(CompoundTag tags, HolderLookup.Provider registries) {
     super.loadAdditional(tags, registries);
     if (tags.contains(TAG_ITEM, Tag.TAG_COMPOUND)) {
-      itemHandler.readFromNBT(tags.getCompound(TAG_ITEM), registries);
+      itemHandler.readFromNBT(LegacyData.upgradeItem(tags.getCompound(TAG_ITEM)), registries);
     }
   }
 
