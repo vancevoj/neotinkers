@@ -65,6 +65,7 @@ import slimeknights.tconstruct.library.tools.nbt.IModDataView;
 import slimeknights.tconstruct.library.tools.nbt.IToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 import slimeknights.tconstruct.library.tools.part.MaterialItem;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.tools.TinkerToolActions;
 
 import javax.annotation.Nullable;
@@ -99,6 +100,12 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   @Override
   public int getMaxStackSize(ItemStack stack) {
     return stack.isDamaged() ? 1 : maxStackSize;
+  }
+
+  @Override
+  public void verifyComponentsAfterLoad(ItemStack stack) {
+    // tools saved by 1.20.1 come out of the world upgrade with their data in custom data
+    LegacyData.migrateToolStack(stack);
   }
 
   /* Basic properties */
