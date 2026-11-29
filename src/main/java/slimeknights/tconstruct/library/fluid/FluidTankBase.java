@@ -1,10 +1,13 @@
 package slimeknights.tconstruct.library.fluid;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
 import slimeknights.tconstruct.common.network.TinkerNetwork;
+import slimeknights.tconstruct.library.utils.LegacyData;
 import slimeknights.tconstruct.smeltery.network.FluidUpdatePacket;
 
 public class FluidTankBase<T extends MantleBlockEntity> extends FluidTank {
@@ -14,6 +17,12 @@ public class FluidTankBase<T extends MantleBlockEntity> extends FluidTank {
   public FluidTankBase(int capacity, T parent) {
     super(capacity);
     this.parent = parent;
+  }
+
+  @Override
+  public FluidTank readFromNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
+    // tanks saved by 1.20.1 hold the fluid keys directly
+    return super.readFromNBT(lookupProvider, LegacyData.upgradeTank(nbt));
   }
 
   // override to fix bug with onContentsChanged during fill

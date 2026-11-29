@@ -3,7 +3,10 @@ package slimeknights.tconstruct.fluids.item;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.effect.MobEffect;
@@ -16,6 +19,7 @@ import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
@@ -39,6 +43,25 @@ public class PotionBucketItem extends PotionItem {
 
   public Fluid getFluid() {
     return supplier.get();
+  }
+
+  @Override
+  public void verifyComponentsAfterLoad(ItemStack stack) {
+    // potion buckets saved by 1.20.1 kept the potion in the item tag, which the world upgrade only converts for vanilla potions
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data != null && data.contains("Potion") && !stack.has(DataComponents.POTION_CONTENTS)) {
+      CompoundTag tag = data.copyTag();
+      ResourceLocation id = ResourceLocation.tryParse(tag.getString("Potion"));
+      tag.remove("Potion");
+      if (id != null) {
+        BuiltInRegistries.POTION.getHolder(id).ifPresent(potion -> stack.set(DataComponents.POTION_CONTENTS, new PotionContents(potion)));
+      }
+      if (tag.isEmpty()) {
+        stack.remove(DataComponents.CUSTOM_DATA);
+      } else {
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+      }
+    }
   }
 
   /** Gets the potion contents stored on the stack */
