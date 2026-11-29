@@ -45,6 +45,15 @@ public final class LegacyEventPumps {
         bus.addListener(EventPriority.NORMAL, false, LevelTickEvent.Post.class,
                 e -> bus.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide()), Phase.END, e.getLevel(), e::hasTime)));
 
+        // recipes decoded by 1.20.1 serializers get their real ids once the recipe manager has loaded (start and /reload)
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.server.ServerStartedEvent.class,
+                e -> neotinkers.legacy.mc.LegacyRecipeCodecs.fixIds(e.getServer().getRecipeManager()));
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.OnDatapackSyncEvent.class, e -> {
+            if (e.getPlayer() == null) {
+                neotinkers.legacy.mc.LegacyRecipeCodecs.fixIds(e.getPlayerList().getServer().getRecipeManager());
+            }
+        });
+
         // LivingAttackEvent first (Forge fired it at the start of hurt, before LivingHurtEvent): cancelling stops the damage
         bus.addListener(EventPriority.HIGH, false, LivingIncomingDamageEvent.class, e -> {
             if (bus.post(new LivingAttackEvent(e.getEntity(), e.getSource(), e.getAmount())).isCanceled()) {

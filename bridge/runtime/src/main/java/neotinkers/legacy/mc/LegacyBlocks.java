@@ -90,4 +90,18 @@ public final class LegacyBlocks {
     public static ImmutableMap<Property<?>, Comparable<?>> getValues(StateHolder<?, ?> state) {
         return ImmutableMap.copyOf(state.getValues());
     }
+
+    /* block entity NBT calls need the registries */
+
+    public static CompoundTag getUpdateTag(BlockEntity be) {
+        return be.getUpdateTag(registries(be));
+    }
+
+    public static void load(BlockEntity be, CompoundTag tag) {
+        be.loadWithComponents(tag, registries(be));
+    }
+
+    public static CompoundTag saveWithId(BlockEntity be) {
+        return be.saveWithId(registries(be));
+    }
 }

@@ -372,3 +372,44 @@ method net/minecraft/world/item/crafting/ShapedRecipe itemStackFromJson (Lcom/go
 # client models take one packed color
 method net/minecraft/client/model/geom/ModelPart render (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> static neotinkers/legacy/mc/LegacyClientModels render
 
+# addon recipe classes written for 1.20.1 containers: the 1.21.1 methods call the old ones (Tinkers and Mantle inputs are
+# containers already, vanilla crafting inputs become a crafting container)
+override net/minecraft/world/item/crafting/Recipe matches (Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Z -> matches (Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Z args $0:neotinkers/legacy/mc/LegacyRecipeInputs.container,$1
+override net/minecraft/world/item/crafting/Recipe assemble (Lnet/minecraft/world/Container;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack; -> assemble (Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack; args $0:neotinkers/legacy/mc/LegacyRecipeInputs.container,$1:neotinkers/legacy/mc/LegacyRecipeInputs.registryAccess
+override net/minecraft/world/item/crafting/Recipe getResultItem (Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack; -> getResultItem (Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack; args $0:neotinkers/legacy/mc/LegacyRecipeInputs.registryAccess
+override net/minecraft/world/item/crafting/Recipe getRemainingItems (Lnet/minecraft/world/Container;)Lnet/minecraft/core/NonNullList; -> getRemainingItems (Lnet/minecraft/world/item/crafting/RecipeInput;)Lnet/minecraft/core/NonNullList; args $0:neotinkers/legacy/mc/LegacyRecipeInputs.container
+# addon recipe serializers: JSON and network methods, the codecs come from the adapter
+implements net/minecraft/world/item/crafting/RecipeSerializer -> neotinkers/legacy/mc/LegacyRecipeSerializer
+type slimeknights/mantle/recipe/helper/SimpleRecipeSerializer neotinkers/legacy/mantle/recipe/SimpleRecipeSerializer
+
+# arrows: 1.21.1 constructors take the pickup and weapon stacks; pickups still go through the arrow's getPickupItem()
+superctor net/minecraft/world/entity/projectile/AbstractArrow (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;)V -> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V ops conv:neotinkers/legacy/mc/LegacyEntity.noPickup:()Lnet/minecraft/world/item/ItemStack;,conv:neotinkers/legacy/mc/LegacyEntity.noWeapon:()Lnet/minecraft/world/item/ItemStack;
+superctor net/minecraft/world/entity/projectile/AbstractArrow (Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;)V -> (Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V ops conv:neotinkers/legacy/mc/LegacyEntity.noPickup:()Lnet/minecraft/world/item/ItemStack;,conv:neotinkers/legacy/mc/LegacyEntity.noWeapon:()Lnet/minecraft/world/item/ItemStack;
+implement net/minecraft/world/entity/projectile/AbstractArrow getDefaultPickupItem ()Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyEntity defaultPickup
+method net/minecraft/world/item/ArrowItem isInfinite (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z -> static neotinkers/legacy/mc/LegacyEntity isInfinite
+# block entity NBT calls need the registries (overrides are bridged above)
+method net/minecraft/world/level/block/entity/BlockEntity getUpdateTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks getUpdateTag
+method net/minecraft/world/level/block/entity/BlockEntity load (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyBlocks load
+method net/minecraft/world/level/block/entity/BlockEntity saveWithId ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyBlocks saveWithId
+# items
+method net/minecraft/world/item/ItemStack setHoverName (Lnet/minecraft/network/chat/Component;)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyItemStack setHoverName
+method net/minecraft/world/item/ItemStack serializeNBT ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack serializeNBT
+method net/minecraft/world/item/Item isEdible ()Z -> static neotinkers/legacy/mc/LegacyItemStack isEdible
+method net/minecraft/world/item/Item isFireResistant ()Z -> static neotinkers/legacy/mc/LegacyItemStack isFireResistant
+method net/minecraft/world/item/Item isCorrectToolForDrops (Lnet/minecraft/world/level/block/state/BlockState;)Z -> static neotinkers/legacy/mc/LegacyItemStack isCorrectToolForDrops
+method net/minecraft/world/item/BucketItem getFluid ()Lnet/minecraft/world/level/material/Fluid; -> static neotinkers/legacy/mc/LegacyItemStack getFluid
+method net/minecraft/world/item/CrossbowItem getChargeDuration (Lnet/minecraft/world/item/ItemStack;)I -> static neotinkers/legacy/mc/LegacyItemStack getChargeDuration
+method net/minecraft/world/item/CrossbowItem setCharged (Lnet/minecraft/world/item/ItemStack;Z)V -> static neotinkers/legacy/mc/LegacyItemStack setCharged
+# entities, enchantments, effects, loot
+method net/minecraft/world/entity/EntityType$Builder setCustomClientFactory (Ljava/util/function/BiFunction;)Lnet/minecraft/world/entity/EntityType$Builder; -> static neotinkers/legacy/mc/LegacyEntity setCustomClientFactory
+method net/minecraft/world/entity/ai/attributes/AttributeMap hasAttribute (Lnet/minecraft/world/entity/ai/attributes/Attribute;)Z -> static neotinkers/legacy/mc/LegacyEntity hasAttribute
+method net/minecraft/world/item/enchantment/EnchantmentHelper getKnockbackBonus (Lnet/minecraft/world/entity/LivingEntity;)I -> static neotinkers/legacy/mc/LegacyEntity getKnockbackBonus
+method net/minecraft/world/item/enchantment/EnchantmentHelper getSneakingSpeedBonus (Lnet/minecraft/world/entity/LivingEntity;)F -> static neotinkers/legacy/mc/LegacyEntity getSneakingSpeedBonus
+method net/minecraft/world/item/enchantment/EnchantmentHelper getTagEnchantmentLevel (Lnet/minecraft/world/item/enchantment/Enchantment;Lnet/minecraft/world/item/ItemStack;)I -> static neotinkers/legacy/mc/LegacyEnchantments getItemEnchantmentLevel
+method net/minecraft/world/effect/MobEffectInstance setCurativeItems (Ljava/util/List;)V -> static neotinkers/legacy/mc/LegacyEntity setCurativeItems
+method net/minecraft/server/MinecraftServer getServerDirectory ()Ljava/io/File; -> static neotinkers/legacy/mc/LegacyEntity getServerDirectory
+method net/minecraft/network/FriendlyByteBuf readById (Lnet/minecraft/core/IdMap;)Ljava/lang/Object; -> static neotinkers/legacy/mc/LegacyEntity readById
+method net/minecraft/network/FriendlyByteBuf writeId (Lnet/minecraft/core/IdMap;Ljava/lang/Object;)V -> static neotinkers/legacy/mc/LegacyEntity writeId
+field net/minecraft/world/level/storage/loot/BuiltInLootTables EMPTY Lnet/minecraft/resources/ResourceLocation; -> neotinkers/legacy/mc/LegacyLoot EMPTY Lnet/minecraft/resources/ResourceLocation;
+method net/minecraft/world/level/block/Block getLootTable ()Lnet/minecraft/resources/ResourceLocation; -> static neotinkers/legacy/mc/LegacyLoot getLootTable
+

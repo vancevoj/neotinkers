@@ -18,12 +18,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.List;
@@ -214,5 +219,47 @@ public final class LegacyItemStack {
             }
         }
         return out;
+    }
+
+    public static ItemStack setHoverName(ItemStack stack, Component name) {
+        stack.set(DataComponents.CUSTOM_NAME, name);
+        return stack;
+    }
+
+    /** Forge's ItemStack.serializeNBT */
+    public static CompoundTag serializeNBT(ItemStack stack) {
+        Tag tag = stack.saveOptional(LegacyContext.registries());
+        return tag instanceof CompoundTag c ? c : new CompoundTag();
+    }
+
+    public static boolean isEdible(Item item) {
+        return item.components().has(DataComponents.FOOD);
+    }
+
+    public static boolean isFireResistant(Item item) {
+        return item.components().has(DataComponents.FIRE_RESISTANT);
+    }
+
+    public static boolean isCorrectToolForDrops(Item item, BlockState state) {
+        return item.isCorrectToolForDrops(item.getDefaultInstance(), state);
+    }
+
+    public static Fluid getFluid(BucketItem bucket) {
+        return bucket.content;
+    }
+
+    public static int getChargeDuration(ItemStack crossbow) {
+        try {
+            return CrossbowItem.getChargeDuration(crossbow, null);
+        } catch (RuntimeException e) {
+            return 25;
+        }
+    }
+
+    /** 1.21.1 keeps the loaded projectiles on the stack; uncharging clears them */
+    public static void setCharged(ItemStack crossbow, boolean charged) {
+        if (!charged) {
+            crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+        }
     }
 }

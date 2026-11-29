@@ -41,6 +41,8 @@ class LegacyRewriteTest {
     private static final String RULES = """
             type net/minecraftforge/eventbus/api/ net/neoforged/bus/api/
             type net/minecraftforge/fml/ net/neoforged/fml/
+            implements net/minecraft/world/item/crafting/RecipeSerializer -> legacy/LegacyRecipeSerializer
+            implement net/minecraft/world/item/Item getDefaultThing ()Lnet/minecraft/world/item/ItemStack; -> static legacy/Items defaultThing
             superctor net/minecraft/world/item/SwordItem (Lnet/minecraft/world/item/Tier;IFLnet/minecraft/world/item/Item$Properties;)V -> (Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V ops conv:legacy/Items.toolArgs:(IFLnet/minecraft/world/item/Item$Properties;)Llegacy/Items$ToolArgs;,dup2,conv:legacy/Items.swordProperties:(Lnet/minecraft/world/item/Tier;Llegacy/Items$ToolArgs;)Lnet/minecraft/world/item/Item$Properties;,swap,pop
             type net/minecraft/core/OldSource net/minecraft/core/dispenser/NewSource
             new net/minecraft/resources/ResourceLocation (Ljava/lang/String;Ljava/lang/String;)V -> static net/minecraft/resources/ResourceLocation fromNamespaceAndPath
@@ -293,5 +295,36 @@ class LegacyRewriteTest {
         assertEquals(Opcodes.POP, code.get(9).getOpcode());
         MethodInsnNode sup = (MethodInsnNode) code.get(10);
         assertEquals("(Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V", sup.desc);
+    }
+
+    @Test
+    void recipeSerializersImplementTheAdapter() {
+        ClassNode c = newClass("addon/MySerializer", "java/lang/Object");
+        c.interfaces.add("net/minecraft/world/item/crafting/RecipeSerializer");
+        c.interfaces.add("java/lang/Runnable");
+        ClassNode out = translate(c).get("addon/MySerializer");
+        assertEquals(List.of("legacy/LegacyRecipeSerializer", "java/lang/Runnable"), out.interfaces);
+    }
+
+    @Test
+    void missingAbstractMethodsAreImplemented() {
+        ClassNode concrete = newClass("addon/Arrowish", ITEM);
+        ClassNode abstractOne = newClass("addon/Base", ITEM);
+        abstractOne.access |= Opcodes.ACC_ABSTRACT;
+        ClassNode child = newClass("addon/Child", "addon/Owner");
+        ClassNode owner = newClass("addon/Owner", ITEM);
+        MethodVisitor mv = owner.visitMethod(Opcodes.ACC_PUBLIC, "getDefaultThing", "()Lnet/minecraft/world/item/ItemStack;", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        Map<String, ClassNode> out = translate(concrete, abstractOne, owner, child);
+        MethodNode added = method(out.get("addon/Arrowish"), "getDefaultThing");
+        MethodInsnNode call = (MethodInsnNode) insns(added).get(1);
+        assertEquals("legacy/Items", call.owner);
+        assertEquals("(Lnet/minecraft/world/item/Item;)Lnet/minecraft/world/item/ItemStack;", call.desc);
+        assertTrue(out.get("addon/Base").methods.stream().noneMatch(m -> m.name.equals("getDefaultThing")), "abstract classes are left alone");
+        assertTrue(out.get("addon/Child").methods.stream().noneMatch(m -> m.name.equals("getDefaultThing")), "inherited from an addon class");
     }
 }
