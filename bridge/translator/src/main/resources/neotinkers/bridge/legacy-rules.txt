@@ -684,3 +684,23 @@ type software/bernie/geckolib/core/object/PlayState         software/bernie/geck
 type software/bernie/geckolib/core/state/                   software/bernie/geckolib/animation/state/
 type software/bernie/geckolib/core/animatable/              software/bernie/geckolib/animatable/
 type software/bernie/geckolib/core/animation/               software/bernie/geckolib/animation/
+
+# --- entities (Tinker's Newlife) ---
+# LivingEntity.getDimensions is final in 1.21.1: legacy overrides run from it, as on Forge
+unfinal net/minecraft/world/entity/LivingEntity getDimensions (Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions; -> neotinkers/legacy/mc/LegacyEntityDimensions neotinkers$getDimensions super neotinkers/legacy/mc/LegacyEntity getDimensions
+# leashing no longer passes the player
+override net/minecraft/world/entity/Mob canBeLeashed (Lnet/minecraft/world/entity/player/Player;)Z -> canBeLeashed ()Z args null superargs -
+# death loot takes the server level, and the looting level is read from the killer
+override net/minecraft/world/entity/LivingEntity dropCustomDeathLoot (Lnet/minecraft/world/damagesource/DamageSource;IZ)V -> dropCustomDeathLoot (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;Z)V args $1,$1:neotinkers/legacy/mc/LegacyEntity.lootingLevel,$2 superargs this:neotinkers/legacy/mc/LegacyEntity.serverLevel,$0,$2
+override net/minecraft/world/entity/LivingEntity dropAllDeathLoot (Lnet/minecraft/world/damagesource/DamageSource;)V -> dropAllDeathLoot (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V args $1 superargs this:neotinkers/legacy/mc/LegacyEntity.serverLevel,$0
+# loot tables are registry keys
+override net/minecraft/world/entity/LivingEntity getLootTable ()Lnet/minecraft/resources/ResourceLocation; -> getLootTable ()Lnet/minecraft/resources/ResourceKey; ret neotinkers/legacy/mc/LegacyEntity.lootTableKey superret neotinkers/legacy/mc/LegacyEntity.lootTableId
+method net/minecraft/world/entity/LivingEntity getLootTable ()Lnet/minecraft/resources/ResourceLocation; -> static neotinkers/legacy/mc/LegacyEntity getLootTable
+# saved data: saved with the registry provider, created through a factory
+override net/minecraft/world/level/saveddata/SavedData save (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> save (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag; args $0
+method net/minecraft/world/level/storage/DimensionDataStorage computeIfAbsent (Ljava/util/function/Function;Ljava/util/function/Supplier;Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/SavedData; -> static neotinkers/legacy/mc/LegacyEntity computeIfAbsent
+# renamed or reshaped in 1.21.1
+method net/minecraft/world/item/Item getMaxStackSize ()I -> getDefaultMaxStackSize
+field net/minecraft/world/level/block/Blocks GRASS Lnet/minecraft/world/level/block/Block; -> net/minecraft/world/level/block/Blocks SHORT_GRASS Lnet/minecraft/world/level/block/Block;
+method net/minecraft/server/MinecraftServer getAverageTickTime ()F -> static neotinkers/legacy/mc/LegacyEntity averageTickTime
+method net/minecraft/world/entity/TamableAnimal setTame (Z)V -> static neotinkers/legacy/mc/LegacyEntity setTame

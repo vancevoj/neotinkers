@@ -664,7 +664,10 @@ public final class LegacyRewriter {
             int[] slots = slots(oldArgs, 1);
             for (int j = 0; j < newArgs.length; j++) {
                 ArgSource src = ov.superArgs() == null ? null : ov.superArgs().get(j);
-                if (src != null && src.newIndex() >= 0) {
+                if (src != null && src.isThis()) {
+                    code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, src.convOwner(), src.convName(), "(Ljava/lang/Object;)" + newArgs[j].getDescriptor(), false));
+                } else if (src != null && src.newIndex() >= 0) {
                     // superargs indices refer to the OLD arguments
                     code.add(new VarInsnNode(oldArgs[src.newIndex()].getOpcode(Opcodes.ILOAD), slots[src.newIndex()]));
                     if (src.convOwner() != null) {
@@ -932,7 +935,10 @@ public final class LegacyRewriter {
         code.add(new VarInsnNode(Opcodes.ALOAD, 0));
         for (int i = 0; i < ov.args().size(); i++) {
             ArgSource a = ov.args().get(i);
-            if (a.newIndex() >= 0) {
+            if (a.isThis()) {
+                code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, a.convOwner(), a.convName(), "(Ljava/lang/Object;)" + oldArgs[i].getDescriptor(), false));
+            } else if (a.newIndex() >= 0) {
                 code.add(new VarInsnNode(newArgs[a.newIndex()].getOpcode(Opcodes.ILOAD), slots[a.newIndex()]));
                 if (a.convOwner() != null) {
                     code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, a.convOwner(), a.convName(),

@@ -60,6 +60,12 @@ public final class LegacyRules {
      * @param constant  "null" for a null constant, else null
      */
     public record ArgSource(int newIndex, String convOwner, String convName, String constant) {
+        /** {@code this:owner.method}: the receiver, through {@code owner.method(Object)} */
+        public static final int THIS = -2;
+
+        public boolean isThis() {
+            return newIndex == THIS;
+        }
     }
 
     /**
@@ -402,6 +408,10 @@ public final class LegacyRules {
                     String[] c = splitConv(a.substring(colon + 1));
                     out.add(new ArgSource(idx, c[0], c[1], null));
                 }
+            } else if (a.startsWith("this:")) {
+                // the object the method runs on, converted by a helper taking it as Object (its ServerLevel...)
+                String[] c = splitConv(a.substring("this:".length()));
+                out.add(new ArgSource(ArgSource.THIS, c[0], c[1], null));
             } else if (a.endsWith("()")) {
                 String[] c = splitConv(a.substring(0, a.length() - 2));
                 out.add(new ArgSource(-1, c[0], c[1], null));

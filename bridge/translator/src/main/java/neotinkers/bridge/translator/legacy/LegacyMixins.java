@@ -289,7 +289,14 @@ final class LegacyMixins {
         }
         for (int i = 0; i < oldArgs.length; i++) {
             ArgSource s = ov.args().get(i);
-            if (s.newIndex() >= 0) {
+            if (s.isThis()) {
+                if (isStatic) {
+                    code.add(LegacyRewriter.defaultValue(oldArgs[i]));
+                } else {
+                    code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(), "(Ljava/lang/Object;)" + oldArgs[i].getDescriptor(), false));
+                }
+            } else if (s.newIndex() >= 0) {
                 code.add(new VarInsnNode(newArgs[s.newIndex()].getOpcode(Opcodes.ILOAD), slots[s.newIndex()]));
                 if (s.convOwner() != null) {
                     code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(),
