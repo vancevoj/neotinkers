@@ -10,6 +10,7 @@ public class JsonThingsPlugin {
   public static void onConstruct(IEventBus modBus) {
     FlexBlockTypes.init();
     FlexItemTypes.init();
+    FlexTiers.init();
 
     if (FMLEnvironment.dist == Dist.CLIENT) {
       PluginClient.init(modBus);
