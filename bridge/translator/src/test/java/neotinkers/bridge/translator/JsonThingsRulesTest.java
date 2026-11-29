@@ -18,13 +18,13 @@ class JsonThingsRulesTest {
     }
 
     @Test
-    void toolIconNbtBecomesToolDataComponent() {
+    void toolIconNbtGoesToCustomData() {
         JsonObject tab = run("""
             {"icon": {"item": "tinkers_katanas:katana", "nbt": {"tic_display": true, "tic_materials": ["tconstruct:ui_render#head"]}},
              "items": ["tinkers_katanas:katana"]}""");
         JsonObject icon = tab.getAsJsonObject("icon");
         assertFalse(icon.has("nbt"));
-        JsonObject tool = icon.getAsJsonObject("components").getAsJsonObject("tconstruct:tool_data");
+        JsonObject tool = icon.getAsJsonObject("components").getAsJsonObject("minecraft:custom_data");
         assertTrue(tool.get("tic_display").getAsBoolean());
         assertEquals("tconstruct:ui_render#head", tool.getAsJsonArray("tic_materials").get(0).getAsString());
     }
@@ -44,5 +44,16 @@ class JsonThingsRulesTest {
     void definitionsWithoutStacksAreUnchanged() {
         String item = "{\"type\": \"tconstruct:tool\", \"max_stack_size\": 1}";
         assertEquals(item, new String(JsonThingsRules.translate(item.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void itemListedByItsTabDropsTheGroup() {
+        java.util.Map<String, byte[]> in = new java.util.LinkedHashMap<>();
+        in.put("things/kat/creative_mode_tab/kat.json", "{\"icon\": \"kat:katana\", \"items\": [\"kat:katana\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("things/kat/item/katana.json", "{\"type\": \"tconstruct:tool\", \"group\": \"kat:kat\"}".getBytes(StandardCharsets.UTF_8));
+        in.put("things/kat/item/other.json", "{\"type\": \"tconstruct:tool\", \"group\": \"kat:kat\"}".getBytes(StandardCharsets.UTF_8));
+        java.util.Map<String, byte[]> out = JsonThingsRules.translateAll(in);
+        assertFalse(JsonParser.parseString(new String(out.get("things/kat/item/katana.json"), StandardCharsets.UTF_8)).getAsJsonObject().has("group"));
+        assertTrue(JsonParser.parseString(new String(out.get("things/kat/item/other.json"), StandardCharsets.UTF_8)).getAsJsonObject().has("group"));
     }
 }

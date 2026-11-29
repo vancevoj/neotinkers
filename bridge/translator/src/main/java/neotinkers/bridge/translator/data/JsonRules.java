@@ -77,6 +77,9 @@ final class JsonRules {
     static final Map<String, String> ATTRIBUTE_RENAMES = Map.of(
             "forge:block_reach", "minecraft:player.block_interaction_range",
             "forge:entity_reach", "minecraft:player.entity_interaction_range",
+            // Forge 1.20.1 aliases of the two reach attributes
+            "forge:attack_range", "minecraft:player.entity_interaction_range",
+            "forge:reach_distance", "minecraft:player.block_interaction_range",
             "forge:step_height_addition", "minecraft:generic.step_height",
             "forge:entity_gravity", "minecraft:generic.gravity",
             "forge:swim_speed", "neoforge:swim_speed",

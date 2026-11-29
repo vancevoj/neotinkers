@@ -12,8 +12,10 @@ import java.util.Map;
  * JSON Things definitions ({@code things/} in an addon jar) from JSON Things 1.20.1 (0.9) for JSON Things 1.21.1 (0.13).
  * <p>
  * The file formats are the same apart from item stacks: 1.20.1 gave a stack its item NBT under {@code nbt} (an object or an SNBT string),
- * 1.21.1 reads data components under {@code components}. Tinkers tool data moves to {@code tconstruct:tool_data}, the vanilla
- * keys a stack definition uses move to their components and anything else goes to {@code minecraft:custom_data}.
+ * 1.21.1 reads data components under {@code components}. The vanilla keys a stack definition uses move to their components
+ * and anything else, Tinkers tool data included, goes to
+ * {@code minecraft:custom_data}. JSON Things reads stacks before mods register their own data components, so tool data
+ * cannot go to {@code tconstruct:tool_data} here; Neo Tinkers' reads tool data in the 1.20.1 format from custom data.
  * The Tinkers item types ({@code tconstruct:tool}, {@code tconstruct:tool_part}, {@code tconstruct:part_cast}...) are provided by
  * Neo Tinkers' itself when JSON Things for 1.21.1 is installed.
  */
@@ -23,6 +25,69 @@ public final class JsonThingsRules {
     /** Checks if the jar entry is a JSON Things definition */
     public static boolean isThing(String path) {
         return path.startsWith("things/") && path.endsWith(".json");
+    }
+
+    /**
+     * Translates all JSON Things definitions of one addon. Besides the stack rewrite: an item whose {@code group} is a creative tab of the
+     * addon that also lists it in {@code items} would be added twice. Forge 1.20.1 merged that silently, NeoForge refuses duplicates, so
+     * the item keeps only the tab's entry (same tab contents and order as on Forge).
+     * @param things  Jar path to bytes, every entry a JSON Things definition
+     * @return  Translated entries, same keys
+     */
+    public static Map<String, byte[]> translateAll(Map<String, byte[]> things) {
+        Map<String, JsonElement> parsed = new java.util.LinkedHashMap<>();
+        java.util.Set<String> changed = new java.util.HashSet<>();
+        Map<String, java.util.Set<String>> tabItems = new java.util.HashMap<>();
+        for (Map.Entry<String, byte[]> e : things.entrySet()) {
+            JsonElement json = Json.parseLenient(e.getValue()).orElse(null);
+            if (json == null) {
+                continue;
+            }
+            parsed.put(e.getKey(), json);
+            if (rewrite(json)) {
+                changed.add(e.getKey());
+            }
+            String tab = thingId(e.getKey(), "creative_mode_tab");
+            if (tab != null && json.isJsonObject() && json.getAsJsonObject().has("items") && json.getAsJsonObject().get("items").isJsonArray()) {
+                java.util.Set<String> ids = tabItems.computeIfAbsent(tab, k -> new java.util.HashSet<>());
+                for (JsonElement entry : json.getAsJsonObject().getAsJsonArray("items")) {
+                    if (entry.isJsonPrimitive()) {
+                        ids.add(withNamespace(entry.getAsString()));
+                    } else if (entry.isJsonObject() && entry.getAsJsonObject().has("item")) {
+                        ids.add(withNamespace(entry.getAsJsonObject().get("item").getAsString()));
+                    }
+                }
+            }
+        }
+        for (Map.Entry<String, JsonElement> e : parsed.entrySet()) {
+            String item = thingId(e.getKey(), "item");
+            if (item != null && e.getValue().isJsonObject()) {
+                JsonObject obj = e.getValue().getAsJsonObject();
+                if (obj.has("group") && obj.get("group").isJsonPrimitive()
+                    && tabItems.getOrDefault(withNamespace(obj.get("group").getAsString()), java.util.Set.of()).contains(item)) {
+                    obj.remove("group");
+                    changed.add(e.getKey());
+                }
+            }
+        }
+        Map<String, byte[]> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> e : things.entrySet()) {
+            out.put(e.getKey(), changed.contains(e.getKey()) ? Json.pretty(parsed.get(e.getKey())).getBytes(StandardCharsets.UTF_8) : e.getValue());
+        }
+        return out;
+    }
+
+    /** Id of a thing from its path, {@code things/<ns>/<kind>/<path>.json}, or null if it is another kind */
+    static String thingId(String path, String kind) {
+        String[] parts = path.split("/", 4);
+        if (parts.length < 4 || !parts[2].equals(kind)) {
+            return null;
+        }
+        return parts[1] + ":" + parts[3].substring(0, parts[3].length() - ".json".length());
+    }
+
+    private static String withNamespace(String id) {
+        return id.contains(":") ? id : "minecraft:" + id;
     }
 
     /** Translates one definition, returns the bytes unchanged if nothing needed changing or the file is not valid JSON */
@@ -69,14 +134,11 @@ public final class JsonThingsRules {
             tag = new JsonObject();
         }
         JsonObject components = new JsonObject();
-        JsonObject tool = new JsonObject();
         JsonObject custom = new JsonObject();
         for (Map.Entry<String, JsonElement> e : tag.entrySet()) {
             String key = e.getKey();
             JsonElement value = e.getValue();
-            if (key.startsWith("tic_")) {
-                tool.add(key, value);
-            } else if (key.equals("Damage") && value.isJsonPrimitive()) {
+            if (key.equals("Damage") && value.isJsonPrimitive() && !tagHasTool(tag)) {
                 components.add("minecraft:damage", value);
             } else if (key.equals("Unbreakable")) {
                 if (isTrue(value)) {
@@ -100,13 +162,15 @@ public final class JsonThingsRules {
                 custom.add(key, value);
             }
         }
-        if (!tool.isEmpty()) {
-            components.add("tconstruct:tool_data", tool);
-        }
         if (!custom.isEmpty()) {
             components.add("minecraft:custom_data", custom);
         }
         return components;
+    }
+
+    /** Tinkers tools keep their damage in the tool data */
+    private static boolean tagHasTool(JsonObject tag) {
+        return tag.keySet().stream().anyMatch(k -> k.startsWith("tic_"));
     }
 
     /** NBT booleans are bytes, SNBT may also give true */
