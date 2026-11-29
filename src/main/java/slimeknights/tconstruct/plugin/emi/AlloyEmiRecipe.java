@@ -13,7 +13,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.alloying.AlloyRecipe;
 import slimeknights.tconstruct.library.recipe.alloying.AlloyRecipe.AlloyIngredient;
-import slimeknights.tconstruct.plugin.jei.melting.MeltingFuelHandler;
 
 import java.awt.Color;
 import java.util.List;
@@ -67,7 +66,7 @@ public class AlloyEmiRecipe extends BasicEmiRecipe {
     }
 
     // fuels valid for this temperature shown as catalysts (mirrors the JEI fuel slot)
-    List<FluidStack> fuels = MeltingFuelHandler.getUsableFuels(this.temperature);
+    List<FluidStack> fuels = EmiFuels.getUsableFuels(this.temperature);
     if (fuels != null && !fuels.isEmpty()) {
       this.catalysts.add(TConstructEmiHelper.fluidIngredient(fuels));
     }

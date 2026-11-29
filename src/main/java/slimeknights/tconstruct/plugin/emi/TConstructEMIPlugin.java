@@ -25,7 +25,6 @@ import slimeknights.tconstruct.library.recipe.molding.MoldingRecipe;
 import slimeknights.tconstruct.library.recipe.partbuilder.IDisplayPartBuilderRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ToolBuildingRecipe;
 import slimeknights.tconstruct.library.recipe.worktable.IModifierWorktableRecipe;
-import slimeknights.tconstruct.plugin.jei.melting.MeltingFuelHandler;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.tables.TinkerTables;
 import slimeknights.tconstruct.tools.TinkerTools;
@@ -43,6 +42,7 @@ import java.util.function.Function;
 public class TConstructEMIPlugin implements EmiPlugin {
   @Override
   public void register(EmiRegistry registry) {
+    EmiSlotRenderer.clearCache();
     // EMI is client-side; the recipe manager is required to load recipes
     RecipeManager manager = registry.getRecipeManager();
     if (manager == null) {
@@ -84,7 +84,7 @@ public class TConstructEMIPlugin implements EmiPlugin {
     registry.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(TinkerTables.craftingStation));
 
     // populate the fuel cache so the fuel tanks render (JEI does this in registerRecipes)
-    MeltingFuelHandler.setMeltngFuels(RecipeHelper.getRecipes(manager, TinkerRecipeTypes.FUEL.get(), MeltingFuel.class));
+    EmiFuels.setFuels(RecipeHelper.getRecipes(manager, TinkerRecipeTypes.FUEL.get(), MeltingFuel.class));
 
     // casting: the type yields ICastingRecipe, filter to IDisplayableCastingRecipe
     addRecipes(registry, manager, TinkerRecipeTypes.CASTING_BASIN.get(), IDisplayableCastingRecipe.class,

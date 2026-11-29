@@ -18,7 +18,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.IDisplayModifierRecipe;
 import slimeknights.tconstruct.library.tools.SlotType.SlotCount;
-import slimeknights.tconstruct.plugin.jei.modifiers.SlotIngredientRenderer;
 
 import java.awt.Color;
 import java.util.List;
@@ -137,10 +136,10 @@ public class ModifierEmiRecipe extends BasicEmiRecipe {
     widgets.addDrawable(102, 58, 24, 16, (graphics, mouseX, mouseY, delta) -> {
       PoseStack pose = graphics.pose();
       pose.pushPose();
-      SlotIngredientRenderer.INPUT.render(graphics, slots);
+      EmiSlotRenderer.render(graphics, slots);
       pose.popPose();
     });
-    widgets.addTooltipText(SlotIngredientRenderer.INPUT.getTooltip(slots, TooltipFlag.NORMAL), 102, 58, 24, 16);
+    widgets.addTooltipText(EmiSlotRenderer.getTooltip(slots, TooltipFlag.NORMAL), 102, 58, 24, 16);
   }
 
   /** Computes the level/variant text shown in the recipe, or null if none (mirrors JEI draw). */
