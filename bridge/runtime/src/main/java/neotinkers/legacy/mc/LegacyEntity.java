@@ -282,7 +282,7 @@ public final class LegacyEntity {
     }
 
     /** NeoForge entities spawn through their own packet; the client factory is not needed */
-    public static <T extends Entity> EntityType.Builder<T> setCustomClientFactory(EntityType.Builder<T> builder, Object factory) {
+    public static <T extends Entity> EntityType.Builder<T> setCustomClientFactory(EntityType.Builder<T> builder, java.util.function.BiFunction<?, ?, ?> factory) {
         return builder;
     }
 
