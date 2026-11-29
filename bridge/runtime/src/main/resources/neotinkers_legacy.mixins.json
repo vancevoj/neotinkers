@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AreaEffectCloudAccess",
+    "InventoryTickMixin",
     "LivingEntityDimensionsMixin",
     "LivingEntityEffectsMixin",
     "TabContentsMixin"
