@@ -77,6 +77,7 @@ public final class JarTranslator {
         for (RemappedClass rc : r.classes().values()) {
             classBytes.put(rc.name() + ".class", rc.toBytes());
         }
+        Map<String, byte[]> things = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> e : jar.entries().entrySet()) {
             String n = e.getKey();
             if (n.equals(JarModel.MODS_TOML) || isSignature(n) || n.startsWith("data/") || n.startsWith("assets/")) {
@@ -91,11 +92,12 @@ public final class JarTranslator {
             } else if (n.equals(JarModel.AT_PATH) && r.accessTransformerText() != null) {
                 out.put(n, r.accessTransformerText().getBytes(StandardCharsets.UTF_8));
             } else if (JsonThingsRules.isThing(n)) {
-                out.put(n, JsonThingsRules.translate(e.getValue()));
+                things.put(n, e.getValue());
             } else {
                 out.put(n, e.getValue());
             }
         }
+        out.putAll(JsonThingsRules.translateAll(things));
         Map<String, byte[]> dataFiles = new LinkedHashMap<>(d.files());
         if (options.dropUntranslatable()) {
             for (DataTranslator.Issue i : d.untranslatable()) {
