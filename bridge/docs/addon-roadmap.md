@@ -22,11 +22,16 @@ Tinkers' Things (281k, JSON Things), TConJEI (254k), Construct's Casting (234k, 
 | Wave A (v1.35-exp.3) | 10 of 12 run; AutoFish for Tic and Tinkers' Useful Items need mods with no 1.21.1 version |
 | Wave B (v1.35-exp.3) | 5 of 13 run (TConJEI, Bounce Pad, Tinkers' Delight by NoCube, Tinker's Kitchen, Tinkers' Ponder); the rest need mods with no usable 1.21.1 version and say so |
 | C2 (v1.35-exp.3) | addon data loads after Neo Tinkers', replacements win as on Forge |
-| Tested | 39 addons; full scan of 78: no addon worse, 39 scan clean (was 35) |
+| Wave C (v1.35-exp.4) | about 150 shared 1.20.1 APIs (recipe API, conditions, loot, damage events, fluids, arrows, particles, Tinkers hooks, Create and Farmer's Delight); full scan 1515 -> 836 problems |
+| Tested | 41 addons (Tinkers' Delight by Cxxxxxlt and Tinkers' Gears new in exp.4) |
 
 Found on the way and fixed for every addon: missing members of other installed mods are skipped instead of crashing,
 field type changes in other mods (RegistryObject to DeferredBlock) are bridged, recipe lists hand out recipes again,
-members NeoForge's access transformer opens count as public, client only addons skip on servers.
+members NeoForge's access transformer opens count as public, client only addons skip on servers, duplicate creative tab
+entries of addons are kept once (runtime mixin), new rule kinds `implements` (interface swap) and `implement` (methods
+1.21.1 made abstract), helpers can take other mods' objects reflectively.
+
+Next: mappings for other mods whose own API changed (Epic Fight, Iron's Spells, Create's recipe API), then wave D/E.
 
 ## 1. Waves
 
