@@ -44,4 +44,9 @@ public final class LegacyNetwork {
     public static FriendlyByteBuf writeNbt(FriendlyByteBuf buf, CompoundTag tag) {
         return buf.writeNbt(tag);
     }
+
+    /** Forge's {@code writeItemStack(stack, limitedTag)}: the full stack, as {@link #writeItem} writes it */
+    public static FriendlyByteBuf writeItemStack(FriendlyByteBuf buf, ItemStack stack, boolean limitedTag) {
+        return writeItem(buf, stack);
+    }
 }

@@ -36,7 +36,7 @@ import java.util.TreeMap;
  */
 public final class BridgeCore {
     /** Bump whenever translation output changes; part of the cache key. */
-    public static final String TRANSLATOR_VERSION = "p3.10";
+    public static final String TRANSLATOR_VERSION = "p3.11";
     /** Untranslated references listed in a skip reason. */
     private static final int REASON_REFS = 3;
 
@@ -114,7 +114,9 @@ public final class BridgeCore {
         String fingerprint = fingerprint(in.nativeMods(), in.shellVersion());
         List<Work> works = new ArrayList<>();
         Map<String, Work> legacyIds = new LinkedHashMap<>();
-        for (Path p : in.claimed()) {
+        List<Path> sources = new ArrayList<>(in.claimed());
+        for (int index = 0; index < sources.size(); index++) {
+            Path p = sources.get(index);
             Work w = new Work(p);
             works.add(w);
             try {
@@ -135,6 +137,7 @@ public final class BridgeCore {
                 for (String id : w.modIds) {
                     legacyIds.put(id, w);
                 }
+                sources.addAll(nestedLegacyAddons(w, in, log));
             }
         }
         Map<String, Work> allLegacy = new LinkedHashMap<>();
@@ -384,6 +387,49 @@ public final class BridgeCore {
         visiting.remove(w);
         done.add(w);
         out.add(w);
+    }
+
+    /**
+     * Legacy Tinkers addons nested in a claimed addon (jar-in-jar), extracted to the cache to be translated like any
+     * claimed jar: on Forge they load from inside the addon (Tinkers' Useful Items bundles Qikas TconLib). Nested mods
+     * a NeoForge version is installed for are left out (the NeoForge one is used, as jar-in-jar would pick one).
+     */
+    private static List<Path> nestedLegacyAddons(Work outer, Input in, List<String> log) {
+        List<Path> out = new ArrayList<>();
+        for (JarModel.NestedJar nested : outer.jar.nestedJars()) {
+            if (!nested.isForgeMod()) {
+                continue;
+            }
+            byte[] toml = nested.model().entries().get("META-INF/mods.toml");
+            if (toml == null || !neotinkers.bridge.shell.ClaimScanner.isLegacyTinkersAddon(new String(toml, StandardCharsets.UTF_8))) {
+                continue;
+            }
+            String name = nested.path().substring(nested.path().lastIndexOf('/') + 1);
+            String installed = nested.model().modIds().stream().filter(in.nativeMods()::containsKey).findFirst().orElse(null);
+            if (installed != null) {
+                log.add(name + " (nested in " + outer.fileName + "): the installed NeoForge " + installed + " is used");
+                continue;
+            }
+            byte[] bytes = outer.jar.entries().get(nested.path());
+            if (bytes == null) {
+                continue;
+            }
+            try {
+                Path dir = in.cache().dir().resolve("nested").resolve(neotinkers.bridge.translator.util.Hashing.sha256(bytes).substring(0, 16));
+                Path file = dir.resolve(name);
+                if (!java.nio.file.Files.isRegularFile(file)) {
+                    java.nio.file.Files.createDirectories(dir);
+                    Path tmp = java.nio.file.Files.createTempFile(dir, name, ".tmp");
+                    java.nio.file.Files.write(tmp, bytes);
+                    java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                }
+                log.add(name + " (nested in " + outer.fileName + ") is translated as a legacy addon of its own");
+                out.add(file);
+            } catch (IOException | RuntimeException e) {
+                log.add(name + " (nested in " + outer.fileName + ") could not be extracted: " + e);
+            }
+        }
+        return out;
     }
 
     /** First reason a jar cannot be loaded, before dependencies are considered; null when it may load. */

@@ -269,4 +269,16 @@ public final class LegacyBlocks {
         FlowerArgs a = flowerArgs(effect, seconds, properties);
         return new net.minecraft.world.level.block.FlowerBlock(a.effect(), a.seconds(), a.properties());
     }
+
+    /** {@code Block.getCloneItemStack} takes a LevelReader in 1.21.1. */
+    public static ItemStack cloneItemStack(net.minecraft.world.level.block.Block block, net.minecraft.world.level.BlockGetter getter,
+                                           net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.world.level.LevelReader reader = levelReader(getter);
+        return reader != null ? block.getCloneItemStack(reader, pos, state) : new ItemStack(block);
+    }
+
+    /** A block getter as a level reader, for 1.21.1 methods that need one; null when it is not one. */
+    public static net.minecraft.world.level.LevelReader levelReader(net.minecraft.world.level.BlockGetter getter) {
+        return getter instanceof net.minecraft.world.level.LevelReader reader ? reader : null;
+    }
 }

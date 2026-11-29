@@ -125,4 +125,37 @@ public final class LegacyTinkers {
                                             net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
         return false;
     }
+
+    // Tinkers' network: 1.20.1 sent any message object, Neo Tinkers' sends payloads (its own packets are payloads)
+    private static net.minecraft.network.protocol.common.custom.CustomPacketPayload payload(Object msg) {
+        if (msg instanceof net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+            return payload;
+        }
+        throw new IllegalArgumentException("not a Neo Tinkers' packet: " + msg.getClass().getName());
+    }
+
+    public static void networkSendTo(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg, net.minecraft.server.level.ServerPlayer player) {
+        network.sendTo(payload(msg), player);
+    }
+
+    public static void networkSendTo(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg, net.minecraft.world.entity.player.Player player) {
+        network.sendTo(payload(msg), player);
+    }
+
+    public static void networkSendToServer(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg) {
+        network.sendToServer(payload(msg));
+    }
+
+    public static void networkSendToClientsAround(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg,
+                                                  net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        network.sendToClientsAround(payload(msg), level, pos);
+    }
+
+    public static void networkSendToTrackingAndSelf(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg, net.minecraft.world.entity.Entity entity) {
+        network.sendToTrackingAndSelf(payload(msg), entity);
+    }
+
+    public static void networkSendToTracking(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg, net.minecraft.world.entity.Entity entity) {
+        network.sendToTracking(payload(msg), entity);
+    }
 }

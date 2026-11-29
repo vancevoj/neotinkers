@@ -107,6 +107,35 @@ class BridgeCoreTest {
     }
 
     @Test
+    void translatesNestedLegacyAddons(@TempDir Path game) throws Exception {
+        Path mods = Files.createDirectories(game.resolve("mods"));
+        Path build = Files.createDirectories(game.resolve("build"));
+        Path inner = dataAddon(build, "inner-1.0.jar", "inner");
+        Path bundledJei = dataAddon(build, "jei-old.jar", "jei");
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(bos)) {
+            z.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            z.write(toml("outer", "Outer").getBytes(StandardCharsets.UTF_8));
+            z.putNextEntry(new ZipEntry("META-INF/jarjar/inner-1.0.jar"));
+            z.write(Files.readAllBytes(inner));
+            z.putNextEntry(new ZipEntry("META-INF/jarjar/jei-old.jar"));
+            z.write(Files.readAllBytes(bundledJei));
+            z.putNextEntry(new ZipEntry("data/outer/recipes/a.json"));
+            z.write("{\"type\":\"minecraft:smelting\",\"ingredient\":{\"item\":\"x:a\"},\"result\":\"x:b\"}".getBytes(StandardCharsets.UTF_8));
+        }
+        Path outer = Files.write(mods.resolve("Outer.jar"), bos.toByteArray());
+        BridgeCore.Outcome out = new BridgeCore().run(input(List.of(outer), ShellConfig.defaults(), game, false, NATIVE));
+        Map<String, BridgeCore.Decision> byFile = new LinkedHashMap<>();
+        out.decisions().forEach(d -> byFile.put(d.fileName(), d));
+        assertTrue(byFile.get("Outer.jar").loaded(), String.valueOf(byFile.get("Outer.jar").reason()));
+        assertTrue(byFile.containsKey("inner-1.0.jar"), "a nested legacy addon is translated on its own: " + byFile.keySet());
+        assertTrue(byFile.get("inner-1.0.jar").loaded(), String.valueOf(byFile.get("inner-1.0.jar").reason()));
+        assertFalse(byFile.containsKey("jei-old.jar"), "a nested mod installed natively is left out");
+        assertTrue(out.log().stream().anyMatch(l -> l.contains("jei-old.jar") && l.contains("the installed NeoForge jei is used")), out.log().toString());
+        assertEquals(2, out.loaded().size());
+    }
+
+    @Test
     void skipsWithPlainReasons(@TempDir Path game) throws Exception {
         Path mods = Files.createDirectories(game.resolve("mods"));
         Path code = jar(mods, "Code.jar", Map.of("META-INF/mods.toml", toml("codey", "Codey"), "a/B.class", "not really a class"));

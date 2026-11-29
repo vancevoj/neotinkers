@@ -11,6 +11,15 @@ neoForge {
     version = '21.1.266'
 }
 
+sourceSets {
+    // compile only API stubs of optional libraries the runtime extends (never packaged; the real ones ship with their mods)
+    stubs
+}
+
+neoForge {
+    addModdingDependenciesTo sourceSets.stubs
+}
+
 configurations {
     // Neo Tinkers' and Neo Mantle are only compiled against; at runtime they are the real installed mods
     compileOnly.extendsFrom(tinkers)
@@ -23,7 +32,14 @@ file('../../gradle.properties').withInputStream { neoProps.load(it) }
 def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-${neoProps.mod_version}-v${neoProps.fork_version}.jar"
 def defaultMantle = "../../../Mantle/build/libs/NeoMantle-1.21.1-${neoProps.mantle_version}-v1.28.jar"
 
+repositories {
+    maven { name = 'Dogforce Games (JSON Things)'; url = 'https://www.dogforce-games.com/maven/' }
+}
+
 dependencies {
+    // JSON Things is optional: the JSON More compat classes only load when it is installed
+    compileOnly sourceSets.stubs.output
+    compileOnly "dev.gigaherz.jsonthings:JsonThings-1.21.1:${neoProps.json_things_version}"
     // -PneoTinkersJar=... and -PneoMantleJar=... override the defaults (the sibling builds)
     tinkers files(project.findProperty('neoTinkersJar') ?: defaultTinkers)
     tinkers files(project.findProperty('neoMantleJar') ?: defaultMantle)

@@ -658,3 +658,23 @@ field net/minecraft/network/chat/ComponentContents EMPTY Lnet/minecraft/network/
 method net/minecraft/world/level/Level createFireworks (DDDDDDLnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyEntity createFireworks
 method net/minecraft/world/item/FireworkStarItem appendHoverText (Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V -> static neotinkers/legacy/mc/LegacyItems fireworkStarTooltip
 method net/minecraft/world/item/crafting/RecipeManager byType (Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyRecipes byType
+
+# --- Qikas TconLib (bundled in Tinkers' Useful Items) ---
+# the clone (pick block) stack is read from a LevelReader in 1.21.1
+method net/minecraft/world/level/block/Block getCloneItemStack (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyBlocks cloneItemStack
+override net/minecraft/world/level/block/Block getCloneItemStack (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack; -> getCloneItemStack (Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack; args $0,$1,$2 superargs $0:neotinkers/legacy/mc/LegacyBlocks.levelReader,$1,$2
+method net/minecraft/network/FriendlyByteBuf writeItemStack (Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeItemStack
+field net/minecraft/client/renderer/block/model/BlockElementFace texture Ljava/lang/String; -> static neotinkers/legacy/mc/client/LegacyModels faceTexture
+method net/minecraft/client/renderer/block/model/BlockModel bake (Lnet/minecraft/client/resources/model/ModelBaker;Lnet/minecraft/client/renderer/block/model/BlockModel;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/resources/model/BakedModel; -> static neotinkers/legacy/mc/client/LegacyModels bakeBlockModel
+method slimeknights/mantle/client/model/util/SimpleBlockModel bake (Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel; -> static neotinkers/legacy/mc/client/LegacyModels bakeSimpleModel
+method slimeknights/tconstruct/library/client/GuiUtil renderTiledFluid (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraftforge/fluids/FluidStack;IIIII)V -> static neotinkers/legacy/mc/client/LegacyModels renderTiledFluid
+# Tinkers' network sends payloads; 1.20.1 took any message object
+method slimeknights/tconstruct/common/network/TinkerNetwork sendTo (Ljava/lang/Object;Lnet/minecraft/server/level/ServerPlayer;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendTo
+method slimeknights/tconstruct/common/network/TinkerNetwork sendTo (Ljava/lang/Object;Lnet/minecraft/world/entity/player/Player;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendTo
+method slimeknights/tconstruct/common/network/TinkerNetwork sendToServer (Ljava/lang/Object;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendToServer
+method slimeknights/tconstruct/common/network/TinkerNetwork sendToClientsAround (Ljava/lang/Object;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendToClientsAround
+method slimeknights/tconstruct/common/network/TinkerNetwork sendToTrackingAndSelf (Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendToTrackingAndSelf
+method slimeknights/tconstruct/common/network/TinkerNetwork sendToTracking (Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/tinkers/LegacyTinkers networkSendToTracking
+# AutoSizedGUI: 1.20.1 addons were built against 1.0.9, JSON More 1.21.1 bundles 1.0.6c; the runtime adds the 1.0.9 screen API
+type qikahome/autosizedgui/screen/AutoSizedContainerScreen neotinkers/legacy/compat/autosizedgui/LegacyAutoSizedContainerScreen
+

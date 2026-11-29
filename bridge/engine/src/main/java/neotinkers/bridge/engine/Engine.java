@@ -96,7 +96,7 @@ public final class Engine implements BridgeEngine {
                 LOG.warn("Neo Tinkers' addon bridge: {}", w);
             }
         }
-        LOG.info("Neo Tinkers' addon bridge: {} of {} claimed addon(s) loaded in {} ms (target {})", out.loaded().size(),
+        LOG.info("Neo Tinkers' addon bridge: {} legacy addon(s) loaded from {} claimed jar(s) in {} ms (target {})", out.loaded().size(),
                 ctx.claimed().size(), (System.nanoTime() - start) / 1_000_000, out.fingerprint());
     }
 
