@@ -6,12 +6,12 @@ issueTrackerURL = "https://github.com/vancevoj/neotinkers/issues"
 [[mods]]
 modId = "neotinkers_legacy"
 version = "0.3.0"
-displayName = "Neo Tinkers Legacy Runtime"
+displayName = "Neo Tinkers' Legacy Runtime"
 enumExtensions = "META-INF/enumextensions.json"
 authors = "vancevoj"
 description = '''
-Runs Forge 1.20.1 Tinkers' Construct addons on Neo Tinkers: rebuilds the Forge pieces NeoForge removed.
-Added by the Neo Tinkers addon bridge only when a translated code addon is loaded. Experimental.
+Runs Forge 1.20.1 Tinkers' Construct addons on Neo Tinkers': rebuilds the Forge pieces NeoForge removed.
+Added by the Neo Tinkers' addon bridge only when a translated code addon is loaded. Experimental.
 '''
 
 [[dependencies.neotinkers_legacy]]

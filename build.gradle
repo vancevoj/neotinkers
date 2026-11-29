@@ -194,12 +194,12 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// 1.21.1-experimental: the jar players download is the shell jar of the Neo Tinkers addon bridge (bridge/, its own Gradle
+// 1.21.1-experimental: the jar players download is the shell jar of the Neo Tinkers' addon bridge (bridge/, its own Gradle
 // build) wrapped around this plain mod jar; it can run Forge 1.20.1 Tinkers addons, including addons with code (see
 // bridge/docs/code-addons.md). Output: build/experimental/<plain jar name>. The plain jar stays in build/libs for addon devs.
 tasks.register('experimentalJar', GradleBuild) {
     group = 'build'
-    description = 'Builds the player jar: the addon bridge shell around the plain Neo Tinkers jar.'
+    description = 'Builds the player jar: the addon bridge shell around the plain Neo Tinkers\' jar.'
     dependsOn project.tasks.named('jar')
     dir = file('bridge')
     tasks = [':shell:shellJar']

@@ -140,7 +140,7 @@ public final class LegacyTranslator {
         org.objectweb.asm.tree.InsnList code = new org.objectweb.asm.tree.InsnList();
         code.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, "java/lang/UnsupportedOperationException"));
         code.add(new org.objectweb.asm.tree.InsnNode(Opcodes.DUP));
-        code.add(new org.objectweb.asm.tree.LdcInsnNode("data generation of a Forge 1.20.1 addon does not run on the Neo Tinkers addon bridge"));
+        code.add(new org.objectweb.asm.tree.LdcInsnNode("data generation of a Forge 1.20.1 addon does not run on the Neo Tinkers' addon bridge"));
         code.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/UnsupportedOperationException", "<init>", "(Ljava/lang/String;)V", false));
         code.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ATHROW));
         m.instructions = code;

@@ -56,7 +56,7 @@ public class MaterialRecipeProvider extends BaseRecipeProvider implements IMater
 
   @Override
   public String getName() {
-    return "Neo Tinkers Material Recipe";
+    return "Neo Tinkers' Material Recipe";
   }
 
   @Override

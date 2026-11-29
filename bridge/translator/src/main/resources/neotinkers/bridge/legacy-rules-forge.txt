@@ -1,4 +1,4 @@
-# Neo Tinkers addon bridge: legacy rewrite rules, Forge part (Forge 1.20.1 -> NeoForge 21.1 and the legacy runtime)
+# Neo Tinkers' addon bridge: legacy rewrite rules, Forge part (Forge 1.20.1 -> NeoForge 21.1 and the legacy runtime)
 # Format: bridge/docs/code-addons.md section 2. Names are Mojang 1.20.1 names with the addon's own Forge types.
 # The Minecraft and Tinkers rules are in legacy-rules.txt. Exact type renames win over prefix renames, longer prefixes
 # over shorter ones, so specific runtime classes can sit next to the catch-all at the end of section 1.

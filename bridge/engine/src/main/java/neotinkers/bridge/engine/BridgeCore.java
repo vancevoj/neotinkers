@@ -44,7 +44,7 @@ public final class BridgeCore {
 
     /**
      * @param claimed    claimed jars in mods folder order
-     * @param nativeMods mod id to version of every mod FML already found (Minecraft, NeoForge, Neo Tinkers, ...)
+     * @param nativeMods mod id to version of every mod FML already found (Minecraft, NeoForge, Neo Tinkers', ...)
      */
     public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
                         boolean dedicatedServer, String shellVersion, VerifiedList verified, Path legacyRuntime,
@@ -350,7 +350,7 @@ public final class BridgeCore {
             return "its META-INF/mods.toml declares no mod";
         }
         if (in.config().verifiedOnly() && !w.verified) {
-            return "it is not on the Neo Tinkers verified list, and config/" + ShellConfig.FILE_NAME + " is set to verified_only";
+            return "it is not on the Neo Tinkers' verified list, and config/" + ShellConfig.FILE_NAME + " is set to verified_only";
         }
         for (String id : w.modIds) {
             if (in.nativeMods().containsKey(id)) {
@@ -422,7 +422,7 @@ public final class BridgeCore {
 
     private static void writeReport(Path file, Work w, String fingerprint) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Neo Tinkers addon bridge report\n\n");
+        sb.append("Neo Tinkers' addon bridge report\n\n");
         sb.append("jar: ").append(w.fileName).append('\n');
         sb.append("sha256: ").append(w.sha256).append('\n');
         sb.append("mods: ").append(String.join(", ", w.modIds)).append(" (").append(w.name).append(")\n");

@@ -3,13 +3,13 @@
 Status: experimental, `1.21.1-experimental` branch only.
 
 P2 loads data-only addons. P3 adds addons with Java code: the bridge rewrites their
-classes so they run against NeoForge 21.1, Minecraft 1.21.1 and Neo Tinkers, and adds a
+classes so they run against NeoForge 21.1, Minecraft 1.21.1 and Neo Tinkers', and adds a
 small runtime library (the "legacy runtime") that re-creates the Forge 1.20.1 pieces
 NeoForge removed.
 
 TL;DR for addon authors and pack makers:
 
-* Drop the 1.20.1 Forge jar into `mods/` next to the Neo Tinkers player jar. The bridge
+* Drop the 1.20.1 Forge jar into `mods/` next to the Neo Tinkers' player jar. The bridge
   translates it on first start and caches the result.
 * `config/neotinkers-bridge.toml`: `code_addons = "strict"` (default: only addons that
   translate completely load), `"lenient"` (load anyway, broken mixins are left out),

@@ -751,7 +751,7 @@ public class ItemTagProvider extends ItemTagsProvider {
 
   @Override
   public String getName() {
-    return "Neo Tinkers Item Tags";
+    return "Neo Tinkers' Item Tags";
   }
 
 

@@ -25,7 +25,7 @@ public class MaterialTraitsDataProvider extends AbstractMaterialTraitDataProvide
 
   @Override
   public String getName() {
-    return "Neo Tinkers Material Traits";
+    return "Neo Tinkers' Material Traits";
   }
 
   @Override

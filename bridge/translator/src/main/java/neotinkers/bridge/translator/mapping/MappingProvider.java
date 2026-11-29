@@ -289,7 +289,7 @@ public final class MappingProvider {
         p.setProperty("without_mojang_name", String.valueOf(s.withoutMojangName()));
         p.setProperty("ambiguous", String.valueOf(s.ambiguous()));
         StringWriter w = new StringWriter();
-        p.store(w, "Neo Tinkers Addon Bridge: SRG 1.20.1 to Mojang table, built locally, never redistributed");
+        p.store(w, "Neo Tinkers' Addon Bridge: SRG 1.20.1 to Mojang table, built locally, never redistributed");
         writeAtomic(stampFile(), w.toString().getBytes(StandardCharsets.UTF_8));
     }
 

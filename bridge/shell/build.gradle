@@ -1,4 +1,4 @@
-// The outer jar players download: FML 4 service locators only, the byte identical Neo Tinkers mod jar nested
+// The outer jar players download: FML 4 service locators only, the byte identical Neo Tinkers' mod jar nested
 // inside, and the bridge engine nested as a separate jar that is opened only when a legacy addon is present.
 //
 //   ./gradlew :shell:shellJar -PmodJar=/path/NeoTinkers-1.21.1-....jar [-PshellVersion=..] [-PshellName=..]
@@ -27,7 +27,7 @@ static String sha256(byte[] data) {
 
 tasks.register('shellJar') {
     group = 'build'
-    description = 'Writes the Neo Tinkers shell jar around a plain mod jar (-PmodJar=path).'
+    description = 'Writes the Neo Tinkers\' shell jar around a plain mod jar (-PmodJar=path).'
     dependsOn tasks.named('classes'), ':translator:classes', ':engine:engineJar'
     inputs.files(sourceSets.main.output)
     outputs.upToDateWhen { false }
@@ -50,7 +50,7 @@ tasks.register('shellJar') {
             modManifest = new Manifest(zf.getInputStream(zf.getEntry('META-INF/MANIFEST.MF')))
             def tomlEntry = zf.getEntry('META-INF/neoforge.mods.toml')
             if (tomlEntry == null) {
-                throw new GradleException("${modJar.name} has no META-INF/neoforge.mods.toml, it is not the Neo Tinkers mod jar")
+                throw new GradleException("${modJar.name} has no META-INF/neoforge.mods.toml, it is not the Neo Tinkers' mod jar")
             }
             neoToml = zf.getInputStream(tomlEntry).bytes
             def m = new String(neoToml, 'UTF-8') =~ /(?m)^\s*logoFile\s*=\s*"([^"]+)"/
@@ -81,7 +81,7 @@ tasks.register('shellJar') {
         ByteArrayOutputStream propStore = new ByteArrayOutputStream()
         props.store(propStore, null)
         // Properties.store always writes a date comment; drop it and sort the lines so the shell jar is reproducible
-        String propText = '#Neo Tinkers shell jar\n' + new String(propStore.toByteArray(), 'ISO-8859-1').readLines()
+        String propText = '#Neo Tinkers\' shell jar\n' + new String(propStore.toByteArray(), 'ISO-8859-1').readLines()
                 .findAll { !it.startsWith('#') }.sort().join('\n') + '\n'
         byte[] propBytes = propText.getBytes('ISO-8859-1')
 
@@ -139,6 +139,6 @@ tasks.register('shellJar') {
                 throw new GradleException("nested mod jar SHA-256 ${sha256(nested)} differs from input ${modSha}")
             }
         }
-        logger.lifecycle("shell jar ${out} (Neo Tinkers ${version}, nested mod SHA-256 ${modSha})")
+        logger.lifecycle("shell jar ${out} (Neo Tinkers' ${version}, nested mod SHA-256 ${modSha})")
     }
 }
