@@ -1,3 +1,5 @@
+![Neo Tinkers'](.github/images/banner.png)
+
 # Neo Tinkers'
 
 **Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** version of **Tinkers' Construct 3**. It is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
@@ -11,6 +13,8 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 Under development: the newest fixes and changes, which can make it less stable.
 
 Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
+
+![Building a pickaxe in the tinker station](.github/images/tinker-station.png)
 
 ## Download
 
