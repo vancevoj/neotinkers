@@ -10,6 +10,37 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 Fundamentally new technology for Neo Tinkers', such as a compatibility layer that runs older Forge 1.20.1 Tinkers' Construct addons. This is the least stable version of Neo Tinkers': make backups of your worlds routinely while you use it.
 
+### Tested 1.20.1 addons
+
+Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were tested on a server and a client with this build:
+
+| Addon | Version tested | Notes |
+|---|---|---|
+| Casual Tinkering | 1.6.1 | needs [JSON Things](https://github.com/gigaherz/JsonThings) for 1.21.1 (0.13.7 or newer) |
+| Fix TConstruct Pickaxe | 0.1.1 | |
+| Long Time No Sword | 1.2.1 | |
+| Random Tinkers Tweaks | 0.0.4 | |
+| Stupendous Smeltery Accelerator | 1.0.1 | |
+| TCIntegrations | 2.0.26.0 | |
+| TCompat | 1.2.2 | rose gold stays hidden without Embers, as on Forge |
+| The Joy of Tinkering | 1.0.0 | |
+| Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
+| Tinkers' Analyzer | 0.1 alpha 1 | |
+| Tinkers' Better Combat | 0.14 | |
+| Tinkers' Enchanting | 0.2 | |
+| Tinkers' Katanas | 1.6.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
+| Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |
+| Tinkers Mossy Modifier | 1.0.0 | |
+| Tinkers' Planner (Reborn) | 1.8.0 | |
+| Tinkers' Platinum & Tungsten | 1.1.0 | |
+| Tinkers' Rapier | 1.0.1 | |
+| Tinkers Reposession | 1.1 | |
+| Tinkers' Thinking | 0.2.4 | seeking arrows are not swapped in when shot from dispensers |
+| Tinker's Tool Leveling | 1.3.0 | |
+| Tinkers' Tools | 1.3.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
+| Tinkers' Weaponry | 0.0.6 | |
+| Tinkers' Wood | 1.0.0 | |
+
 ## Download
 
 Get **both** Neo Tinkers' and Neo Mantle for the same Minecraft version.
