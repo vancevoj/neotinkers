@@ -180,6 +180,9 @@ tasks.named('jar', Jar).configure {
     }
 }
 
+// lossless jar size reduction (JSON whitespace, PNG metadata, max compression), see the file for details
+apply from: 'gradle/slim-jar.gradle'
+
 sourcesJar {
     exclude 'assets/**'
     exclude 'data/**'
