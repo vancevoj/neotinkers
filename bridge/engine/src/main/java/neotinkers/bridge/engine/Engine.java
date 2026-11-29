@@ -45,7 +45,6 @@ public final class Engine implements BridgeEngine {
             }
         }
         BridgeCache cache = new BridgeCache(ctx.gameDir());
-        VerifiedList verified = VerifiedList.load(Engine.class.getClassLoader());
         Path runtime = null;
         String runtimeSha = null;
         try {
@@ -71,7 +70,7 @@ public final class Engine implements BridgeEngine {
             return table;
         };
         BridgeCore.Outcome out = new BridgeCore().run(new BridgeCore.Input(ctx.claimed(), ctx.config(), nativeMods, cache,
-                ctx.dedicatedServer(), ctx.shellVersion(), verified, runtime, runtimeSha, mappings, classpath(),
+                ctx.dedicatedServer(), ctx.shellVersion(), runtime, runtimeSha, mappings, classpath(),
                 ctx.loadedMods().stream().<neotinkers.bridge.translator.verify.ClassSource>map(ModFileSource::new).toList()));
         for (String line : out.log()) {
             LOG.info("Neo Tinkers' addon bridge: {}", line);

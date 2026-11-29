@@ -110,14 +110,12 @@ class ShellTest {
         assertEquals(ShellConfig.defaults(), ShellConfig.parse(ShellConfig.defaultText()));
         ShellConfig c = ShellConfig.parse("enabled = false\nmode = \"verified_only\"\ndisabled = [\"Some.JAR\", \"tinkers_wood\"]\n");
         assertFalse(c.enabled());
-        assertTrue(c.verifiedOnly());
         assertTrue(c.isDisabled("some.jar", List.of()));
         assertTrue(c.isDisabled("x.jar", List.of("TINKERS_WOOD")));
         assertFalse(c.isDisabled("x.jar", List.of("other")));
         assertNull(c.problem());
         ShellConfig bad = ShellConfig.parse("mode = \"sometimes\"\nenabled = \"yes\"\n");
         assertTrue(bad.enabled());
-        assertEquals("all", bad.mode());
         assertNotNull(bad.problem());
         assertNotNull(ShellConfig.parse("enabled = = true").problem());
         assertTrue(ShellConfig.launchFlagOff("false"));

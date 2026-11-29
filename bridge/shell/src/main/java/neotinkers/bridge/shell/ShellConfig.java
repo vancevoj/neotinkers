@@ -18,15 +18,12 @@ import java.util.Map;
  * the game: defaults are used and {@link #problem()} says why, so the engine can warn about it.
  *
  * @param enabled  false: claim nothing, NeoForge treats legacy jars as usual
- * @param mode     "all" or "verified_only"
  * @param disabled   jar file names or mod ids to switch off
  * @param codeAddons "strict", "lenient" or "off" for addons that contain code (experimental)
  * @param problem    null when the file was read cleanly
  */
-public record ShellConfig(boolean enabled, String mode, List<String> disabled, String codeAddons, String problem) {
+public record ShellConfig(boolean enabled, List<String> disabled, String codeAddons, String problem) {
     public static final String FILE_NAME = "neotinkers-bridge.toml";
-    public static final String MODE_ALL = "all";
-    public static final String MODE_VERIFIED_ONLY = "verified_only";
     /** Code addons load only when every reference translates (the default). */
     public static final String CODE_STRICT = "strict";
     /** Code addons also load with references that could not be translated, at the player's own risk. */
@@ -41,11 +38,7 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
     }
 
     public static ShellConfig defaults() {
-        return new ShellConfig(true, MODE_ALL, List.of(), CODE_STRICT, null);
-    }
-
-    public boolean verifiedOnly() {
-        return MODE_VERIFIED_ONLY.equals(mode);
+        return new ShellConfig(true, List.of(), CODE_STRICT, null);
     }
 
     /** True when an addon is switched off by file name or by one of its mod ids (case insensitive). */
@@ -104,13 +97,7 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
         } else if (e != null) {
             problems.add("enabled must be true or false");
         }
-        String mode = MODE_ALL;
-        Object m = t.get("mode");
-        if (m instanceof String s && (s.equals(MODE_ALL) || s.equals(MODE_VERIFIED_ONLY))) {
-            mode = s;
-        } else if (m != null) {
-            problems.add("mode must be \"all\" or \"verified_only\"");
-        }
+        // "mode" (all or verified_only) came from builds with a verified list; it is ignored now
         List<String> disabled = new ArrayList<>();
         Object d = t.get("disabled");
         if (d instanceof List<?> l) {
@@ -129,11 +116,11 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
         } else if (c != null) {
             problems.add("code_addons must be \"strict\", \"lenient\" or \"off\"");
         }
-        return new ShellConfig(enabled, mode, disabled, code, problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
+        return new ShellConfig(enabled, disabled, code, problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
     }
 
     private static ShellConfig withProblem(ShellConfig c, String problem) {
-        return new ShellConfig(c.enabled(), c.mode(), c.disabled(), c.codeAddons(), problem);
+        return new ShellConfig(c.enabled(), c.disabled(), c.codeAddons(), problem);
     }
 
     /** The commented file written on first run. */
@@ -146,10 +133,6 @@ public record ShellConfig(boolean enabled, String mode, List<String> disabled, S
                 .blank()
                 .comment("false: the bridge does nothing and legacy addon jars get the normal NeoForge warning.")
                 .kv("enabled", true)
-                .blank()
-                .comment("\"all\": load every addon the bridge can run; addons that are not on the verified list load with a warning.")
-                .comment("\"verified_only\": load only addons on the Neo Tinkers' verified list.")
-                .kv("mode", MODE_ALL)
                 .blank()
                 .comment("Addons to switch off, by jar file name or mod id, for example [\"Tinker-Wood-1.20.1-1.0.0.jar\", \"tinkers_wood\"].")
                 .kv("disabled", List.of())
