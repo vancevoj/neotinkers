@@ -101,6 +101,9 @@ public final class LegacyEvents {
         if (event instanceof TinkerToolEvent tool) {
             return EventResult.valueOf(tool.getResult().name());
         }
+        if (event instanceof net.neoforged.neoforge.event.entity.player.BonemealEvent b && b.isCanceled() && b.isSuccessful()) {
+            return EventResult.ALLOW;
+        }
         return EventResult.DEFAULT;
     }
 
@@ -109,11 +112,20 @@ public final class LegacyEvents {
         if (event instanceof TinkerToolEvent tool) {
             tool.setResult(TinkerToolEvent.Result.valueOf(result.name()));
         }
+        // Forge's BonemealEvent: ALLOW used the item and skipped the block's own growth; NeoForge expresses that as a
+        // cancelled, successful event whose listener uses the item
+        if (event instanceof net.neoforged.neoforge.event.entity.player.BonemealEvent b && result == EventResult.ALLOW && !(b.isCanceled() && b.isSuccessful())) {
+            b.setSuccessful(true);
+            b.setCanceled(true);
+            if (!b.getLevel().isClientSide) {
+                b.getStack().shrink(1);
+            }
+        }
     }
 
     /** {@code Event.hasResult()}. */
     public static boolean hasResult(Event event) {
-        return event instanceof TinkerToolEvent;
+        return event instanceof TinkerToolEvent || event instanceof net.neoforged.neoforge.event.entity.player.BonemealEvent;
     }
 
     /** {@code Event.isCancelable()}. */

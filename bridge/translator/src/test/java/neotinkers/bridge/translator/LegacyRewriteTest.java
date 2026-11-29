@@ -52,6 +52,7 @@ class LegacyRewriteTest {
             method net/minecraft/core/OldSource getPos ()I -> pos
             unwrap net/minecraft/world/effect/MobEffects Lnet/minecraft/world/effect/MobEffect;
             override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level superargs $0:legacy/Items.context
+            override net/minecraft/world/item/Item willBreak (ILnet/minecraft/nbt/CompoundTag;)V -> willBreak (ILnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; ret $1
             """;
 
     /** Target hierarchy: Player extends LivingEntity, Item is a class, NewSource is a class (OldSource was an interface). */
@@ -357,5 +358,24 @@ class LegacyRewriteTest {
         List<AbstractInsnNode> code = insns(syn);
         assertEquals("lambda$make$0", ((MethodInsnNode) code.get(0)).name);
         assertEquals("mapCodec", ((MethodInsnNode) code.get(1)).name);
+    }
+
+    @Test
+    void overrideCanReturnAnArgument() {
+        ClassNode c = newClass("addon/Breaking", ITEM);
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC, "willBreak", "(ILnet/minecraft/nbt/CompoundTag;)V", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode out = translate(c).get("addon/Breaking");
+        MethodNode bridge = out.methods.stream()
+                .filter(m -> m.name.equals("willBreak") && m.desc.endsWith(")Lnet/minecraft/nbt/CompoundTag;")).findFirst().orElse(null);
+        assertNotNull(bridge, "bridge returning the state missing");
+        List<AbstractInsnNode> b = insns(bridge);
+        assertEquals("willBreak", ((MethodInsnNode) b.get(3)).name);
+        assertEquals(Opcodes.ALOAD, b.get(4).getOpcode());
+        assertEquals(2, ((org.objectweb.asm.tree.VarInsnNode) b.get(4)).var);
+        assertEquals(Opcodes.ARETURN, b.get(5).getOpcode());
     }
 }

@@ -495,6 +495,15 @@ public final class FinalVerifier {
             return Scope.DATAGEN;
         }
         if (i.kind() == Kind.MIXIN) {
+            // a mixin into a client class that is absent (a dedicated server): Mixin only warns about a missing target and
+            // the class never loads there, on Forge too
+            if (method.equals("TARGET_MISSING")) {
+                for (String c : CLIENT) {
+                    if (i.ref().startsWith(c)) {
+                        return Scope.CLIENT_ONLY;
+                    }
+                }
+            }
             return Scope.RUNTIME;
         }
         if (i.kind() == Kind.NEEDS_MOD) {

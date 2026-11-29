@@ -245,9 +245,18 @@ public final class LegacyRules {
                         case "pre" -> pre = parseArgs(t[i + 1]);
                         case "superargs" -> superArgs = parseArgs(t[i + 1]);
                         case "ret" -> {
-                            String[] c = splitConv(t[i + 1]);
-                            retOwner = c[0];
-                            retName = c[1];
+                            if (t[i + 1].startsWith("$")) {
+                                // ret $N: the old method returned nothing, the bridge returns its argument N
+                                if (!oldDesc.endsWith(")V")) {
+                                    throw new IllegalArgumentException("ret $N needs an old method that returns nothing");
+                                }
+                                retOwner = "$";
+                                retName = t[i + 1].substring(1);
+                            } else {
+                                String[] c = splitConv(t[i + 1]);
+                                retOwner = c[0];
+                                retName = c[1];
+                            }
                         }
                         case "superret" -> {
                             String[] c = splitConv(t[i + 1]);
