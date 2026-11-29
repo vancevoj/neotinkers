@@ -51,7 +51,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |
 | Tinkers Mossy Modifier | 1.0.0 | |
 | Tinkers Oreganized | 1.2.0 | needs Oreganized for 1.21.1; its Modular Golems molten lead tweak is missing (Oreganized moved that block) |
-| Tinkers' Planner (Reborn) | 1.8.0 | |
+| Tinkers' Planner (Reborn) | 1.8.0 | replaces [Neo Planner](https://github.com/vancevoj/neoplanner), which is no longer supported |
 | Tinkers' Platinum & Tungsten | 1.1.0 | |
 | Tinkers' Ponder | 1.2 | client only; needs Create for 1.21.1 (it brings Ponder) |
 | Tinkers' Rapier | 1.0.1 | |
