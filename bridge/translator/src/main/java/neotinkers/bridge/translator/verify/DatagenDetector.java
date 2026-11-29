@@ -29,6 +29,8 @@ import java.util.Set;
  */
 public final class DatagenDetector {
     private static final String GATHER_DATA = "Lnet/minecraftforge/data/event/GatherDataEvent;";
+    private static final Set<String> DATAGEN_PARAMS = Set.of("Lnet/minecraft/data/recipes/FinishedRecipe;", "Lnet/minecraft/data/DataGenerator;",
+            "Lnet/minecraft/data/PackOutput;", "Lnet/minecraft/data/CachedOutput;", "Lnet/minecraftforge/common/data/ExistingFileHelper;");
     private static final Set<String> DATAGEN_BASES = Set.of("net/minecraft/data/DataProvider", "net/minecraft/data/recipes/RecipeBuilder",
             "net/minecraft/data/loot/LootTableSubProvider", "net/minecraft/data/loot/BlockLootSubProvider", "net/minecraft/data/loot/EntityLootSubProvider");
     private static final String[] FORGE_DATAGEN_PACKAGES = {
@@ -117,7 +119,10 @@ public final class DatagenDetector {
                 }
                 byKey.put(key, m);
                 classOf.put(key, c.name);
-                if (m.desc.contains(GATHER_DATA)) {
+                // a data generation event, or a parameter type that only data generation has (a 1.20.1 recipe output
+                // consumer, a data generator or pack output): public helpers whose callers are in other jars
+                if (m.desc.contains(GATHER_DATA) || DATAGEN_PARAMS.stream().anyMatch(m.desc::contains)
+                        || (m.signature != null && DATAGEN_PARAMS.stream().anyMatch(m.signature::contains))) {
                     d.methods.add(key);
                 }
                 if (m.instructions == null) {

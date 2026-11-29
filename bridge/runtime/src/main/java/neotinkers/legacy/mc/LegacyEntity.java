@@ -335,4 +335,44 @@ public final class LegacyEntity {
     public static boolean hasAttribute(net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent event, EntityType<? extends LivingEntity> type, Attribute attribute) {
         return event.has(type, LegacyAttributes.holder(attribute));
     }
+
+    /** Forge's {@code ForgeHooks.onLivingHurt}: posts LivingHurtEvent, the amount (zero when cancelled) */
+    public static float onLivingHurt(LivingEntity entity, DamageSource source, float amount) {
+        neotinkers.legacy.forge.event.entity.living.LivingHurtEvent event =
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new neotinkers.legacy.forge.event.entity.living.LivingHurtEvent(entity, source, amount));
+        return event.isCanceled() ? 0 : event.getAmount();
+    }
+
+    public static int getBurnTime(ItemStack stack, net.minecraft.world.item.crafting.RecipeType<?> type) {
+        return stack.getBurnTime(type);
+    }
+
+    /** Forge's {@code ForgeHooks.dropXpForBlock} */
+    public static void dropXpForBlock(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, ItemStack tool) {
+        int xp = state.getExpDrop(level, pos, level.getBlockEntity(pos), null, tool);
+        if (xp > 0) {
+            state.getBlock().popExperience(level, pos, xp);
+        }
+    }
+
+    /** Forge's {@code ForgeHooks.getCriticalHit}: the event when the hit is critical, else null */
+    public static net.neoforged.neoforge.event.entity.player.CriticalHitEvent getCriticalHit(Player player, Entity target, boolean vanillaCritical, float damageModifier) {
+        net.neoforged.neoforge.event.entity.player.CriticalHitEvent event = CommonHooks.fireCriticalHit(player, target, vanillaCritical, damageModifier);
+        return event.isCriticalHit() ? event : null;
+    }
+
+    private static java.lang.reflect.Field explosionSource;
+
+    public static DamageSource getDamageSource(net.minecraft.world.level.Explosion explosion) {
+        try {
+            if (explosionSource == null) {
+                java.lang.reflect.Field f = net.minecraft.world.level.Explosion.class.getDeclaredField("damageSource");
+                f.setAccessible(true);
+                explosionSource = f;
+            }
+            return (DamageSource) explosionSource.get(explosion);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
 }

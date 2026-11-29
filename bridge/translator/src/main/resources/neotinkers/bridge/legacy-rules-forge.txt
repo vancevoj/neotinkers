@@ -226,4 +226,13 @@ new net/minecraftforge/resource/PathPackResources (Ljava/lang/String;ZLjava/nio/
 method net/minecraftforge/items/wrapper/SidedInvWrapper create (Lnet/minecraft/world/WorldlyContainer;[Lnet/minecraft/core/Direction;)[Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/mc/LegacyBlocks sidedWrappers
 method net/minecraft/world/level/block/entity/BlockEntity reviveCaps ()V -> static neotinkers/legacy/mc/LegacyBlocks reviveCaps super
 dropped net/minecraft/world/level/block/entity/BlockEntity reviveCaps ()V
+# ForgeHooks members NeoForge renamed or dropped
+method net/minecraftforge/common/ForgeHooks onLivingHurt (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F -> static neotinkers/legacy/mc/LegacyEntity onLivingHurt
+method net/minecraftforge/common/ForgeHooks getBurnTime (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I -> static neotinkers/legacy/mc/LegacyEntity getBurnTime
+method net/minecraftforge/common/ForgeHooks dropXpForBlock (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/mc/LegacyEntity dropXpForBlock
+method net/minecraftforge/common/ForgeHooks getCriticalHit (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;ZF)Lnet/minecraftforge/event/entity/player/CriticalHitEvent; -> static neotinkers/legacy/mc/LegacyEntity getCriticalHit
+# Forge's player reach methods are vanilla interaction ranges
+method net/minecraft/world/entity/player/Player getEntityReach ()D -> entityInteractionRange
+method net/minecraft/world/entity/player/Player getBlockReach ()D -> blockInteractionRange
+method net/minecraft/world/item/ItemStack getAllEnchantments ()Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyEnchantments getAllEnchantments
 
