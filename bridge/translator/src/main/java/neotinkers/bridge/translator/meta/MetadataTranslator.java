@@ -111,12 +111,23 @@ public final class MetadataTranslator {
             w.kv("file", JarModel.AT_PATH);
         }
 
+        // addons replace Tinkers data (Tinkers' Wood: wood variants in the log recipes) and win because their data loads after
+        // Tinkers. On Forge the mods folder order (TConstruct sorts early) gave that; here every addon loads after Neo Tinkers'
+        // and Neo Mantle unless it asked to load before them
+        java.util.Set<String> afterTinkers = new java.util.HashSet<>();
         for (ModsToml.Dependency d : src.dependencies()) {
             String id = d.modId();
             if (id == null) {
                 continue;
             }
             String range = d.versionRange();
+            String ordering = d.ordering() == null ? null : d.ordering().toUpperCase(Locale.ROOT);
+            if ((id.equals("tconstruct") || id.equals("mantle")) && !"BEFORE".equals(ordering)) {
+                ordering = "AFTER";
+                if (id.equals("tconstruct")) {
+                    afterTinkers.add(d.of());
+                }
+            }
             switch (id) {
                 case "forge" -> {
                     notes.add("dropped dependency of " + d.of() + " on forge " + range);
@@ -139,8 +150,8 @@ public final class MetadataTranslator {
             w.kv("modId", id);
             w.kv("type", depType(d));
             w.kv("versionRange", range == null ? "*" : range);
-            if (d.ordering() != null) {
-                w.kv("ordering", d.ordering().toUpperCase(Locale.ROOT));
+            if (ordering != null) {
+                w.kv("ordering", ordering);
             }
             if (d.side() != null) {
                 w.kv("side", d.side().toUpperCase(Locale.ROOT));
@@ -149,6 +160,17 @@ public final class MetadataTranslator {
                 if (d.raw().get(extra) instanceof String s) {
                     w.kv(extra, s);
                 }
+            }
+        }
+
+        for (String modId : src.modIds()) {
+            if (!afterTinkers.contains(modId) && !src.modIds().contains("tconstruct")) {
+                w.blank().arrayTable("dependencies." + TomlWriter.key(modId));
+                w.kv("modId", "tconstruct");
+                w.kv("type", "optional");
+                w.kv("versionRange", "*");
+                w.kv("ordering", "AFTER");
+                w.kv("side", "BOTH");
             }
         }
 
