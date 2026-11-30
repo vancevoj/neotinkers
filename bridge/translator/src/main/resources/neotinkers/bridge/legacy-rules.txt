@@ -786,6 +786,19 @@ dropped net/minecraft/client/renderer/entity/MobRenderer render (Lnet/minecraft/
 override net/minecraft/client/renderer/entity/EntityRenderer renderNameTag (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V -> renderNameTag (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V args $0,$1,$2,$3,$4 superargs $0,$1,$2,$3,$4,neotinkers/legacy/mc/client/LegacyPlayerSkins.partialTick()
 # vertex consumers that set colors
 override com/mojang/blaze3d/vertex/VertexConsumer color (IIII)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setColor (IIII)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+# addon vertex consumers (delegating wrappers): 1.21.1 calls the new names, which reach the 1.20.1 methods
+override com/mojang/blaze3d/vertex/VertexConsumer vertex (DDD)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> addVertex (FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; args $0:neotinkers/legacy/mc/LegacyClient.toDouble,$1:neotinkers/legacy/mc/LegacyClient.toDouble,$2:neotinkers/legacy/mc/LegacyClient.toDouble
+override com/mojang/blaze3d/vertex/VertexConsumer uv (FF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv (FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+override com/mojang/blaze3d/vertex/VertexConsumer overlayCoords (II)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv1 (II)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+override com/mojang/blaze3d/vertex/VertexConsumer uv2 (II)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setUv2 (II)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+override com/mojang/blaze3d/vertex/VertexConsumer normal (FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setNormal (FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+override com/mojang/blaze3d/vertex/VertexConsumer color (FFFF)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> setColor (FFFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+# a vertex ends when the next starts in 1.21.1, and there are no fixed colors: wrappers only passed these on
+dropped com/mojang/blaze3d/vertex/VertexConsumer endVertex ()V
+dropped com/mojang/blaze3d/vertex/VertexConsumer defaultColor (IIII)V
+dropped com/mojang/blaze3d/vertex/VertexConsumer unsetDefaultColor ()V
+method com/mojang/blaze3d/vertex/VertexConsumer defaultColor (IIII)V -> static neotinkers/legacy/mc/LegacyClient defaultColor
+method com/mojang/blaze3d/vertex/VertexConsumer unsetDefaultColor ()V -> static neotinkers/legacy/mc/LegacyClient unsetDefaultColor
 method net/minecraft/client/renderer/blockentity/BeaconRenderer renderBeaconBeam (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/resources/ResourceLocation;FFJII[FFF)V -> static neotinkers/legacy/mc/client/LegacyPlayerSkins renderBeaconBeam
 method software/bernie/geckolib/renderer/GeoRenderer reRender (Lsoftware/bernie/geckolib/cache/object/BakedGeoModel;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lsoftware/bernie/geckolib/core/animatable/GeoAnimatable;Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/VertexConsumer;FIIFFFF)V -> static neotinkers/legacy/compat/GeckoLibCompat reRender
 # another block's use, and super.use() from a block whose parent is Block
