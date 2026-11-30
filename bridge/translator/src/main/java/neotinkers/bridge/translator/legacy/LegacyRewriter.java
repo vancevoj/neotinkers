@@ -108,6 +108,7 @@ public final class LegacyRewriter {
     /** Rewrites the class in place. Returns true when anything changed. */
     public boolean rewrite(ClassNode c) {
         int before = total();
+        retypeGenericBridges(c);
         renameAnnotationEnums(c);
         swapInterfaces(c);
         Map<String, MethodNode> superBridges = new LinkedHashMap<>();
@@ -1057,6 +1058,26 @@ public final class LegacyRewriter {
             }
             c.methods.remove(m);
             count("listener for a missing event dropped");
+        }
+    }
+
+    /** {@code bridgetype} rules: the old type in the descriptors of generic bridge methods becomes the new type */
+    private void retypeGenericBridges(ClassNode c) {
+        for (String[] r : rules.bridgeTypes()) {
+            String self = rules.mapType(c.name);
+            String owner = rules.mapType(r[0]);
+            if (self.equals(owner) || !hierarchy.isSubtype(self, owner)) {
+                continue;
+            }
+            String from = "L" + r[1] + ";";
+            String to = "L" + r[2] + ";";
+            for (MethodNode m : c.methods) {
+                if ((m.access & Opcodes.ACC_BRIDGE) != 0 && m.desc.contains(from)) {
+                    m.desc = m.desc.replace(from, to);
+                    m.signature = null;
+                    count("generic bridge retyped");
+                }
+            }
         }
     }
 

@@ -126,6 +126,7 @@ public final class LegacyRules {
      */
     public record MixinShape(String owner, String name, String oldDesc, String newDesc, List<ArgSource> args) {
     }
+    private final List<String[]> bridgeTypes = new ArrayList<>();
     private final List<MixinMove> mixinMoves = new ArrayList<>();
     private final List<MixinCall> mixinCalls = new ArrayList<>();
 
@@ -442,6 +443,14 @@ public final class LegacyRules {
                 need(t, 8);
                 superCallRules.add(new String[] {t[1], t[2], t[3], t[6], t[7]});
             }
+            case "bridgetype" -> {
+                // bridgetype <supertype> <old type> -> <new type>: the compiler's generic bridge methods in addon classes
+                // below the supertype take the new type where they took the old one (a generic bound the bridge replaced:
+                // Forge's IIngredientSerializer<T extends Ingredient> serializes the bridge's own ingredient class now)
+                need(t, 5);
+                arrow(t, 3);
+                bridgeTypes.add(new String[] {t[1], t[2], t[4]});
+            }
             case "dropinject" -> {
                 // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
                 need(t, 3);
@@ -664,6 +673,11 @@ public final class LegacyRules {
             }
         }
         return null;
+    }
+
+    /** {supertype, old type, new type} for generic bridge methods */
+    public List<String[]> bridgeTypes() {
+        return bridgeTypes;
     }
 
     public List<String[]> unfinalRules() {

@@ -50,6 +50,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
 | Tinkers' Delight (Cxxxxxlt) | 2.0.3 | needs Farmer's Delight for 1.21.1; Create adds its filling recipes; three recipes name items the addon never adds, as on Forge |
 | Tinkers' Delight (NoCube) | 1.2.0 | Farmer's Delight for 1.21.1 adds its cooking and cutting recipes |
+| Tinkers' Devotion | 1.4.1 | its Tinkers tool trades and its tinker_material recipe ingredient (for data packs) work |
 | Tinkers' Enchanting | 0.2 | |
 | Tinker's Fuels EMI Support | 1.0.0 | needs EMI for 1.21.1 |
 | Tinkers' Gears | 0.4.1 | needs Create for 1.21.1 |

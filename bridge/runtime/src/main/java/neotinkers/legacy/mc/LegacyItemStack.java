@@ -54,21 +54,59 @@ public final class LegacyItemStack {
         return live;
     }
 
+    /**
+     * A Tinkers tool's NBT: Neo Tinkers' keeps the whole 1.20.1 tool compound (tic_materials, tic_modifiers...) in its
+     * tool data component, so for a tool the legacy item tag is that compound, as on Forge, owned by the stack like the
+     * custom data above. Null when the stack has no tool data.
+     */
+    private static CompoundTag ownToolData(ItemStack stack) {
+        var type = slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get();
+        CompoundTag current = stack.get(type);
+        if (current == null) {
+            return null;
+        }
+        CompoundTag fresh = current.copy();
+        stack.set(type, fresh);
+        return fresh;
+    }
+
     public static CompoundTag getTag(ItemStack stack) {
+        CompoundTag tool = ownToolData(stack);
+        if (tool != null) {
+            return tool;
+        }
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? null : own(stack, data);
     }
 
     public static CompoundTag getOrCreateTag(ItemStack stack) {
+        CompoundTag tool = ownToolData(stack);
+        if (tool != null) {
+            return tool;
+        }
         return own(stack, stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY));
     }
 
     public static boolean hasTag(ItemStack stack) {
+        CompoundTag tool = stack.get(slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get());
+        if (tool != null && !tool.isEmpty()) {
+            return true;
+        }
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.isEmpty();
     }
 
     public static void setTag(ItemStack stack, CompoundTag tag) {
+        var toolType = slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get();
+        if (stack.has(toolType)) {
+            // a tool's legacy tag is its tool data
+            if (tag == null) {
+                stack.remove(toolType);
+            } else {
+                stack.set(toolType, tag.copy());
+            }
+            return;
+        }
         if (tag == null) {
             stack.remove(DataComponents.CUSTOM_DATA);
         } else {
