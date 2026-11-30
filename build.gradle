@@ -90,14 +90,12 @@ sourceSets.main.resources {
 // (their compileOnly deps below are commented out). Excluded so the core mod builds;
 // re-enable each source tree when its dependency is restored in `dependencies`.
 //  - jei: recipe viewer (mezz.jei)
-//  - jsonthings: dev.gigaherz.jsonthings
 //  - ImmersiveEngineeringPlugin: blusunrize.immersiveengineering
 //  - craftingtweaks: net.blay09.mods.craftingtweaks
 //  - DietPlugin: com.illusivesoulworks.diet
 //  - DummmmmmyPlugin: net.mehvahdjukaar.dummmmmmy
 sourceSets.main.java {
     // jei: ported to the 1.21.1 JEI 19.x API and re-enabled (deps below).
-    exclude 'slimeknights/tconstruct/plugin/jsonthings/**'
     exclude 'slimeknights/tconstruct/plugin/craftingtweaks/**'
     exclude 'slimeknights/tconstruct/plugin/ImmersiveEngineeringPlugin.java'
     exclude 'slimeknights/tconstruct/plugin/DietPlugin.java'
@@ -115,8 +113,8 @@ dependencies {
     // EMI (recipe viewer) - native plugin in slimeknights.tconstruct.plugin.emi
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     runtimeOnly "dev.emi:emi-neoforge:${emi_version}"
-    // JSON Things
-    // compileOnly "dev.gigaherz.jsonthings:JsonThings-${minecraft_version}:${json_things_version}"
+    // JSON Things: Tinkers item types for addons that define their tools in JSON Things
+    compileOnly "dev.gigaherz.jsonthings:JsonThings-${minecraft_version}:${json_things_version}"
     // Immersive Engineering
     // compileOnly "blusunrize.immersiveengineering:ImmersiveEngineering:${minecraft_version}-${ie_version}"
 
@@ -168,6 +166,9 @@ tasks.named('jar', Jar).configure {
         ])
     }
 }
+
+// lossless jar size reduction (JSON whitespace, PNG metadata, max compression), see the file for details
+apply from: 'gradle/slim-jar.gradle'
 
 sourcesJar {
     exclude 'assets/**'

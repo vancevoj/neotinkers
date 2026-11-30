@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.utils.LegacyData;
 
 import java.util.function.Consumer;
 
@@ -52,7 +53,9 @@ public class ToolDataComponents {
    */
   @Nullable
   public static CompoundTag getTag(ItemStack stack) {
-    return stack.get(TOOL_DATA.get());
+    CompoundTag tag = stack.get(TOOL_DATA.get());
+    // tool data in the 1.20.1 format that reached the stack without the load hook, read until the tool is first written
+    return tag != null ? tag : LegacyData.legacyToolData(stack);
   }
 
   /**
@@ -62,7 +65,7 @@ public class ToolDataComponents {
    * @return  Tool data compound, or an empty compound if absent
    */
   public static CompoundTag getOrEmpty(ItemStack stack) {
-    CompoundTag tag = stack.get(TOOL_DATA.get());
+    CompoundTag tag = getTag(stack);
     return tag == null ? new CompoundTag() : tag;
   }
 
@@ -73,6 +76,7 @@ public class ToolDataComponents {
    */
   public static void setTag(ItemStack stack, CompoundTag tag) {
     stack.set(TOOL_DATA.get(), tag);
+    LegacyData.clearLegacyToolData(stack);
   }
 
   /**
@@ -85,7 +89,7 @@ public class ToolDataComponents {
   public static ItemStack update(ItemStack stack, Consumer<CompoundTag> mutator) {
     CompoundTag tag = getOrEmpty(stack).copy();
     mutator.accept(tag);
-    stack.set(TOOL_DATA.get(), tag);
+    setTag(stack, tag);
     return stack;
   }
 }

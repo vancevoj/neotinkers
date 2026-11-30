@@ -212,6 +212,45 @@ public final class LegacyData {
     stack.set(ToolDataComponents.TOOL_DATA, tool);
   }
 
+  /**
+   * Gets tool data saved in the 1.20.1 format from {@code minecraft:custom_data}, for stacks that got it without going through
+   * {@link #migrateToolStack(ItemStack)} (components applied to an existing stack, such as JSON Things creative tab icons).
+   * @param stack  Stack without tool data
+   * @return  Tool data, or null if there is none
+   */
+  @Nullable
+  public static CompoundTag legacyToolData(ItemStack stack) {
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data == null || !hasLegacyToolData(data)) {
+      return null;
+    }
+    CompoundTag custom = data.copyTag();
+    CompoundTag tool = new CompoundTag();
+    for (String key : custom.getAllKeys()) {
+      if (key.startsWith(TOOL_PREFIX)) {
+        tool.put(key, upgradeNested(custom.get(key).copy()));
+      }
+    }
+    if (custom.contains(ToolStack.TAG_DAMAGE, Tag.TAG_ANY_NUMERIC)) {
+      tool.putInt(ToolStack.TAG_DAMAGE, custom.getInt(ToolStack.TAG_DAMAGE));
+    }
+    return tool;
+  }
+
+  /** Removes tool data in the 1.20.1 format from {@code minecraft:custom_data} once the tool data component is written */
+  public static void clearLegacyToolData(ItemStack stack) {
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data != null && hasLegacyToolData(data)) {
+      CompoundTag custom = data.copyTag();
+      custom.getAllKeys().removeIf(key -> key.startsWith(TOOL_PREFIX));
+      if (custom.isEmpty()) {
+        stack.remove(DataComponents.CUSTOM_DATA);
+      } else {
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(custom));
+      }
+    }
+  }
+
   /** Same as {@link #migrateToolStack(ItemStack)} on an item stack tag in the current format, so data at rest is fully upgraded. */
   private static void migrateToolTag(CompoundTag stack) {
     if (!stack.contains("components", Tag.TAG_COMPOUND)) {
