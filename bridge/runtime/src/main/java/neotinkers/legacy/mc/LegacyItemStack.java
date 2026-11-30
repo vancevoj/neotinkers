@@ -84,6 +84,13 @@ public final class LegacyItemStack {
         if (tool != null) {
             return tool;
         }
+        if (!stack.has(DataComponents.CUSTOM_DATA) && stack.getItem() instanceof slimeknights.tconstruct.library.tools.item.IModifiable) {
+            // a tool with no data yet: its tag starts as its tool data, as Neo Tinkers' own tool stacks start it, so
+            // everything a 1.20.1 addon writes to the tool stays in the one place Neo Tinkers' reads
+            CompoundTag fresh = new CompoundTag();
+            stack.set(slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get(), fresh);
+            return fresh;
+        }
         return own(stack, stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY));
     }
 
