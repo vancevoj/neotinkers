@@ -37,6 +37,51 @@ final class Messages {
         return "it needs " + String.join(", ", names) + " for Minecraft 1.21.1, which " + (names.size() == 1 ? "is" : "are") + " not installed";
     }
 
+    /**
+     * Mods whose Minecraft 1.21.1 releases are behind the 1.20.1 ones with the same version numbers: the newest 1.21.1
+     * release, for addons that need a newer one.
+     */
+    private static final java.util.Map<String, String> NEWEST_FOR_1_21_1 = java.util.Map.of("gtceu", "7.0.2");
+
+    /**
+     * "it needs GregTech CEu Modern 7.5.0 or newer, and ..." when the addon needs a version of a mod that has no release
+     * for Minecraft 1.21.1 yet (checked against the installed version, or the newest 1.21.1 release when not installed);
+     * null otherwise.
+     */
+    static String versionGap(String modId, String range, String installed) {
+        String newest = NEWEST_FOR_1_21_1.get(modId);
+        if (newest == null || range == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*\\[\\s*([0-9][0-9.]*)").matcher(range);
+        if (!m.find()) {
+            return null;
+        }
+        String min = m.group(1).replaceAll("\\.+$", "");
+        String have = installed != null ? installed : newest;
+        if (compareVersions(have, min) >= 0) {
+            return null;
+        }
+        String name = MOD_NAMES.getOrDefault(modId, modId);
+        return "it needs " + name + " " + min + " or newer, and " + (installed != null
+                ? "the installed " + name + " is " + installed
+                : "the newest " + name + " for Minecraft 1.21.1 is " + newest) + " (support for it is not planned for now)";
+    }
+
+    /** Numeric comparison of dotted versions; text after the numbers is ignored. */
+    static int compareVersions(String a, String b) {
+        String[] x = a.replaceAll("[^0-9.].*$", "").split("\\.");
+        String[] y = b.replaceAll("[^0-9.].*$", "").split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length && !x[i].isEmpty() ? Integer.parseInt(x[i]) : 0;
+            int q = i < y.length && !y[i].isEmpty() ? Integer.parseInt(y[i]) : 0;
+            if (p != q) {
+                return Integer.compare(p, q);
+            }
+        }
+        return 0;
+    }
+
     static String nowOff(String name, String modId) {
         return ShellText.safe(name + " (" + modId + ") was loaded through the addon bridge last time but is not loaded now. "
                 + "Its blocks and items will disappear from any world you open.");
