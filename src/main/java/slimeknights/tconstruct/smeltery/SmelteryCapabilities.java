@@ -1,11 +1,15 @@
 package slimeknights.tconstruct.smeltery;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.EventBusSubscriber.Bus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.smeltery.item.TankItem;
+import slimeknights.tconstruct.smeltery.item.TankItemFluidHandler;
 import slimeknights.tconstruct.tables.TinkerTables;
 
 /**
@@ -108,5 +112,16 @@ public final class SmelteryCapabilities {
       (be, side) -> be.getItemHandler());
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TinkerTables.castChestTile.get(),
       (be, side) -> be.getItemHandler());
+
+
+    /* Item fluid handlers (FluidHandler.ITEM) */
+
+    // tanks, gauges, lanterns and casting tanks keep their fluid in the item; on 1.20.1 TankItem attached this handler in
+    // initCapabilities, so every TankItem (including subclasses from addons) gets it. The copper can is registered in FluidEvents.
+    for (Item item : BuiltInRegistries.ITEM) {
+      if (item instanceof TankItem tankItem) {
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new TankItemFluidHandler(tankItem, stack), item);
+      }
+    }
   }
 }
