@@ -540,6 +540,21 @@ override com/simibubi/create/foundation/blockEntity/behaviour/BlockEntityBehavio
 # Curios 5 (1.20.1) to Curios 9 (1.21.1)
 method top/theillusivec4/curios/api/CuriosApi getCuriosInventory (Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/compat/Curios getCuriosInventory (Lnet/minecraft/world/entity/LivingEntity;)Lneotinkers/legacy/forge/common/util/LazyOptional;
 method top/theillusivec4/curios/api/CuriosApi getSlotUuid (Ltop/theillusivec4/curios/api/SlotContext;)Ljava/util/UUID; -> static neotinkers/legacy/compat/Curios getSlotUuid (Ljava/lang/Object;)Ljava/util/UUID;
+# KubeJS 6 (1.20.1) to KubeJS 7 (2101, 1.21.1): plugins, event groups, events and builder types through the bridge's
+# KubeJS 6 adapter (MantleJS)
+type dev/latvian/mods/kubejs/KubeJSPlugin neotinkers/legacy/compat/kubejs/LegacyKubeJSPlugin
+type dev/latvian/mods/kubejs/script/BindingsEvent neotinkers/legacy/compat/kubejs/LegacyBindingsEvent
+type dev/latvian/mods/kubejs/event/EventJS neotinkers/legacy/compat/kubejs/LegacyEventJS
+type dev/latvian/mods/kubejs/event/StartupEventJS neotinkers/legacy/compat/kubejs/LegacyStartupEventJS
+type dev/latvian/mods/kubejs/registry/RegistryInfo neotinkers/legacy/compat/kubejs/LegacyRegistryInfo
+type dev/latvian/mods/kubejs/util/ConsoleJS dev/latvian/mods/kubejs/script/ConsoleJS
+method dev/latvian/mods/kubejs/KubeJS appendModId (Ljava/lang/String;)Ljava/lang/String; -> static neotinkers/legacy/compat/kubejs/LegacyKubeJS appendModId (Ljava/lang/String;)Ljava/lang/String;
+method dev/latvian/mods/kubejs/event/EventGroup register ()V -> static neotinkers/legacy/compat/kubejs/LegacyKubeJS registerGroup (Ljava/lang/Object;)V
+method dev/latvian/mods/kubejs/event/EventHandler post (Ldev/latvian/mods/kubejs/event/EventJS;)Ldev/latvian/mods/kubejs/event/EventResult; -> static neotinkers/legacy/compat/kubejs/LegacyKubeJS post (Ljava/lang/Object;Ljava/lang/Object;)Ldev/latvian/mods/kubejs/event/EventResult;
+method dev/latvian/mods/kubejs/script/ScriptManager loadJavaClass (Ljava/lang/String;Z)Ldev/latvian/mods/rhino/NativeJavaClass; -> static neotinkers/legacy/compat/kubejs/LegacyKubeJS loadJavaClass (Ljava/lang/Object;Ljava/lang/String;Z)Ldev/latvian/mods/rhino/NativeJavaClass;
+method dev/latvian/mods/kubejs/registry/RegistryInfo addType (Ljava/lang/String;Ljava/lang/Class;Ldev/latvian/mods/kubejs/registry/BuilderFactory;)V -> static neotinkers/legacy/compat/kubejs/LegacyRegistryInfo addType (Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;)V
+# literal text contents are a PlainTextContents record in 1.21.1
+type net/minecraft/network/chat/contents/LiteralContents net/minecraft/network/chat/contents/PlainTextContents$LiteralContents
 method com/simibubi/create/AllRecipeTypes find (Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional; -> static neotinkers/legacy/compat/Create find (Ljava/lang/Object;Ljava/lang/Object;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;
 # Create's wrench handler asked AllItemTags.WRENCH (forge:tools/wrench) on 1.20.1 and asks the stack for c:tools/wrench on
 # 1.21.1 (AllItemTags has no WRENCH there): redirects of the tag check get the new one; the handler's receiver is null

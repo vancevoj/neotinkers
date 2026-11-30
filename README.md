@@ -28,6 +28,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
 | Maid's Construct | 1.0.1 | needs Touhou Little Maid for 1.21.1 |
+| MantleJS | 0.1-alpha.3 | singleplayer only: a dedicated server with it does not start, as on Forge (it builds its books, which are client classes, whenever server data loads); needs KubeJS 2101.7.2 or newer, Rhino and Architectury for 1.21.1 |
 | Metallic Tinkering | 1.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Random Tinkers Tweaks | 0.0.4 | |
 | Shogun's Construct | 0.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer); the rogue bow and the cloth material look are broken, as on Forge |
