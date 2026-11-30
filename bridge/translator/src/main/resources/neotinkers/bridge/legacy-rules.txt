@@ -633,6 +633,8 @@ method net/minecraft/advancements/Advancement getDisplay ()Lnet/minecraft/advanc
 method net/minecraft/world/entity/Entity getMyRidingOffset ()D -> static neotinkers/legacy/mc/LegacyEntity getMyRidingOffset
 method net/minecraft/world/entity/Entity changeDimension (Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity; -> static neotinkers/legacy/mc/LegacyEntity changeDimension
 method net/minecraft/world/entity/Entity getTeam ()Lnet/minecraft/world/scores/Team; -> static neotinkers/legacy/mc/LegacyEntity getTeam
+new net/minecraft/world/item/trading/MerchantOffer (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyEntity merchantOffer
+method net/minecraft/world/item/trading/MerchantOffer createTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyEntity merchantOfferTag
 new net/minecraft/world/item/trading/MerchantOffer (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIF)V -> static neotinkers/legacy/mc/LegacyEntity merchantOffer
 override net/minecraft/world/entity/LivingEntity getAttributeValue (Lnet/minecraft/world/entity/ai/attributes/Attribute;)D -> getAttributeValue (Lnet/minecraft/core/Holder;)D args $0:neotinkers/legacy/mc/LegacyAttributes.value superargs $0:neotinkers/legacy/mc/LegacyAttributes.holder
 method slimeknights/tconstruct/library/modifiers/modules/build/EnchantmentModule builder (Lnet/minecraft/world/item/enchantment/Enchantment;)Lslimeknights/tconstruct/library/modifiers/modules/build/EnchantmentModule$Builder; -> static neotinkers/legacy/tinkers/LegacyTinkers enchantmentModuleBuilder

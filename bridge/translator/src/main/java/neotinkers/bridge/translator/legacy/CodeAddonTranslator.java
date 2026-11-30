@@ -189,6 +189,7 @@ public final class CodeAddonTranslator {
             entries.put(e.getKey() + ".class", e.getValue());
         }
         clientOnlyMoves(jar, entries);
+        ingredientTypeIds(entries);
         JarTranslator.TranslatedJar out = new JarTranslator.TranslatedJar(entries, p2.notes(), p2.dropped(), p2.data());
 
         // verify, and scope every issue: in game, data generation only, or an integration with a missing mod
@@ -322,6 +323,52 @@ public final class CodeAddonTranslator {
             cfg.add("mixins", keep);
             cfg.add("client", client);
             entries.put(cfgName, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(cfg).getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /**
+     * Ids the addon registers Forge custom ingredient serializers under ({@code CraftingHelper.register(id, serializer)},
+     * often in common setup): listed in the translated jar so the runtime can register their NeoForge ingredient types
+     * while that registry is still open. Ids written as string constants are found; others only work when the addon
+     * registers them before the registries close.
+     */
+    private static void ingredientTypeIds(Map<String, byte[]> entries) {
+        java.util.Set<String> ids = new java.util.TreeSet<>();
+        for (Map.Entry<String, byte[]> e : entries.entrySet()) {
+            if (!e.getKey().endsWith(".class")) {
+                continue;
+            }
+            ClassNode n = new ClassNode();
+            new org.objectweb.asm.ClassReader(e.getValue()).accept(n, 0);
+            for (org.objectweb.asm.tree.MethodNode m : n.methods) {
+                for (org.objectweb.asm.tree.AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                    if (!(i instanceof org.objectweb.asm.tree.MethodInsnNode call) || !call.name.equals("register")
+                            || !call.owner.equals("neotinkers/legacy/forge/common/crafting/LegacyIngredients")) {
+                        continue;
+                    }
+                    // the id is built before the serializer is pushed: the nearest resource location factory before the call
+                    for (org.objectweb.asm.tree.AbstractInsnNode b = call.getPrevious(); b != null; b = b.getPrevious()) {
+                        if (b instanceof org.objectweb.asm.tree.MethodInsnNode f && f.desc.endsWith(")Lnet/minecraft/resources/ResourceLocation;")) {
+                            List<String> strings = new ArrayList<>();
+                            for (org.objectweb.asm.tree.AbstractInsnNode a = f.getPrevious(); a instanceof org.objectweb.asm.tree.LdcInsnNode l
+                                    && l.cst instanceof String str; a = a.getPrevious()) {
+                                strings.add(0, str);
+                            }
+                            int args = org.objectweb.asm.Type.getArgumentTypes(f.desc).length;
+                            if (strings.size() >= args && args == 2) {
+                                ids.add(strings.get(strings.size() - 2) + ":" + strings.get(strings.size() - 1));
+                            } else if (strings.size() >= args && args == 1) {
+                                String id = strings.get(strings.size() - 1);
+                                ids.add(id.contains(":") ? id : "minecraft:" + id);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if (!ids.isEmpty()) {
+            entries.put("META-INF/neotinkers-legacy/ingredient-types.txt", (String.join("\n", ids) + "\n").getBytes(StandardCharsets.UTF_8));
         }
     }
 

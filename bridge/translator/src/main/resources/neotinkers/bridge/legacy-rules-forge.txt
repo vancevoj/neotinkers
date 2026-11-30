@@ -87,6 +87,10 @@ type net/minecraftforge/items/wrapper/EmptyHandler          net/neoforged/neofor
 type net/minecraftforge/common/util/ITeleporter             neotinkers/legacy/forge/common/util/ITeleporter
 type net/minecraftforge/event/entity/player/PlayerSleepInBedEvent neotinkers/legacy/forge/event/entity/player/PlayerSleepInBedEvent
 type net/minecraftforge/event/entity/player/EntityItemPickupEvent neotinkers/legacy/forge/event/entity/player/EntityItemPickupEvent
+# Forge custom ingredients: 1.21.1 ingredients are final, the addon's ingredient becomes a NeoForge custom ingredient
+type net/minecraftforge/common/crafting/AbstractIngredient neotinkers/legacy/forge/common/crafting/LegacyAbstractIngredient
+type net/minecraftforge/common/crafting/IIngredientSerializer neotinkers/legacy/forge/common/crafting/LegacyIngredientSerializer
+bridgetype net/minecraftforge/common/crafting/IIngredientSerializer net/minecraft/world/item/crafting/Ingredient -> neotinkers/legacy/forge/common/crafting/LegacyAbstractIngredient
 type net/minecraftforge/                                   net/neoforged/neoforge/
 
 ########## 2. Forge members ##########
@@ -234,6 +238,7 @@ field net/minecraftforge/common/Tags$Items TOOLS_CROSSBOWS * -> TOOLS_CROSSBOW
 field net/minecraftforge/common/Tags$Items TOOLS_SHIELDS * -> TOOLS_SHIELD
 field net/minecraftforge/common/Tags$Items TOOLS_TRIDENTS * -> TOOLS_SPEAR
 # recipe conditions: 1.20.1 serializers become map codecs in NeoForge's condition registry
+method net/minecraftforge/common/crafting/CraftingHelper register (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraftforge/common/crafting/IIngredientSerializer;)Lnet/minecraftforge/common/crafting/IIngredientSerializer; -> static neotinkers/legacy/forge/common/crafting/LegacyIngredients register
 method net/minecraftforge/common/crafting/CraftingHelper register (Lnet/minecraftforge/common/crafting/conditions/IConditionSerializer;)Lnet/minecraftforge/common/crafting/conditions/IConditionSerializer; -> static neotinkers/legacy/forge/common/crafting/LegacyConditions register
 implement net/minecraftforge/common/crafting/conditions/ICondition codec ()Lcom/mojang/serialization/MapCodec; -> static neotinkers/legacy/forge/common/crafting/LegacyConditions codecOf
 # biome modifiers: codec() returned a Codec

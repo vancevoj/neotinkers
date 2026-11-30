@@ -22,6 +22,7 @@ public final class LegacyRuntime {
         // JSON Things addons; JSON More 1.21.1 dropped them. Only when JSON Things is installed (the class names it).
         modBus.addListener(neotinkers.legacy.mc.LegacyBlockEntityTypes::onAddBlocks);
         neotinkers.legacy.mc.LegacyJukeboxSongs.init(modBus);
+        neotinkers.legacy.forge.common.crafting.LegacyIngredients.init(modBus);
         if (net.neoforged.fml.ModList.get().isLoaded("jsonthings")) {
             neotinkers.legacy.compat.jsonmore.JsonMoreTinkers.init(modBus);
         }

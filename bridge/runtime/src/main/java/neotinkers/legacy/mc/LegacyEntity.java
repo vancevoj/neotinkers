@@ -525,6 +525,19 @@ public final class LegacyEntity {
                 result, maxUses, xp, multiplier);
     }
 
+    /** 1.20.1 {@code MerchantOffer.createTag()}: the offer as NBT, written with 1.21.1's offer codec */
+    public static net.minecraft.nbt.CompoundTag merchantOfferTag(net.minecraft.world.item.trading.MerchantOffer offer) {
+        net.minecraft.nbt.Tag tag = net.minecraft.world.item.trading.MerchantOffer.CODEC
+                .encodeStart(LegacyContext.registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), offer).getOrThrow();
+        return tag instanceof net.minecraft.nbt.CompoundTag c ? c : new net.minecraft.nbt.CompoundTag();
+    }
+
+    /** 1.20.1 {@code new MerchantOffer(CompoundTag)}: read with 1.21.1's offer codec */
+    public static net.minecraft.world.item.trading.MerchantOffer merchantOffer(net.minecraft.nbt.CompoundTag tag) {
+        return net.minecraft.world.item.trading.MerchantOffer.CODEC
+                .parse(LegacyContext.registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tag).getOrThrow();
+    }
+
     private static net.minecraft.world.item.trading.ItemCost itemCost(net.minecraft.world.item.ItemStack stack) {
         return new net.minecraft.world.item.trading.ItemCost(stack.getItemHolder(), stack.getCount(), net.minecraft.core.component.DataComponentPredicate.EMPTY);
     }
