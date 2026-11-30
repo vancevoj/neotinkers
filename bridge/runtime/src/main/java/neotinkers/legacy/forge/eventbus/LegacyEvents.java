@@ -235,7 +235,13 @@ public final class LegacyEvents {
                     && m.getParameterCount() == 1) {
                 // each listener goes to the bus its event belongs to, as NeoForge's own subscriber registration does
                 // (some events moved between buses, and listing one under the other bus was harmless there)
-                boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]);
+                Class<?> event = m.getParameterTypes()[0];
+                boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(event);
+                if (modEvent && !modBus && event.getName().startsWith("net.neoforged.fml.event.")) {
+                    // a mod loading event (client setup...) listed under the game bus: Forge's game bus took the listener
+                    // and never posted the event there, so it never ran (MantleJS registers its setup class on both)
+                    continue;
+                }
                 addListener(modEvent ? mod : net.neoforged.neoforge.common.NeoForge.EVENT_BUS, null, m);
             }
         }
