@@ -118,6 +118,10 @@ method net/minecraftforge/fml/ModLoadingContext registerExtensionPoint (Ljava/la
 method net/minecraftforge/eventbus/api/IEventBus post (Lnet/minecraftforge/eventbus/api/Event;)Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents post
 # Forge ignored register() of objects without @SubscribeEvent methods, NeoForge throws
 method net/minecraftforge/eventbus/api/IEventBus register (Ljava/lang/Object;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents register
+method net/minecraftforge/eventbus/api/IEventBus addListener (Ljava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addListener
+method net/minecraftforge/eventbus/api/IEventBus addListener (Lnet/minecraftforge/eventbus/api/EventPriority;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addListener
+method net/minecraftforge/eventbus/api/IEventBus addListener (Lnet/minecraftforge/eventbus/api/EventPriority;ZLjava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addListener
+method net/minecraftforge/eventbus/api/IEventBus addListener (Lnet/minecraftforge/eventbus/api/EventPriority;ZLjava/lang/Class;Ljava/util/function/Consumer;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents addListener
 method net/minecraftforge/eventbus/api/Event getResult ()Lnet/minecraftforge/eventbus/api/Event$Result; -> static neotinkers/legacy/forge/eventbus/LegacyEvents getResult
 method net/minecraftforge/eventbus/api/Event setResult (Lnet/minecraftforge/eventbus/api/Event$Result;)V -> static neotinkers/legacy/forge/eventbus/LegacyEvents setResult
 method net/minecraftforge/eventbus/api/Event hasResult ()Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents hasResult

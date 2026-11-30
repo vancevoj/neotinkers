@@ -75,6 +75,21 @@ public final class Curios {
         }
     }
 
+    /** Curios 5 {@code CuriosApi.getCuriosHelper().getEquippedCurios(entity)}: Curios 9 has it on the entity's curios inventory */
+    public static LazyOptional<Object> getEquippedCurios(Object helper, LivingEntity entity) {
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi", true, Curios.class.getClassLoader());
+            java.util.Optional<?> inventory = (java.util.Optional<?>) api.getMethod("getCuriosInventory", LivingEntity.class).invoke(null, entity);
+            if (inventory.isEmpty()) {
+                return lazy(java.util.Optional.empty());
+            }
+            Class<?> handler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler", true, Curios.class.getClassLoader());
+            return lazy(java.util.Optional.ofNullable(handler.getMethod("getEquippedCurios").invoke(inventory.get())));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios has no equipped curios", e);
+        }
+    }
+
     /** {@code CuriosApi.getCurio(stack)} */
     public static LazyOptional<Object> getCurio(net.minecraft.world.item.ItemStack stack) {
         try {

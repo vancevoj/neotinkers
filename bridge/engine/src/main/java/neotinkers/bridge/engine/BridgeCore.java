@@ -451,6 +451,10 @@ public final class BridgeCore {
         if (w.modIds.isEmpty()) {
             return "its META-INF/mods.toml declares no mod";
         }
+        String notSupported = Messages.notSupported(w.modIds);
+        if (notSupported != null) {
+            return notSupported;
+        }
         if (in.dedicatedServer() && w.modIds.stream().anyMatch(CLIENT_ONLY::contains)) {
             return "it only runs on the client (servers do not need it)";
         }
@@ -497,7 +501,8 @@ public final class BridgeCore {
                         w.reason = gap;
                         break;
                     }
-                    if (id == null || !d.required() || PLATFORM.contains(id) || w.modIds.contains(id) || nativeMods.containsKey(id)) {
+                    if (id == null || !d.required() || PLATFORM.contains(id) || w.modIds.contains(id) || nativeMods.containsKey(id)
+                            || nativeMods.containsKey(neotinkers.bridge.translator.meta.ModIdRenames.map(id))) {
                         continue;
                     }
                     Work provider = allLegacy.get(id);

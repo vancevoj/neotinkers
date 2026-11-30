@@ -53,7 +53,7 @@ public final class LegacyEvents {
         try {
             bus.register(target);
         } catch (IllegalArgumentException e) {
-            if (e.getMessage() != null && e.getMessage().contains("Cannot register listeners for abstract class")) {
+            if (e.getMessage() != null && (e.getMessage().contains("Cannot register listeners for abstract class") || isModEventOnGameBus(e))) {
                 // a listener takes a parent event Forge allowed (PlayerInteractEvent): each method on its own
                 for (java.lang.reflect.Method m : eligible) {
                     addListener(bus, isClass ? null : target, m);
@@ -94,9 +94,69 @@ public final class LegacyEvents {
                 throw new RuntimeException(t);
             }
         };
+        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS && net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(params[0])) {
+            // a mod loading event listed on the game bus: Forge took it and never posted it there
+            return;
+        }
         for (Class<?> type : listenerTypes(params[0])) {
             bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) type, consumer);
         }
+    }
+
+    private static final String MOD_EVENT_ON_GAME_BUS = "IModBusEvent events are not allowed on the common NeoForge bus";
+
+    private static boolean isModEventOnGameBus(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().contains(MOD_EVENT_ON_GAME_BUS)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Forge's IEventBus.addListener: its game bus took listeners for mod loading events (client setup, common setup...)
+     * and never posted those there, so they never ran. NeoForge refuses them; the listener is dropped instead, as Forge
+     * effectively did (Tinkers' Jewelry adds its common setup listener to the game bus).
+     */
+
+    public static <T extends Event> void addListener(IEventBus bus, java.util.function.Consumer<T> consumer) {
+        try {
+            bus.addListener(consumer);
+        } catch (IllegalArgumentException e) {
+            if (!isModEventOnGameBus(e)) {
+                throw e;
+            }
+        }
+    }
+
+    public static <T extends Event> void addListener(IEventBus bus, net.neoforged.bus.api.EventPriority priority, java.util.function.Consumer<T> consumer) {
+        try {
+            bus.addListener(priority, consumer);
+        } catch (IllegalArgumentException e) {
+            if (!isModEventOnGameBus(e)) {
+                throw e;
+            }
+        }
+    }
+
+    public static <T extends Event> void addListener(IEventBus bus, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+                                                     java.util.function.Consumer<T> consumer) {
+        try {
+            bus.addListener(priority, receiveCanceled, consumer);
+        } catch (IllegalArgumentException e) {
+            if (!isModEventOnGameBus(e)) {
+                throw e;
+            }
+        }
+    }
+
+    public static <T extends Event> void addListener(IEventBus bus, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+                                                     Class<T> type, java.util.function.Consumer<T> consumer) {
+        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS && net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type)) {
+            return;
+        }
+        bus.addListener(priority, receiveCanceled, type, consumer);
     }
 
     private static volatile java.util.Map<String, java.util.List<String>> abstractEvents;

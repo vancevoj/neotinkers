@@ -55,6 +55,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinker's Fuels EMI Support | 1.0.0 | needs EMI for 1.21.1 |
 | Tinkers' Gears | 0.4.1 | needs Create for 1.21.1 |
 | Tinkers Innovation | 1.20.1-3.0.0 | its L2 Complements, L2 Hostility and Ice and Fire parts need those mods; one material redirects to rose gold, which TCompat turns off without Embers, as on Forge |
+| Tinkers' Jewelry | 1.1.0 | needs Apothic Attributes and Curios for 1.21.1; its fortune and silk touch gems work in loot; its hematite gem needs Tinkers' Things, as on Forge |
 | Tinkers' Katanas | 1.6.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinker's Kitchen | 1.0.0 | needs Farmer's Delight for 1.21.1; three soup recipes name items the addon never adds, as on Forge |
 | Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |

@@ -838,7 +838,27 @@ final class JsonRules {
     // ---------------------------------------------------------------- strings
 
     /** String values in arrays (tag values, item lists). */
+    /** Mods whose namespace changed for Minecraft 1.21.1 (their content kept its paths) */
+    private static final Map<String, String> NAMESPACE_RENAMES = Map.of("attributeslib:", "apothic_attributes:");
+
+    private static String renamedNamespace(String s) {
+        for (Map.Entry<String, String> e : NAMESPACE_RENAMES.entrySet()) {
+            if (s.startsWith(e.getKey())) {
+                return e.getValue() + s.substring(e.getKey().length());
+            }
+            if (s.startsWith("#" + e.getKey())) {
+                return "#" + e.getValue() + s.substring(e.getKey().length() + 1);
+            }
+        }
+        return null;
+    }
+
     private static String mapString(String s, String parentKey, Ctx ctx) {
+        String ns = renamedNamespace(s);
+        if (ns != null) {
+            ctx.changed = true;
+            return ns;
+        }
         if (s.startsWith("#forge:")) {
             ctx.forgeTagRefs++;
             ctx.changed = true;
@@ -854,6 +874,10 @@ final class JsonRules {
 
     /** String values under a key. */
     private static String mapKeyedString(String key, String s, Ctx ctx) {
+        String ns = renamedNamespace(s);
+        if (ns != null) {
+            return ns;
+        }
         if (s.startsWith("#forge:")) {
             ctx.forgeTagRefs++;
             return "#" + ForgeTags.map(s.substring(1));
