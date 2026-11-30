@@ -492,6 +492,11 @@ public final class BridgeCore {
                 List<String> off = new ArrayList<>();
                 for (ModsToml.Dependency d : w.jar.modsToml().dependencies()) {
                     String id = d.modId();
+                    String gap = id == null || !d.required() ? null : Messages.versionGap(id, d.versionRange(), nativeMods.get(id));
+                    if (gap != null) {
+                        w.reason = gap;
+                        break;
+                    }
                     if (id == null || !d.required() || PLATFORM.contains(id) || w.modIds.contains(id) || nativeMods.containsKey(id)) {
                         continue;
                     }
@@ -503,6 +508,10 @@ public final class BridgeCore {
                     } else if (provider.reason != null) {
                         off.add(provider.name + " (" + id + ")");
                     }
+                }
+                if (w.reason != null) {
+                    changed = true;
+                    continue;
                 }
                 if (!off.isEmpty()) {
                     w.reason = "it depends on " + String.join(", ", off) + ", which " + (off.size() == 1 ? "was" : "were") + " not loaded";
