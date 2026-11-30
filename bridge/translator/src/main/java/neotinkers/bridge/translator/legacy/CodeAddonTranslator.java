@@ -211,16 +211,39 @@ public final class CodeAddonTranslator {
         java.util.function.BiPredicate<String, String> isOpened = (owner, member) -> opened.contains(owner + "." + member)
                 || opened.contains(owner + ".*");
         List<FinalVerifier.Issue> found = FinalVerifier.verify(classes.classes(), target, srg, isOpened);
+        // a client or a scan has the client classes (a dedicated server only those NeoForge patches)
+        boolean clientTarget = target.contains("net/minecraft/client/renderer/MultiBufferSource") || target.contains("com/mojang/blaze3d/platform/NativeImage");
         // compat modules (".../compat/<mod>/") that use classes of a mod that is not installed only run with that mod:
         // the addon loads them behind a ModList check, so their other problems are optional too
         Set<String> absentCompat = new HashSet<>();
         for (FinalVerifier.Issue i : found) {
             String root = compatRoot(i.cls());
-            if (root != null && FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.OPTIONAL_MOD) {
+            if (root != null && FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey, clientTarget) == FinalVerifier.Scope.OPTIONAL_MOD) {
                 absentCompat.add(root);
             }
         }
         Set<String> unreachable = unreachableCreators(found, classes.classes(), p2.entries());
+        // a class whose supertype belongs to a mod that is not installed only loads with that mod (an integration item
+        // such as Sakura Tinker's Iron's Spells book or Goety wand): its other problems, and those of its anonymous
+        // classes, belong to that integration too
+        Map<String, String> absentSuper = new HashMap<>();
+        for (Map.Entry<String, byte[]> e : classes.classes().entrySet()) {
+            ClassInfo ci = ClassInfo.read(e.getValue(), "addon");
+            List<String> supers = new ArrayList<>(ci.interfaces());
+            if (ci.superName() != null) {
+                supers.add(0, ci.superName());
+            }
+            for (String sup : supers) {
+                if (classes.classes().containsKey(sup) || target.contains(sup)) {
+                    continue;
+                }
+                FinalVerifier.Issue missing = new FinalVerifier.Issue(FinalVerifier.Kind.MISSING_CLASS, sup, e.getKey(), "");
+                if (FinalVerifier.scope(missing, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.OPTIONAL_MOD) {
+                    absentSuper.put(e.getKey(), namespace(missing));
+                    break;
+                }
+            }
+        }
         for (FinalVerifier.Issue i : found) {
             if (rules.isUnusedHook(i.method())) {
                 continue;
@@ -235,7 +258,12 @@ public final class CodeAddonTranslator {
                     && rules.isDroppedOverride(i.ref().substring(i.ref().lastIndexOf('.', i.ref().indexOf('(')) + 1))) {
                 continue;
             }
-            FinalVerifier.Scope sc = FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey);
+            FinalVerifier.Scope sc = FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey, clientTarget);
+            String absent = sc == FinalVerifier.Scope.RUNTIME ? absentSuperOf(i.cls(), absentSuper) : null;
+            if (absent != null) {
+                optional.add(absent);
+                continue;
+            }
             if (sc == FinalVerifier.Scope.RUNTIME && absentCompat.contains(compatRoot(i.cls()))) {
                 // counted under the absent mod's namespace, already listed by the issue that marked the module
                 continue;
@@ -249,7 +277,7 @@ public final class CodeAddonTranslator {
         }
         for (FinalVerifier.Issue i : verifyMixins(jar, target, entries, remapped.refmaps().keySet(), classes.classes())) {
             // mixins into client classes count as client only where those classes are absent (dedicated servers)
-            if (FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.CLIENT_ONLY) {
+            if (FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey, clientTarget) == FinalVerifier.Scope.CLIENT_ONLY) {
                 clientOnly++;
             } else {
                 runtime.add(i);
@@ -574,6 +602,22 @@ public final class CodeAddonTranslator {
             }
         }
         return null;
+    }
+
+    /** the absent mod a class needs through its supertype, or through the class an anonymous class is nested in */
+    private static String absentSuperOf(String cls, Map<String, String> absentSuper) {
+        String c = cls;
+        while (true) {
+            String ns = absentSuper.get(c);
+            if (ns != null) {
+                return ns;
+            }
+            int d = c.lastIndexOf('$');
+            if (d < 0 || d == c.length() - 1 || !c.substring(d + 1).chars().allMatch(Character::isDigit)) {
+                return null;
+            }
+            c = c.substring(0, d);
+        }
     }
 
     private static String namespace(FinalVerifier.Issue i) {

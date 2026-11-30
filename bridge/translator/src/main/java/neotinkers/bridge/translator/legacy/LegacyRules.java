@@ -111,6 +111,12 @@ public final class LegacyRules {
     private final Map<String, SuperCtorRule> superCtors = new HashMap<>();
     /** Functional interfaces whose method return type changed: owner + name + old desc -> {new desc, conv owner, conv name} */
     private final Map<String, String[]> samReturns = new HashMap<>();
+    private final Map<String, String> samTypes = new HashMap<>();
+    private final List<MixinAt> mixinAts = new ArrayList<>();
+
+    /** An injection point that moved: an INVOKE of {@code oldTarget} (ordinal) inside the method is now another call. */
+    public record MixinAt(String owner, String name, String oldDesc, String oldTarget, int oldOrdinal, String newTarget, int newOrdinal) {
+    }
     /** Methods 1.21.1 made abstract that 1.20.1 addon classes lack: owner, name, desc, helper owner, helper name */
     private final List<String[]> implementRules = new ArrayList<>();
     /**
@@ -378,6 +384,19 @@ public final class LegacyRules {
                 String[] c = splitConv(t[7]);
                 samReturns.put(t[1] + "." + t[2] + t[3], new String[] {t[5], c[0], c[1]});
             }
+            case "samtype" -> {
+                // samtype <interface> <name> <sam desc> -> <legacy interface>: lambdas built for a 1.20.1 functional
+                // interface whose method changed shape under the same class name implement a legacy copy of it instead
+                need(t, 6);
+                arrow(t, 4);
+                samTypes.put(t[1] + "." + t[2] + t[3], t[5]);
+            }
+            case "mixinat" -> {
+                // mixinat <owner> <method> <old desc> <old INVOKE target> <ordinal> -> <new INVOKE target> <ordinal>
+                need(t, 9);
+                arrow(t, 6);
+                mixinAts.add(new MixinAt(t[1], t[2], t[3], t[4], Integer.parseInt(t[5]), t[7], Integer.parseInt(t[8])));
+            }
             case "implement" -> {
                 // implement <owner> <name> <desc> -> static <helper owner> <helper name>: a concrete addon subclass of owner
                 // that has no such method gets one calling helper(this, args...)
@@ -634,6 +653,22 @@ public final class LegacyRules {
     }
 
     /** {new desc, conv owner, conv name} for a lambda of the interface with that method, or null */
+    /** the legacy interface a lambda for {@code iface.name desc} implements instead, or null */
+    public String samType(String iface, String name, String desc) {
+        return samTypes.get(iface + "." + name + desc);
+    }
+
+    /** the moved injection point for an INVOKE at in the method, or null */
+    public MixinAt mixinAt(String owner, String name, String desc, String target, int ordinal) {
+        for (MixinAt a : mixinAts) {
+            if (a.owner().equals(owner) && a.name().equals(name) && (desc == null || a.oldDesc().equals(desc))
+                    && a.oldTarget().equals(target) && a.oldOrdinal() == ordinal) {
+                return a;
+            }
+        }
+        return null;
+    }
+
     public String[] samReturn(String iface, String name, String desc) {
         return samReturns.get(iface + "." + name + desc);
     }

@@ -88,7 +88,13 @@ public final class MixinChecker {
                 issue(cfgName, null, null, null, null, Kind.MIXIN_PLUGIN, Severity.INFO, RefCategory.S_SELF,
                         "config plugin " + cfg.plugin() + " runs addon code while mixins are prepared");
             }
+            // a dedicated server never applies the client mixins. Its game jar carries the client classes NeoForge patches
+            // (Minecraft, LevelRenderer...), so it is told apart by client classes nothing patches
+            boolean server = !target.contains("net/minecraft/client/renderer/MultiBufferSource") && !target.contains("com/mojang/blaze3d/platform/NativeImage");
             for (MixinConfig.Entry e : cfg.entries()) {
+                if (server && e.side() == MixinConfig.Side.CLIENT) {
+                    continue;
+                }
                 ClassNode mn = own.get(e.className());
                 if (mn == null) {
                     issue(cfgName, e.className(), null, null, null, Kind.MIXIN_CLASS_MISSING, Severity.FATAL, RefCategory.S_SELF, null);
@@ -168,6 +174,20 @@ public final class MixinChecker {
                     accessor(cfg, mn, t, ti, cat, m, a);
                 } else if (simple.equals("Invoker")) {
                     invoker(cfg, mn, t, ti, cat, m, a);
+                }
+            }
+        }
+        // a mixin adding constants to an enum builds them with its own placeholder constructor, which Mixin makes the
+        // target's: the target must have that constructor
+        for (MethodNode m : mn.methods) {
+            if (m.instructions == null || m.name.equals("<init>")) {
+                continue;
+            }
+            for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                        && mi.owner.equals(mn.name) && mi.name.equals("<init>") && ti.method("<init>", mi.desc) == null) {
+                    issue(cfg, mn.name, t, "new", "<init>" + mi.desc, Kind.ENUM_CONSTRUCTOR_MISSING, Severity.FATAL, cat,
+                            "a constant added to the enum is built with a constructor it does not have");
                 }
             }
         }

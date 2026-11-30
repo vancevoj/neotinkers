@@ -680,4 +680,62 @@ public final class LegacyEntity {
     public static double ridingOffsetOf(net.minecraft.world.phys.Vec3 attachment) {
         return attachment.y;
     }
+
+    /** Entity teams are player teams in 1.21.1: a 1.20.1 getTeam override's result, as 1.21.1 returns it */
+    public static net.minecraft.world.scores.PlayerTeam playerTeam(net.minecraft.world.scores.Team team) {
+        return team instanceof net.minecraft.world.scores.PlayerTeam p ? p : null;
+    }
+
+    /** 1.21.1's getTeam result as 1.20.1's return type */
+    public static net.minecraft.world.scores.Team team(net.minecraft.world.scores.PlayerTeam team) {
+        return team;
+    }
+
+    /** 1.20.1 {@code EntityDimensions.height}: a record component in 1.21.1 */
+    public static float dimensionsHeight(net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.height();
+    }
+
+    /** 1.20.1 {@code EntityDimensions.width} */
+    public static float dimensionsWidth(net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.width();
+    }
+
+    /** 1.20.1 {@code getStandingEyeHeight(pose, dimensions)}: 1.21.1 dimensions carry the eye height of their pose */
+    public static float standingEyeHeight(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose,
+                                          net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.eyeHeight();
+    }
+
+    private static java.lang.reflect.Method dropAllDeathLoot;
+
+    /** 1.20.1 {@code dropAllDeathLoot(source)} called on an entity: 1.21.1 takes the server level (nothing drops on clients) */
+    public static void dropAllDeathLoot(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return;
+        }
+        try {
+            if (dropAllDeathLoot == null) {
+                java.lang.reflect.Method m = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("dropAllDeathLoot",
+                        net.minecraft.server.level.ServerLevel.class, net.minecraft.world.damagesource.DamageSource.class);
+                m.setAccessible(true);
+                dropAllDeathLoot = m;
+            }
+            dropAllDeathLoot.invoke(entity, level, source);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("LivingEntity has no dropAllDeathLoot(ServerLevel, DamageSource)", e);
+        }
+    }
+
+    /** a 1.20.1 float gravity as 1.21.1's double */
+    public static double toDouble(float value) {
+        return value;
+    }
+
+    /** 1.20.1 projectile gravity was a float */
+    public static float toFloat(double value) {
+        return (float) value;
+    }
 }

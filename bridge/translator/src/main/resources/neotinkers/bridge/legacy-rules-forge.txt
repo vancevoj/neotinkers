@@ -25,6 +25,7 @@ type net/minecraftforge/common/extensions/IForgeBlock      net/neoforged/neoforg
 type net/minecraftforge/common/extensions/IForgeEntity     net/neoforged/neoforge/common/extensions/IEntityExtension
 type net/minecraftforge/common/extensions/IForgeLivingEntity net/neoforged/neoforge/common/extensions/ILivingEntityExtension
 type net/minecraftforge/common/extensions/IForgePlayer     net/neoforged/neoforge/common/extensions/IPlayerExtension
+type net/minecraftforge/client/extensions/IForgeGuiGraphics net/neoforged/neoforge/client/extensions/IGuiGraphicsExtension
 type net/minecraftforge/event/ForgeEventFactory            net/neoforged/neoforge/event/EventHooks
 type net/minecraftforge/common/crafting/conditions/        net/neoforged/neoforge/common/conditions/
 type net/minecraftforge/common/crafting/conditions/IConditionSerializer neotinkers/legacy/forge/common/crafting/IConditionSerializer
@@ -117,6 +118,18 @@ method net/minecraftforge/fml/ModLoadingContext registerExtensionPoint (Ljava/la
 # notes those slot ids and assigns them to players with a data pack (neotinkers.legacy.compat.CuriosLegacySlots)
 method net/minecraftforge/fml/InterModComms sendTo (Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Supplier;)Z -> static neotinkers/legacy/compat/CuriosLegacySlots sendTo
 method net/minecraftforge/fml/InterModComms sendTo (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Supplier;)Z -> static neotinkers/legacy/compat/CuriosLegacySlots sendTo
+# --- Sakura Tinker: Forge and Curios members that changed ---
+method net/minecraftforge/registries/RegistryObject orElseGet (Ljava/util/function/Supplier;)Ljava/lang/Object; -> static neotinkers/legacy/forge/registries/LegacyRegistries orElseGet
+method net/minecraft/world/entity/Entity isAddedToWorld ()Z -> isAddedToLevel
+method net/minecraft/world/item/Item shouldOverrideMultiplayerNbt ()Z -> static neotinkers/legacy/mc/LegacyItemStack shouldOverrideMultiplayerNbt
+method net/minecraft/world/item/ItemStack getShareTag ()Lnet/minecraft/nbt/CompoundTag; -> static neotinkers/legacy/mc/LegacyItemStack getShareTag
+method net/minecraft/world/item/ItemStack readShareTag (Lnet/minecraft/nbt/CompoundTag;)V -> static neotinkers/legacy/mc/LegacyItemStack readShareTag
+new net/minecraft/client/resources/model/SimpleBakedModel (Ljava/util/List;Ljava/util/Map;ZZZLnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/block/model/ItemTransforms;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraftforge/client/RenderTypeGroup;Lnet/minecraftforge/client/RenderTypeGroup;)V -> static neotinkers/legacy/mc/client/LegacyModels simpleBakedModel
+method net/minecraftforge/client/model/geometry/IUnbakedGeometry bake (Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel; -> static neotinkers/legacy/mc/client/LegacyModels bakeGeometry
+method slimeknights/tconstruct/library/modifiers/modules/behavior/AttributeModule getUUID (Ljava/lang/String;Lnet/minecraft/world/entity/EquipmentSlot;)Ljava/util/UUID; -> static neotinkers/legacy/tinkers/LegacyTinkers attributeUuid
+field top/theillusivec4/curios/api/CuriosCapability INVENTORY Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/compat/Curios inventoryCapability
+# Curios 9 asks curios for looting with the loot context; Curios 5 passed the damage source, target and current level
+override top/theillusivec4/curios/api/type/capability/ICurioItem getLootingLevel (Ltop/theillusivec4/curios/api/SlotContext;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/entity/LivingEntity;ILnet/minecraft/world/item/ItemStack;)I -> getLootingLevel (Ltop/theillusivec4/curios/api/SlotContext;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;)I args $0,$1:neotinkers/legacy/compat/Curios.lootDamageSource,$1:neotinkers/legacy/compat/Curios.lootTarget,$1:neotinkers/legacy/compat/Curios.lootBaseLooting,$2 superargs $0,null,$4
 
 # event bus: post returned "cancelled", the generic event result is gone (mapped per event by the runtime)
 method net/minecraftforge/eventbus/api/IEventBus post (Lnet/minecraftforge/eventbus/api/Event;)Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents post

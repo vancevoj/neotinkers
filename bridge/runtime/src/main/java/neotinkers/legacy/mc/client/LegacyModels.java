@@ -75,4 +75,53 @@ public final class LegacyModels {
         GuiUtil.renderTiledFluid(graphics, screen, stack, x, y, width, height, depth);
         graphics.flush();
     }
+
+    /** Forge 1.20.1 {@code new SimpleBakedModel(..., renderTypes, renderTypesFast)}: NeoForge kept one group */
+    public static net.minecraft.client.resources.model.SimpleBakedModel simpleBakedModel(java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> unculled,
+            java.util.Map<net.minecraft.core.Direction, java.util.List<net.minecraft.client.renderer.block.model.BakedQuad>> culled, boolean ao, boolean blockLight,
+            boolean gui3d, TextureAtlasSprite particle, net.minecraft.client.renderer.block.model.ItemTransforms transforms,
+            net.minecraft.client.renderer.block.model.ItemOverrides overrides, net.neoforged.neoforge.client.RenderTypeGroup renderTypes,
+            net.neoforged.neoforge.client.RenderTypeGroup renderTypesFast) {
+        return new net.minecraft.client.resources.model.SimpleBakedModel(unculled, culled, ao, blockLight, gui3d, particle, transforms, overrides, renderTypes);
+    }
+
+    /** 1.20.1 {@code FaceBakery.bakeQuad(..., shade, modelLocation)}: 1.21.1 no longer takes the model location */
+    public static net.minecraft.client.renderer.block.model.BakedQuad bakeQuad(net.minecraft.client.renderer.block.model.FaceBakery bakery, org.joml.Vector3f from,
+            org.joml.Vector3f to, BlockElementFace face, TextureAtlasSprite sprite, net.minecraft.core.Direction facing,
+            net.minecraft.client.resources.model.ModelState state, net.minecraft.client.renderer.block.model.BlockElementRotation rotation, boolean shade,
+            net.minecraft.resources.ResourceLocation modelLocation) {
+        return bakery.bakeQuad(from, to, face, sprite, facing, state, rotation, shade);
+    }
+
+    /** a call to 1.20.1 {@code IUnbakedGeometry.bake(..., modelLocation)}: 1.21.1 bakes without the model location */
+    public static BakedModel bakeGeometry(net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry<?> geometry, IGeometryBakingContext context,
+            ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, net.minecraft.client.resources.model.ModelState state,
+            net.minecraft.client.renderer.block.model.ItemOverrides overrides, net.minecraft.resources.ResourceLocation modelLocation) {
+        return geometry.bake(context, baker, sprites, state, overrides);
+    }
+
+    /** 1.20.1 {@code ModelManager.getModel(location)} of an additional model: registered as a standalone model in 1.21.1 */
+    public static BakedModel getModel(net.minecraft.client.resources.model.ModelManager manager, net.minecraft.resources.ResourceLocation location) {
+        return manager.getModel(net.minecraft.client.resources.model.ModelResourceLocation.standalone(location));
+    }
+
+    /**
+     * Tinkers 1.20.1 {@code FancyItemFrameRenderer.LOCATIONS_MODEL}: plain model locations then, standalone model
+     * locations in Neo Tinkers' 1.21.1. Legacy code reads them as plain locations (to register them as additional
+     * models, which makes the same standalone models).
+     */
+    public static java.util.Map<?, ResourceLocation> frameModels() {
+        return idsOf(slimeknights.tconstruct.gadgets.client.FancyItemFrameRenderer.LOCATIONS_MODEL);
+    }
+
+    /** Tinkers 1.20.1 {@code FancyItemFrameRenderer.LOCATIONS_MODEL_MAP} */
+    public static java.util.Map<?, ResourceLocation> frameMapModels() {
+        return idsOf(slimeknights.tconstruct.gadgets.client.FancyItemFrameRenderer.LOCATIONS_MODEL_MAP);
+    }
+
+    private static <K> java.util.Map<K, ResourceLocation> idsOf(java.util.Map<K, net.minecraft.client.resources.model.ModelResourceLocation> models) {
+        java.util.Map<K, ResourceLocation> out = new java.util.LinkedHashMap<>();
+        models.forEach((k, v) -> out.put(k, v.id()));
+        return java.util.Collections.unmodifiableMap(out);
+    }
 }

@@ -23,7 +23,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Engineers' Materials | 1.1.1 | needs Create for 1.21.1 (6.0.10 or newer) |
 | Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
 | EsotericismTinker | 1.6 | singleplayer only: a dedicated server with it does not start, as on Forge (its network code loads a client class) |
-| EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |
+| EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced and Sakura Tinker; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |
 | Extended Tinker | 2.3.0 | its golem, dog and dragon armor need Modular Golems or Ice and Fire; their recipes fail without those mods, as on Forge |
 | Fix TConstruct Pickaxe | 0.1.1 | |
 | Long Time No Sword | 1.2.1 | |
@@ -31,6 +31,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | MantleJS | 0.1-alpha.3 | singleplayer only: a dedicated server with it does not start, as on Forge (it builds its books, which are client classes, whenever server data loads); needs KubeJS 2101.7.2 or newer, Rhino and Architectury for 1.21.1 |
 | Metallic Tinkering | 1.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Random Tinkers Tweaks | 0.0.4 | |
+| Sakura Tinker | 1.3.9.2 | needs EtSTLib and Curios for 1.21.1; its halo items, shaders and own render effects draw as on Forge; its parts for Iron's Spells, Goety, Botania, Twilight Forest and other mods need those mods (their recipes fail without them, as on Forge); its slaughter item has no texture or name, as on Forge; a dedicated server with it does not exit by itself after stopping (its timer), as on Forge |
 | Shogun's Construct | 0.5.0 | needs JSON Things for 1.21.1 (0.13.7 or newer); the rogue bow and the cloth material look are broken, as on Forge |
 | Stupendous Smeltery Accelerator | 1.0.1 | |
 | TCIntegrations | 2.0.26.0 | |
@@ -55,7 +56,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinker's Fuels EMI Support | 1.0.0 | needs EMI for 1.21.1 |
 | Tinkers' Gears | 0.4.1 | needs Create for 1.21.1 |
 | Tinkers Innovation | 1.20.1-3.0.0 | its L2 Complements, L2 Hostility and Ice and Fire parts need those mods; one material redirects to rose gold, which TCompat turns off without Embers, as on Forge |
-| Tinkers' Jewelry | 1.1.0 | needs Apothic Attributes and Curios for 1.21.1; its fortune and silk touch gems work in loot; its hematite gem needs Tinkers' Things, as on Forge |
+| Tinkers' Jewelry | 1.1.0 | needs Apothic Attributes and Curios for 1.21.1; its rings are worn in Curios ring slots and their gems apply (flight, mining speed, armor pierce, fortune and silk touch in loot...); its hematite gem needs Tinkers' Things, as on Forge |
 | Tinkers' Katanas | 1.6.0 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinker's Kitchen | 1.0.0 | needs Farmer's Delight for 1.21.1; three soup recipes name items the addon never adds, as on Forge |
 | Tinkers' Levelling Addon | 1.5.0 | tools level once they have the Improvable ability |

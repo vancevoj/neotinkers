@@ -19,6 +19,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -109,6 +110,7 @@ final class LegacyMixins {
             }
         }
         changed |= dropStaleShadows(c, target);
+        changed |= enumConstants(c, target);
         c.methods.addAll(bridges);
         // types written as text in the mixin annotations
         for (MethodNode m : c.methods) {
@@ -129,6 +131,7 @@ final class LegacyMixins {
     private boolean injector(ClassNode c, MethodNode handler, AnnotationNode a, String target, List<MethodNode> bridges) {
         boolean changed = false;
         List<Object> methods = listValue(a, "method");
+        List<Selector> origins = new ArrayList<>();
         if (methods != null) {
             for (int i = 0; i < methods.size(); i++) {
                 if (!(methods.get(i) instanceof String raw)) {
@@ -141,6 +144,7 @@ final class LegacyMixins {
                     continue;
                 }
                 String owner = sel.owner != null ? sel.owner : target;
+                origins.add(new Selector(owner, sel.name, sel.desc));
                 if (rules.isDroppedInjection(owner, sel.name)) {
                     // the method is gone in 1.21.1 and a rule says the feature may be lost: the handler stays unused
                     if (handler.visibleAnnotations != null) {
@@ -211,6 +215,7 @@ final class LegacyMixins {
         // @At targets of INVOKE and FIELD points follow member renames
         for (Object o : atList(a)) {
             if (o instanceof AnnotationNode at) {
+                changed |= movedAt(c, at, origins);
                 changed |= atTarget(c, at);
                 if (simpleName(a.desc).equals("Redirect")) {
                     boolean call = redirectCall(c, handler, a, at, target, bridges);
@@ -624,6 +629,77 @@ final class LegacyMixins {
         if (owner != null) {
             code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, owner, "valueOf", "(" + t.getDescriptor() + ")L" + owner + ";", false));
         }
+    }
+
+    /**
+     * An INVOKE injection point whose call is gone from the target method or moved ({@code mixinat} rule): the point
+     * becomes the call at the same place in 1.21.1's code.
+     */
+    private boolean movedAt(ClassNode c, AnnotationNode at, List<Selector> origins) {
+        Object point = value(at, "value");
+        Object tg = value(at, "target");
+        if (!(point instanceof String p) || !p.equals("INVOKE") || !(tg instanceof String raw)) {
+            return false;
+        }
+        Map<String, String> rm = refmap.get(c.name);
+        String resolved = rm != null && rm.containsKey(raw) ? rm.get(raw) : raw;
+        int ordinal = value(at, "ordinal") instanceof Integer i ? i : -1;
+        for (Selector o : origins) {
+            LegacyRules.MixinAt moved = rules.mixinAt(o.owner, o.name, o.desc, resolved, ordinal);
+            if (moved == null) {
+                continue;
+            }
+            if (rm != null && rm.containsKey(raw)) {
+                rm.put(raw, moved.newTarget());
+            } else {
+                set(at, "target", moved.newTarget());
+            }
+            set(at, "ordinal", moved.newOrdinal());
+            count("mixin injection point moved");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * A mixin that adds constants to an enum builds them as itself ({@code new ThisMixin(name, ordinal, ...)}, which Mixin
+     * turns into the target's constructor). A superctor rule for the target's constructor converts those arguments, and
+     * the mixin's placeholder constructor takes the new shape.
+     */
+    private boolean enumConstants(ClassNode c, String target) {
+        Map<String, String> retyped = new HashMap<>();
+        for (MethodNode m : c.methods) {
+            if (m.instructions == null || m.name.equals("<init>")) {
+                continue;
+            }
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.owner.equals(c.name)
+                        && mi.name.equals("<init>") && mi.desc.startsWith("(Ljava/lang/String;I")) {
+                    LegacyRules.SuperCtorRule sr = rules.superCtorRule(target, mi.desc);
+                    if (sr == null) {
+                        continue;
+                    }
+                    m.instructions.insertBefore(mi, LegacyRewriter.superCtorOps(sr));
+                    retyped.put(mi.desc, sr.newDesc());
+                    mi.desc = sr.newDesc();
+                    count("enum constant constructor adapted");
+                }
+            }
+        }
+        for (MethodNode m : c.methods) {
+            String d = m.name.equals("<init>") ? retyped.get(m.desc) : null;
+            if (d != null) {
+                m.desc = d;
+                m.signature = null;
+                m.localVariables = null;
+                m.parameters = null;
+                m.visibleParameterAnnotations = null;
+                m.invisibleParameterAnnotations = null;
+                m.visibleAnnotableParameterCount = 0;
+                m.invisibleAnnotableParameterCount = 0;
+            }
+        }
+        return !retyped.isEmpty();
     }
 
     private boolean atTarget(ClassNode c, AnnotationNode at) {

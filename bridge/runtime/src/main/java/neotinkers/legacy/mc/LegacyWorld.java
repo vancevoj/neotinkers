@@ -179,4 +179,16 @@ public final class LegacyWorld {
     public static net.minecraft.world.item.Item itemOf(ItemStack stack) {
         return stack.getItem();
     }
+
+    /** 1.20.1 {@code BlockState.use(level, player, hand, hit)}: the 1.21.1 item use, then the plain block use */
+    public static net.minecraft.world.InteractionResult stateUse(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase state, Level level,
+                                                                 net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                                 net.minecraft.world.phys.BlockHitResult hit) {
+        return use(state.getBlock(), (net.minecraft.world.level.block.state.BlockState) state, level, hit.getBlockPos(), player, hand, hit);
+    }
+
+    /** {@code PositionalRandomFactory.fromSeed(seed)} for a 1.20.1 factory, as vanilla's legacy factory does it */
+    public static net.minecraft.util.RandomSource positionalFromSeed(net.minecraft.world.level.levelgen.PositionalRandomFactory factory, long seed) {
+        return new net.minecraft.world.level.levelgen.LegacyRandomSource(seed);
+    }
 }
