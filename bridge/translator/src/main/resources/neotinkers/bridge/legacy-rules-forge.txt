@@ -364,3 +364,5 @@ mixincall net/minecraftforge/client/extensions/common/IClientItemExtensions rend
 # Forge's client tick hooks are NeoForge's ClientHooks.fireClientTickPre/Post (Sakura Tinker injects into them)
 mixinmove net/minecraftforge/event/ForgeEventFactory onPreClientTick -> net/neoforged/neoforge/client/ClientHooks fireClientTickPre ()V
 mixinmove net/minecraftforge/event/ForgeEventFactory onPostClientTick -> net/neoforged/neoforge/client/ClientHooks fireClientTickPost ()V
+# Forge biome tag forge:is_coniferous is c:is_coniferous_tree
+field net/minecraftforge/common/Tags$Biomes IS_CONIFEROUS Lnet/minecraft/tags/TagKey; -> net/minecraftforge/common/Tags$Biomes IS_CONIFEROUS_TREE Lnet/minecraft/tags/TagKey;

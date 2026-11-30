@@ -52,6 +52,13 @@ public final class ForgeTags {
         exact("armors/boots", "minecraft:foot_armor");
         exact("lava", "minecraft:lava");
         exact("water", "minecraft:water");
+        // biome tags NeoForge renamed for 1.21.1
+        exact("is_coniferous", "c:is_coniferous_tree");
+        exact("is_sparse", "c:is_sparse_vegetation");
+        exact("is_dense", "c:is_dense_vegetation");
+        exact("is_water", "c:is_aquatic");
+        exact("is_peak", "c:is_mountain_peak");
+        exact("is_slope", "c:is_mountain_slope");
         prefix("cobblestone/", "c:cobblestones/");
         prefix("sand/", "c:sands/");
         prefix("glass/", "c:dyed/");
