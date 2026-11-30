@@ -578,8 +578,20 @@ final class JsonRules {
         }
     }
 
+    /** Int and float providers whose range sat in a "value" object until 1.20.5 */
+    private static final Set<String> RANGED_PROVIDERS = Set.of("minecraft:uniform", "uniform", "minecraft:biased_to_bottom",
+            "biased_to_bottom", "minecraft:clamped_normal", "clamped_normal");
+
     private static void objectRules(JsonObject o, String parentKey, Ctx ctx) {
         String type = Json.str(o, "type");
+        if (type != null && RANGED_PROVIDERS.contains(type) && o.size() == 2 && o.has("value") && o.get("value").isJsonObject()) {
+            // {"type": "uniform", "value": {"min_inclusive": 3, "max_inclusive": 4}} -> the range on the provider itself
+            JsonObject value = o.remove("value").getAsJsonObject();
+            for (Map.Entry<String, JsonElement> v : value.entrySet()) {
+                o.add(v.getKey(), v.getValue());
+            }
+            ctx.changed = true;
+        }
         if (type != null) {
             String nt = TYPE_RENAMES.get(type);
             if (nt != null) {

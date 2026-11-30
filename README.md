@@ -40,7 +40,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | The Joy of Tinkering | 1.0.0 | |
 | Tinker Transplant | 2.0.1 | one salvage recipe is broken, as on Forge |
 | Tinkers' Ad Astra | 1.0.4 | needs Ad Astra for 1.21.1 |
-| Tinkers' Advanced | 3.0.0-beta.5 | needs EtSTLib |
+| Tinkers' Advanced | 3.0.0-beta.5 | needs EtSTLib; also sold as Tinkers' Advanced-Core (the same mod and file) |
 | Tinkers' Advanced-Materials | 3.0.0-beta.3 | needs Tinkers' Advanced and EtSTLib; its Mekanism, Thermal and Industrial Foregoing fluids register only with those mods, so their recipes and bucket models fail without them, as on Forge |
 | Tinkers' Analyzer | 0.1 alpha 1 | |
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
@@ -65,6 +65,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Platinum & Tungsten | 1.1.0 | |
 | Tinkers' Ponder | 1.2 | client only; needs Create for 1.21.1 (it brings Ponder) |
 | Tinkers' Rapier | 1.0.1 | |
+| Tinkers Reforged | 2.20.0.7 | needs JEI for 1.21.1 |
 | Tinkers Reposession | 1.1 | |
 | Tinkers' Things | 1.3.4 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Thinking | 0.2.4 | seeking arrows are not swapped in when shot from dispensers |
