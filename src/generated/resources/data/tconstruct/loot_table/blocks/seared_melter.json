@@ -8,6 +8,10 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_name",
+            "source": "block_entity"
+          },
           "name": "tconstruct:seared_melter"
         }
       ],
