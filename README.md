@@ -20,6 +20,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 |---|---|---|
 | Casual Tinkering | 1.6.1 | needs [JSON Things](https://github.com/gigaherz/JsonThings) for 1.21.1 (0.13.7 or newer) |
 | Dream Tinker | 2.2.9.1 | needs EsotericismTinker, so like it only in singleplayer (a dedicated server does not start, as on Forge); its parts for Malum, Eidolon, Goety, Ars Nouveau and Curios need those mods |
+| Engineers' Materials | 1.1.1 | needs Create for 1.21.1 (6.0.10 or newer) |
 | Epic Tinkers Armor Fix | 20.0.0 | needs Epic Fight for 1.21.1 |
 | EsotericismTinker | 1.6 | singleplayer only: a dedicated server with it does not start, as on Forge (its network code loads a client class) |
 | EtSTLib | 3.0.0-beta.20 | library for Tinkers' Advanced; its Mekanism, Applied Energistics and Redstone Arsenal parts need those mods |

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The legacy rewrite rules: how Forge 1.20.1 / Minecraft 1.20.1 references become NeoForge 21.1 / Minecraft 1.21.1
@@ -124,6 +125,27 @@ public final class LegacyRules {
      * {@code @Redirect} of a call to it gets a handler bridge with the new parameters, each old one built by {@code args}.
      */
     public record MixinShape(String owner, String name, String oldDesc, String newDesc, List<ArgSource> args) {
+    }
+    private final List<MixinMove> mixinMoves = new ArrayList<>();
+    private final List<MixinCall> mixinCalls = new ArrayList<>();
+
+    /**
+     * A method whose code moved to another class and method: a mixin into the old class whose injectors all select the
+     * old method targets the new class and method instead (Forge's ForgeGui.renderHelmet is part of Gui.renderCameraOverlays).
+     */
+    public record MixinMove(String owner, String name, String newOwner, String newName, String newDesc) {
+    }
+
+    /**
+     * A call that changed shape in one game method (or everywhere when {@code inOwner} is null): an {@code @Redirect} of
+     * the old call redirects the new one. {@code args} builds the old call's arguments (receiver first for an instance
+     * call) from the new call's ({@code $0} is the new receiver for an instance call); {@code kind} is how the new call
+     * is made (virtual, interface or static). In the addon's handler, the old call (the redirected call made after all)
+     * becomes the new call, with the arguments the handler passes where they map one to one and the redirected call's
+     * own for the rest.
+     */
+    public record MixinCall(String inOwner, String inName, String owner, String name, String oldDesc, String kind, String newOwner,
+                            String newName, String newDesc, List<ArgSource> args) {
     }
     /** Super calls that reach a game method whose 1.21.1 body does more than the 1.20.1 one: owner, name, desc, helper owner, helper name */
     private final List<String[]> superCallRules = new ArrayList<>();
@@ -386,6 +408,24 @@ public final class LegacyRules {
                 }
                 mixinShapes.add(new MixinShape(t[1], t[2], t[3], t[5], List.copyOf(a)));
             }
+            case "mixinmove" -> {
+                // mixinmove <owner> <name> -> <new owner> <new name> <new desc>
+                need(t, 7);
+                arrow(t, 3);
+                mixinMoves.add(new MixinMove(t[1], t[2], t[4], t[5], t[6]));
+            }
+            case "mixincall" -> {
+                // mixincall [in <owner> <method>] <owner> <name> <oldDesc> -> <virtual|interface|static> <new owner> <new name>
+                // <new desc> args <sources>
+                int o = t.length > 1 && t[1].equals("in") ? 3 : 0;
+                need(t, 11 + o);
+                arrow(t, 4 + o);
+                if (!t[9 + o].equals("args") || !Set.of("virtual", "interface", "static").contains(t[5 + o])) {
+                    throw new IllegalArgumentException("mixincall needs '-> <virtual|interface|static> <owner> <name> <desc> args <sources>'");
+                }
+                mixinCalls.add(new MixinCall(o > 0 ? t[2] : null, o > 0 ? t[3] : null, t[1 + o], t[2 + o], t[3 + o], t[5 + o], t[6 + o],
+                        t[7 + o], t[8 + o], List.copyOf(parseArgs(t[10 + o]))));
+            }
             case "unfinal" -> {
                 // unfinal <owner> <name> <desc> -> <interface> <interface method> super <helper owner> <helper name>: an addon
                 // override of a method 1.21.1 made final is renamed to the interface method (the runtime calls it from the
@@ -600,6 +640,26 @@ public final class LegacyRules {
     public MixinShape mixinShape(String owner, String name, String desc) {
         for (MixinShape m : mixinShapes) {
             if (m.name().equals(name) && m.oldDesc().equals(desc) && (m.owner().equals(owner) || mapType(m.owner()).equals(mapType(owner)))) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    public MixinMove mixinMove(String owner, String name) {
+        for (MixinMove m : mixinMoves) {
+            if (m.name().equals(name) && (m.owner().equals(owner) || mapType(m.owner()).equals(mapType(owner)))) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** The changed call redirected inside {@code inOwner.inName} (owner and name of the method the mixin injects into). */
+    public MixinCall mixinCall(String inOwner, String inName, String owner, String name, String desc) {
+        for (MixinCall m : mixinCalls) {
+            if (m.name().equals(name) && m.oldDesc().equals(desc) && (m.owner().equals(owner) || mapType(m.owner()).equals(mapType(owner)))
+                    && (m.inOwner() == null || (m.inName().equals(inName) && (m.inOwner().equals(inOwner) || mapType(m.inOwner()).equals(mapType(inOwner)))))) {
                 return m;
             }
         }

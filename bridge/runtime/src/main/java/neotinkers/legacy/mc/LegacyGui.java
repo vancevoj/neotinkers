@@ -92,4 +92,19 @@ public final class LegacyGui {
         net.minecraft.client.gui.GuiGraphics graphics = GRAPHICS.get();
         return graphics != null && graphics.pose() == pose ? graphics : null;
     }
+
+    /* Forge 1.20.1 IClientItemExtensions.renderHelmetOverlay took the screen size and partial tick; 1.21.1 hands out the graphics and delta tracker */
+
+    public static int guiWidth(net.minecraft.client.gui.GuiGraphics graphics) {
+        return graphics.guiWidth();
+    }
+
+    public static int guiHeight(net.minecraft.client.gui.GuiGraphics graphics) {
+        return graphics.guiHeight();
+    }
+
+    /** The partial tick NeoForge itself passes to the 1.20.1 shaped helmet overlay */
+    public static float helmetPartialTick(net.minecraft.client.DeltaTracker delta) {
+        return delta.getGameTimeDeltaPartialTick(true);
+    }
 }
