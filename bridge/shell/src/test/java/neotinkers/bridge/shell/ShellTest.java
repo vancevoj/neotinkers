@@ -124,6 +124,12 @@ class ShellTest {
         assertTrue(bad.enabled());
         assertNotNull(bad.problem());
         assertNotNull(ShellConfig.parse("enabled = = true").problem());
+        // files from older builds have no guard settings: both default to on
+        ShellConfig old = ShellConfig.parse("enabled = true\ndisabled = []\ncode_addons = \"strict\"\n");
+        assertTrue(old.crashGuard() && old.backupWorlds() && old.problem() == null);
+        ShellConfig off = ShellConfig.parse("crash_guard = false\nbackup_worlds = false\n");
+        assertTrue(!off.crashGuard() && !off.backupWorlds());
+        assertNotNull(ShellConfig.parse("crash_guard = \"no\"\n").problem());
         assertTrue(ShellConfig.launchFlagOff("false"));
         assertTrue(ShellConfig.launchFlagOff(" FALSE "));
         assertFalse(ShellConfig.launchFlagOff(null));
@@ -213,7 +219,7 @@ class ShellTest {
         // a shell root whose engine jar holds no engine class at all: loading it must fail inside the catch-all
         Files.createDirectories(root.resolve("META-INF/neotinkers-bridge"));
         Files.write(root.resolve(NestedJars.ENGINE_JAR), zip(new LinkedHashMap<>(Map.of("readme.txt", "no engine here"))));
-        ShellState.INSTANCE.claimed(List.of(root.resolve("a.jar"), root.resolve("b.jar")), ShellConfig.defaults(), root, 0);
+        ShellState.INSTANCE.claimed(List.of(root.resolve("a.jar"), root.resolve("b.jar")), ShellConfig.defaults(), root, 0, true);
         try {
             RecordingPipeline pipeline = new RecordingPipeline();
             new ShellDependencyLocator().scanMods(List.of(), pipeline);
@@ -224,12 +230,12 @@ class ShellTest {
             assertTrue(issue.translationKey().contains("2 legacy addons were not loaded: a.jar, b.jar"), issue.translationKey());
 
             // nothing claimed: the engine jar is never even opened
-            ShellState.INSTANCE.claimed(List.of(), ShellConfig.defaults(), root.resolve("does-not-exist"), 0);
+            ShellState.INSTANCE.claimed(List.of(), ShellConfig.defaults(), root.resolve("does-not-exist"), 0, true);
             RecordingPipeline quiet = new RecordingPipeline();
             new ShellDependencyLocator().scanMods(List.of(), quiet);
             assertTrue(quiet.issues.isEmpty());
         } finally {
-            ShellState.INSTANCE.claimed(List.of(), ShellConfig.defaults(), null, 0);
+            ShellState.INSTANCE.claimed(List.of(), ShellConfig.defaults(), null, 0, true);
         }
     }
 }

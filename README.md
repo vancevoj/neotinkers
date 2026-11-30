@@ -12,6 +12,13 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 Fundamentally new technology for Neo Tinkers', such as a compatibility layer that runs older Forge 1.20.1 Tinkers' Construct addons. This is the least stable version of Neo Tinkers': make backups of your worlds routinely while you use it.
 
+If an addon breaks, Neo Tinkers' keeps working:
+
+- An addon that crashes the game is switched off on the next start; Neo Tinkers' and your other addons start without it. The warning screen says which one and why. It is tried again when the addon, Neo Tinkers' or NeoForge is updated (or delete `.cache/legacybridge/quarantine.toml`).
+- A world that has blocks or items from an addon that is not loaded is backed up to `backups/neotinkers-bridge/` before it opens.
+- An addon that cannot load is left out with a warning instead of stopping the game.
+- `-Dneotinkers.bridge=false` (or `enabled = false` in `config/neotinkers-bridge.toml`) starts plain Neo Tinkers' without any 1.20.1 addon.
+
 ### Tested 1.20.1 addons
 
 Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were tested on a server and a client with this build:

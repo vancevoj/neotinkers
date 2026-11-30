@@ -3,9 +3,11 @@
 dependencies {
     compileOnly project(':shell')
     compileOnly 'net.neoforged.fancymodloader:loader:4.0.24'
+    compileOnly 'cpw.mods:securejarhandler:3.0.8'
     implementation project(':translator')
     testImplementation project(':shell')
     testImplementation 'net.neoforged.fancymodloader:loader:4.0.24'
+    testImplementation 'cpw.mods:securejarhandler:3.0.8'
 }
 
 // engine classes plus the translator library; ASM, Gson and slf4j come from the game's service and boot layers.

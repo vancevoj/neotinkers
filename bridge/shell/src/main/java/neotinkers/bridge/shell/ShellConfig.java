@@ -19,10 +19,13 @@ import java.util.Map;
  *
  * @param enabled  false: claim nothing, NeoForge treats legacy jars as usual
  * @param disabled   jar file names or mod ids to switch off
- * @param codeAddons "strict", "lenient" or "off" for addons that contain code (experimental)
- * @param problem    null when the file was read cleanly
+ * @param codeAddons   "strict", "lenient" or "off" for addons that contain code (experimental)
+ * @param crashGuard   true: an addon that crashed the game is switched off on the next start
+ * @param backupWorlds true: a world is backed up before it opens without bridged addons it had
+ * @param problem      null when the file was read cleanly
  */
-public record ShellConfig(boolean enabled, List<String> disabled, String codeAddons, String problem) {
+public record ShellConfig(boolean enabled, List<String> disabled, String codeAddons, boolean crashGuard, boolean backupWorlds,
+                          String problem) {
     public static final String FILE_NAME = "neotinkers-bridge.toml";
     /** Code addons load only when every reference translates (the default). */
     public static final String CODE_STRICT = "strict";
@@ -38,7 +41,7 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
     }
 
     public static ShellConfig defaults() {
-        return new ShellConfig(true, List.of(), CODE_STRICT, null);
+        return new ShellConfig(true, List.of(), CODE_STRICT, true, true, null);
     }
 
     /** True when an addon is switched off by file name or by one of its mod ids (case insensitive). */
@@ -116,11 +119,26 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
         } else if (c != null) {
             problems.add("code_addons must be \"strict\", \"lenient\" or \"off\"");
         }
-        return new ShellConfig(enabled, disabled, code, problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
+        boolean crashGuard = flag(t, "crash_guard", problems);
+        boolean backupWorlds = flag(t, "backup_worlds", problems);
+        return new ShellConfig(enabled, disabled, code, crashGuard, backupWorlds,
+                problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
+    }
+
+    /** A true/false setting that defaults to true (files written by older builds do not have it). */
+    private static boolean flag(Map<String, Object> t, String key, List<String> problems) {
+        Object v = t.get(key);
+        if (v instanceof Boolean b) {
+            return b;
+        }
+        if (v != null) {
+            problems.add(key + " must be true or false");
+        }
+        return true;
     }
 
     private static ShellConfig withProblem(ShellConfig c, String problem) {
-        return new ShellConfig(c.enabled(), c.disabled(), c.codeAddons(), problem);
+        return new ShellConfig(c.enabled(), c.disabled(), c.codeAddons(), c.crashGuard(), c.backupWorlds(), problem);
     }
 
     /** The commented file written on first run. */
@@ -142,6 +160,14 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
                 .comment("\"lenient\": also load ones with references that could not be translated; parts of them may crash. At your own risk.")
                 .comment("\"off\": switch every addon with code off.")
                 .kv("code_addons", CODE_STRICT)
+                .blank()
+                .comment("true: an addon that crashed the game is switched off on the next start, so Neo Tinkers' and your other addons")
+                .comment("keep working. It is tried again when the addon, Neo Tinkers' or NeoForge is updated. false: it stays on.")
+                .kv("crash_guard", true)
+                .blank()
+                .comment("true: a world that has blocks or items of a bridged addon that is not loaded now is backed up first,")
+                .comment("to backups/neotinkers-bridge/, because opening it without the addon removes them.")
+                .kv("backup_worlds", true)
                 .toString();
     }
 }

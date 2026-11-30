@@ -89,10 +89,10 @@ final class Messages {
         String[] x = a.replaceAll("[^0-9.].*$", "").split("\\.");
         String[] y = b.replaceAll("[^0-9.].*$", "").split("\\.");
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length && !x[i].isEmpty() ? Integer.parseInt(x[i]) : 0;
-            int q = i < y.length && !y[i].isEmpty() ? Integer.parseInt(y[i]) : 0;
-            if (p != q) {
-                return Integer.compare(p, q);
+            int c = new java.math.BigInteger(i < x.length && !x[i].isEmpty() ? x[i] : "0")
+                    .compareTo(new java.math.BigInteger(i < y.length && !y[i].isEmpty() ? y[i] : "0"));
+            if (c != 0) {
+                return c;
             }
         }
         return 0;
@@ -106,6 +106,12 @@ final class Messages {
     static String refused(String name, String file) {
         return ShellText.safe(name + " (" + file + ") was translated by the addon bridge but NeoForge did not accept the result. "
                 + "It was not loaded; the log has the details.");
+    }
+
+    /** A translated addon left out at the last step, so the game does not stop on it. */
+    static String leftOut(String name, String file, String reason) {
+        return ShellText.safe("Not loaded: " + name + " (" + file + ") was translated by the addon bridge but was left out because "
+                + reason + ". Neo Tinkers' and the other addons load without it.");
     }
 
     static String descriptionNote(String file) {
