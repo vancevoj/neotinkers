@@ -220,8 +220,15 @@ public final class CodeAddonTranslator {
                 absentCompat.add(root);
             }
         }
+        Set<String> unreachable = unreachableCreators(found, classes.classes(), p2.entries());
         for (FinalVerifier.Issue i : found) {
             if (rules.isUnusedHook(i.method())) {
+                continue;
+            }
+            if (i.kind() == FinalVerifier.Kind.NEEDS_MOD && unreachable.contains(i.cls())) {
+                // the class creating the other mod's class is never used by the addon (dead code, Sakura Tinker's unused
+                // Embers capability provider): it never loads, so the other mod is not a dependency
+                optional.add(namespace(i));
                 continue;
             }
             if (i.kind() == FinalVerifier.Kind.LOST_OVERRIDE
@@ -378,6 +385,114 @@ public final class CodeAddonTranslator {
         new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE);
         List<String> targets = LegacyRewriter.mixinTargets(n);
         return !targets.isEmpty() && targets.stream().allMatch(t -> t.startsWith("net/minecraft/client/"));
+    }
+
+    /**
+     * Classes behind NEEDS_MOD issues that nothing can reach: no other class of the addon names them (inner class
+     * listings aside), they carry no class annotation (annotation scanners such as JEI or event subscribers find those),
+     * and no resource names them (services, plugin lists, mixin configs).
+     */
+    private static Set<String> unreachableCreators(List<FinalVerifier.Issue> issues, Map<String, byte[]> classes, Map<String, byte[]> entries) {
+        Set<String> creators = new HashSet<>();
+        for (FinalVerifier.Issue i : issues) {
+            if (i.kind() == FinalVerifier.Kind.NEEDS_MOD) {
+                creators.add(i.cls());
+            }
+        }
+        if (creators.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> referenced = new HashSet<>();
+        Set<String> annotated = new HashSet<>();
+        for (Map.Entry<String, byte[]> e : classes.entrySet()) {
+            String self = e.getKey();
+            ClassNode n = new ClassNode();
+            new org.objectweb.asm.ClassReader(e.getValue()).accept(n, org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            if ((n.visibleAnnotations != null && !n.visibleAnnotations.isEmpty()) || (n.invisibleAnnotations != null && !n.invisibleAnnotations.isEmpty())) {
+                annotated.add(self);
+            }
+            java.util.function.Consumer<String> name = t -> {
+                if (t != null && !t.equals(self)) {
+                    referenced.add(t);
+                }
+            };
+            java.util.function.Consumer<String> desc = d -> {
+                if (d == null) {
+                    return;
+                }
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("L([^;<>]+)[;<]").matcher(d);
+                while (m.find()) {
+                    name.accept(m.group(1));
+                }
+            };
+            name.accept(n.superName);
+            n.interfaces.forEach(name);
+            desc.accept(n.signature);
+            for (org.objectweb.asm.tree.FieldNode f : n.fields) {
+                desc.accept(f.desc);
+                desc.accept(f.signature);
+            }
+            for (org.objectweb.asm.tree.MethodNode m : n.methods) {
+                desc.accept(m.desc);
+                desc.accept(m.signature);
+                for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t) {
+                        name.accept(t.desc.startsWith("[") ? null : t.desc);
+                        desc.accept(t.desc);
+                    } else if (insn instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                        name.accept(mi.owner);
+                        desc.accept(mi.desc);
+                    } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode fi) {
+                        name.accept(fi.owner);
+                        desc.accept(fi.desc);
+                    } else if (insn instanceof org.objectweb.asm.tree.LdcInsnNode l) {
+                        if (l.cst instanceof org.objectweb.asm.Type t) {
+                            desc.accept(t.getDescriptor());
+                        } else if (l.cst instanceof String str) {
+                            name.accept(str.replace('.', '/'));
+                        }
+                    } else if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        desc.accept(indy.desc);
+                        for (Object arg : indy.bsmArgs) {
+                            if (arg instanceof org.objectweb.asm.Handle h) {
+                                name.accept(h.getOwner());
+                                desc.accept(h.getDesc());
+                            } else if (arg instanceof org.objectweb.asm.Type t) {
+                                desc.accept(t.getDescriptor());
+                            }
+                        }
+                    } else if (insn instanceof org.objectweb.asm.tree.MultiANewArrayInsnNode ma) {
+                        desc.accept(ma.desc);
+                    }
+                }
+                if (m.tryCatchBlocks != null) {
+                    m.tryCatchBlocks.forEach(tc -> name.accept(tc.type));
+                }
+            }
+        }
+        Set<String> out = new HashSet<>();
+        for (String c : creators) {
+            if (referenced.contains(c) || annotated.contains(c)) {
+                continue;
+            }
+            String dotted = c.replace('/', '.');
+            boolean named = false;
+            for (Map.Entry<String, byte[]> e : entries.entrySet()) {
+                String k = e.getKey();
+                if (k.endsWith(".class") || e.getValue().length > (1 << 20)) {
+                    continue;
+                }
+                String text = new String(e.getValue(), StandardCharsets.ISO_8859_1);
+                if (text.contains(dotted) || text.contains(c)) {
+                    named = true;
+                    break;
+                }
+            }
+            if (!named) {
+                out.add(c);
+            }
+        }
+        return out;
     }
 
     /** Class names inside the addon's nested jars ({@code META-INF/jarjar/*.jar}). */

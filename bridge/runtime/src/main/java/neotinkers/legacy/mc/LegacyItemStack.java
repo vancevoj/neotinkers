@@ -73,25 +73,25 @@ public final class LegacyItemStack {
     public static CompoundTag getTag(ItemStack stack) {
         CompoundTag tool = ownToolData(stack);
         if (tool != null) {
-            return tool;
+            return LegacyItemTag.of(stack, tool);
         }
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? null : own(stack, data);
+        return data == null ? null : LegacyItemTag.of(stack, own(stack, data));
     }
 
     public static CompoundTag getOrCreateTag(ItemStack stack) {
         CompoundTag tool = ownToolData(stack);
         if (tool != null) {
-            return tool;
+            return LegacyItemTag.of(stack, tool);
         }
         if (!stack.has(DataComponents.CUSTOM_DATA) && stack.getItem() instanceof slimeknights.tconstruct.library.tools.item.IModifiable) {
             // a tool with no data yet: its tag starts as its tool data, as Neo Tinkers' own tool stacks start it, so
             // everything a 1.20.1 addon writes to the tool stays in the one place Neo Tinkers' reads
             CompoundTag fresh = new CompoundTag();
             stack.set(slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get(), fresh);
-            return fresh;
+            return LegacyItemTag.of(stack, fresh);
         }
-        return own(stack, stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY));
+        return LegacyItemTag.of(stack, own(stack, stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)));
     }
 
     public static boolean hasTag(ItemStack stack) {
@@ -105,14 +105,20 @@ public final class LegacyItemStack {
 
     public static void setTag(ItemStack stack, CompoundTag tag) {
         var toolType = slimeknights.tconstruct.library.tools.nbt.ToolDataComponents.TOOL_DATA.get();
-        if (stack.has(toolType)) {
+        if (stack.has(toolType) || (tag != null && !stack.has(DataComponents.CUSTOM_DATA)
+                && stack.getItem() instanceof slimeknights.tconstruct.library.tools.item.IModifiable)) {
             // a tool's legacy tag is its tool data
             if (tag == null) {
                 stack.remove(toolType);
             } else {
-                stack.set(toolType, tag.copy());
+                CompoundTag copy = tag.copy();
+                stack.set(toolType, copy);
+                LegacyItemTag.applyAll(stack, copy);
             }
             return;
+        }
+        if (tag != null) {
+            LegacyItemTag.applyAll(stack, tag);
         }
         if (tag == null) {
             stack.remove(DataComponents.CUSTOM_DATA);
