@@ -84,6 +84,9 @@ type net/minecraftforge/client/event/RenderGuiOverlayEvent neotinkers/legacy/for
 type net/minecraftforge/client/ForgeRenderTypes             net/neoforged/neoforge/client/NeoForgeRenderTypes
 # the empty item handler was renamed (same INSTANCE field and no argument constructor)
 type net/minecraftforge/items/wrapper/EmptyHandler          net/neoforged/neoforge/items/wrapper/EmptyItemHandler
+type net/minecraftforge/common/util/ITeleporter             neotinkers/legacy/forge/common/util/ITeleporter
+type net/minecraftforge/event/entity/player/PlayerSleepInBedEvent neotinkers/legacy/forge/event/entity/player/PlayerSleepInBedEvent
+type net/minecraftforge/event/entity/player/EntityItemPickupEvent neotinkers/legacy/forge/event/entity/player/EntityItemPickupEvent
 type net/minecraftforge/                                   net/neoforged/neoforge/
 
 ########## 2. Forge members ##########
@@ -340,3 +343,12 @@ method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getSkin (L
 method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getPlayerSkin (Ljava/lang/String;)Lnet/minecraft/client/renderer/entity/EntityRenderer; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getPlayerSkin
 method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getRenderer (Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/client/renderer/entity/LivingEntityRenderer; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getRenderer
 method net/minecraftforge/common/extensions/IForgeItem initCapabilities (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraftforge/common/capabilities/ICapabilityProvider; -> static neotinkers/legacy/mc/LegacyWorld initCapabilities
+
+
+# --- Tinker's Newlife: teleporters, impact results, removed player events ---
+method net/minecraftforge/event/entity/ProjectileImpactEvent setImpactResult (Lnet/minecraftforge/event/entity/ProjectileImpactEvent$ImpactResult;)V -> static neotinkers/legacy/mc/LegacyWorld setImpactResult
+method net/minecraftforge/event/ForgeEventFactory firePlayerItemPickupEvent (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;)V -> static neotinkers/legacy/mc/LegacyWorld firePlayerItemPickupEvent
+method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getSkins ()Ljava/util/Set; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins getSkins
+# baked models were keyed by resource location (model locations were resource locations); additional models by plain id
+method net/minecraftforge/client/event/ModelEvent$ModifyBakingResult getModels ()Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins legacyModels
+method net/minecraftforge/client/event/ModelEvent$BakingCompleted getModels ()Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins legacyModels

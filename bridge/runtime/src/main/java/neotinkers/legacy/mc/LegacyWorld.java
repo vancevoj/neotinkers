@@ -147,4 +147,31 @@ public final class LegacyWorld {
     public static neotinkers.legacy.forge.common.capabilities.ICapabilityProvider initCapabilities(net.neoforged.neoforge.common.extensions.IItemExtension item, ItemStack stack, CompoundTag nbt) {
         return null;
     }
+
+    /**
+     * Forge's impact results on NeoForge's cancellable impact event: SKIP_ENTITY cancels (the projectile passes on),
+     * STOP_AT_CURRENT keeps the hit and stops piercing, STOP_AT_CURRENT_NO_DAMAGE cancels the hit and stops the projectile.
+     */
+    public static void setImpactResult(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event, neotinkers.legacy.forge.event.entity.ImpactResult result) {
+        net.minecraft.world.entity.projectile.Projectile projectile = event.getProjectile();
+        switch (result == null ? neotinkers.legacy.forge.event.entity.ImpactResult.DEFAULT : result) {
+            case DEFAULT -> event.setCanceled(false);
+            case SKIP_ENTITY -> event.setCanceled(true);
+            case STOP_AT_CURRENT -> {
+                event.setCanceled(false);
+                if (projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+                    LegacyEntity.setPierceLevel(arrow, (byte) 0);
+                }
+            }
+            case STOP_AT_CURRENT_NO_DAMAGE -> {
+                event.setCanceled(true);
+                projectile.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            }
+        }
+    }
+
+    /** Forge's firePlayerItemPickupEvent (after a pickup) is NeoForge's item pickup Post event */
+    public static void firePlayerItemPickupEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.item.ItemEntity item, ItemStack stack) {
+        net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(item, player, stack);
+    }
 }

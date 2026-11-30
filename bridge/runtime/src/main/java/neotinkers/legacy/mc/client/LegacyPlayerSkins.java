@@ -114,4 +114,65 @@ public final class LegacyPlayerSkins {
         int argb = net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0F, color[0], color[1], color[2]);
         net.minecraft.client.renderer.blockentity.BeaconRenderer.renderBeaconBeam(pose, buffers, texture, partialTick, textureScale, gameTime, yOffset, height, argb, beamRadius, glowRadius);
     }
+
+    /** Forge listed the player renderer skins by model name ("default", "slim") */
+    public static java.util.Set<String> getSkins(EntityRenderersEvent.AddLayers event) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (PlayerSkin.Model model : event.getSkins()) {
+            out.add(model.id());
+        }
+        return out;
+    }
+
+    /**
+     * The baked models by location, for 1.20.1 code: model locations were resource locations there, so additional
+     * models (registered by plain id, standalone in 1.21.1) were looked up and stored by plain id. A plain id key reads
+     * and writes the standalone model; model locations work as they are.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Map legacyModels(java.util.Map models) {
+        return new java.util.AbstractMap() {
+            private Object key(Object k) {
+                return k instanceof ResourceLocation rl ? ModelResourceLocation.standalone(rl) : k;
+            }
+
+            @Override
+            public Object get(Object k) {
+                return models.get(key(k));
+            }
+
+            @Override
+            public boolean containsKey(Object k) {
+                return models.containsKey(key(k));
+            }
+
+            @Override
+            public Object put(Object k, Object v) {
+                return models.put(key(k), v);
+            }
+
+            @Override
+            public Object remove(Object k) {
+                return models.remove(key(k));
+            }
+
+            @Override
+            public java.util.Set entrySet() {
+                return models.entrySet();
+            }
+
+            @Override
+            public int size() {
+                return models.size();
+            }
+        };
+    }
+
+    public static java.util.Map<?, ?> legacyModels(ModelEvent.ModifyBakingResult event) {
+        return legacyModels(event.getModels());
+    }
+
+    public static java.util.Map<?, ?> legacyModels(ModelEvent.BakingCompleted event) {
+        return legacyModels(event.getModels());
+    }
 }
