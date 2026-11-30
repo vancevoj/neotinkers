@@ -15,6 +15,8 @@ TL;DR for addon authors and pack makers:
   translate completely load), `"lenient"` (load anyway, broken mixins are left out),
   `"off"`.
 * Why an addon did not load: `.cache/legacybridge/reports/<jar>.txt`.
+* An addon that crashes the game is switched off on the next start, and worlds that would lose addon content are
+  backed up first (section 7; `crash_guard` and `backup_worlds` in the same config file).
 * To see what the bridge would do without starting the game: the scanner (section 6).
 
 ## 1. Pipeline, per addon jar
@@ -155,3 +157,43 @@ Every addon is only ever run inside a bubblewrap sandbox with no network, on a h
 server or client (`_sync/legacy-addons/p3` harness: `tools/cycle.sh` rebuilds, scans and
 boots a server with the target addons; `tools/run_p3_client.py` joins a world under Xvfb
 and takes screenshots).
+
+## 7. Fallbacks: what keeps Neo Tinkers' safe
+
+Neo Tinkers' itself is the same jar as the release, nested unchanged in the player jar and added first, before the
+bridge looks at anything. Every bridge step below it fails toward "Neo Tinkers' without that addon":
+
+| What goes wrong | What happens |
+|---|---|
+| The engine fails as a whole (bug, missing library, out of memory) | shell catch-all: Neo Tinkers' loads, no legacy addon, one warning naming every claimed jar |
+| One jar cannot be read or translated (any exception or error, including stack overflows and linkage errors) | only that addon is skipped, with the reason in its report; the others go on |
+| NeoForge cannot read a translated jar, or it shares a Java package or module name with something already in the game, or it needs an addon that was left out, or it declares itself incompatible with an installed mod | the jar is read with `readModFile` and checked before `addModFile`, so it is left out with a warning instead of an error that stops the game; addons that need it are left out too |
+| An addon crashes the game: while loading (NeoForge's loading errors) or while playing (a crash report) | crash guard: the next start switches it off (`quarantine.toml`) and says why; see below |
+| A world has content from an addon that is not loaded now | world guard: the world is zipped to `backups/neotinkers-bridge/` before it can open |
+| The player wants plain Neo Tinkers' | `-Dneotinkers.bridge=false` for one launch, or `enabled = false` |
+
+**Crash guard** (`engine/CrashGuard`). Every launch that loads addons writes `guard.toml`: the start time and, per addon,
+its cache key, mod ids and translated jar. A shutdown hook writes NeoForge's loading errors to `guard-errors.txt` at exit
+(a client startup failure leaves no crash report). The next start reads that and every crash report written since the
+journal's start, and blames an addon only on evidence: NeoForge names its mod or jar, one of its classes is in the
+failing stack (deepest cause first, topmost addon frame first), or its mixin is named in a message ("from mod X",
+"x.mixins.json:SomeMixin"). A crash without addon code switches nothing off. Entries are keyed by the cache key (addon
+jar hash, Minecraft, NeoForge, Neo Tinkers', Neo Mantle, bridge build, code mode), so any update tries the addon again.
+Addons that need a switched off addon are switched off with it (normal dependency resolution). A watchdog halt runs no
+shutdown hook, but its crash report is still read on the next start. `crash_guard = false` turns it off.
+
+**World guard** (`engine/WorldGuard`). NeoForge writes the mod list of the last save into level.dat
+(`fml.LoadingModList`). Before any world can open, every world (client: `saves/*`, server: `level-name`) that lists a
+bridged addon id (claimed now, loaded last launch, or quarantined) which is not loaded now is zipped, without
+`session.lock`. `backups.toml` remembers the level.dat state that was backed up, so a world is backed up once per
+change. This also catches 1.20.1 worlds brought over with addons that cannot run yet. `backup_worlds = false` turns
+it off.
+
+Known limits: a client that freezes without crashing leaves no evidence; a data addon whose world generation data
+fails to load stops the world from opening the way any broken data pack does (vanilla offers its safe mode); a
+server that switches an addon off still has clients with it installed, so remove it there too.
+
+The guard gate: `p3/tools/run_guard.py` (several server launches in one game dir) and `p3/tools/guard_client.py`
+(client launches driven with xdotool), with the deliberately broken test addons in `p3/guardtest/` (constructor throws,
+server tick throws, split package with Neo Tinkers', invalid mod id).
+

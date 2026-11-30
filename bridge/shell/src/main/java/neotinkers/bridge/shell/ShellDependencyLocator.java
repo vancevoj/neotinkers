@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Dependency phase, after every other locator (FML's jar-in-jar locator, Connector). Does nothing at all, and
- * loads no engine class, when no legacy addon was claimed. Otherwise opens the engine jar with a private loader
+ * loads no engine class, when no legacy addon was claimed and the last launch loaded none. Otherwise opens the engine jar with a private loader
  * and runs it inside a catch-all: if the engine fails, the game starts with Neo Tinkers' and without legacy addons,
  * and one warning names every claimed jar so none of them disappears silently.
  */
@@ -26,10 +26,10 @@ public final class ShellDependencyLocator implements IDependencyLocator {
     public void scanMods(List<IModFile> loadedMods, IDiscoveryPipeline pipeline) {
         ShellState state = ShellState.INSTANCE;
         List<Path> claimed = state.claimed();
-        if (claimed.isEmpty()) {
-            return;
-        }
         try {
+            if (claimed.isEmpty() && !(state.active() && lastLaunchLoadedAddons())) {
+                return;
+            }
             EngineClassLoader loader = NestedJars.engineLoader(state.shellRoot(), ShellDependencyLocator.class.getClassLoader());
             BridgeEngine engine = (BridgeEngine) loader.loadClass(BridgeEngine.ENGINE_CLASS).getDeclaredConstructor().newInstance();
             String version = NestedJars.shellProperties(state.shellRoot()).getProperty("shell.version", "unknown");
@@ -38,6 +38,16 @@ public final class ShellDependencyLocator implements IDependencyLocator {
         } catch (Throwable t) {
             LOG.error("Neo Tinkers' addon bridge failed; starting without legacy addons", t);
             pipeline.addIssue(ModLoadingIssue.warning(ShellText.engineFailed(claimed, t)).withCause(t));
+        }
+    }
+
+    /** Never throws: without a game directory (tests) or a readable state file the answer is no. */
+    private static boolean lastLaunchLoadedAddons() {
+        try {
+            Path game = FMLPaths.GAMEDIR.get();
+            return game != null && ShellState.lastLaunchLoadedAddons(game);
+        } catch (Throwable t) {
+            return false;
         }
     }
 

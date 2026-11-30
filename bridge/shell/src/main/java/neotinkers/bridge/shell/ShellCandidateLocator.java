@@ -45,7 +45,7 @@ public final class ShellCandidateLocator implements IModFileCandidateLocator {
             if (!config.enabled() || ShellConfig.launchFlagOff(System.getProperty(ShellConfig.LAUNCH_FLAG))) {
                 LOG.info("Neo Tinkers' addon bridge is switched off ({}); legacy addons are left to NeoForge",
                         config.enabled() ? "-D" + ShellConfig.LAUNCH_FLAG + "=false" : "config enabled = false");
-                ShellState.INSTANCE.claimed(List.of(), config, root, System.nanoTime() - start);
+                ShellState.INSTANCE.claimed(List.of(), config, root, System.nanoTime() - start, false);
                 return;
             }
             List<Path> claimed = ClaimScanner.scan(FMLPaths.MODSDIR.get(), context::isLocated);
@@ -53,7 +53,7 @@ public final class ShellCandidateLocator implements IModFileCandidateLocator {
                 context.addLocated(p);
             }
             long nanos = System.nanoTime() - start;
-            ShellState.INSTANCE.claimed(claimed, config, root, nanos);
+            ShellState.INSTANCE.claimed(claimed, config, root, nanos, true);
             LOG.info("Neo Tinkers' addon bridge claimed {} legacy addon jar(s) in {} ms", claimed.size(), nanos / 1_000_000);
         } catch (Throwable t) {
             LOG.error("Neo Tinkers' addon bridge could not scan the mods folder; legacy addons are left to NeoForge", t);

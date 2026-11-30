@@ -48,11 +48,24 @@ public final class BridgeCore {
      */
     public record Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
                         boolean dedicatedServer, String shellVersion, Path legacyRuntime,
-                        String legacyRuntimeSha256, MappingSource mappings, List<Path> classpath, List<ClassSource> modSources) {
+                        String legacyRuntimeSha256, MappingSource mappings, List<Path> classpath, List<ClassSource> modSources,
+                        Map<String, String> quarantine) {
+        public Input {
+            quarantine = quarantine == null ? Map.of() : Map.copyOf(quarantine);
+        }
+
+        /** Without crash guard entries. */
+        public Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
+                     boolean dedicatedServer, String shellVersion, Path legacyRuntime, String legacyRuntimeSha256,
+                     MappingSource mappings, List<Path> classpath, List<ClassSource> modSources) {
+            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, legacyRuntime, legacyRuntimeSha256, mappings,
+                    classpath, modSources, Map.of());
+        }
+
         /** Data addons only (no runtime, no mappings): the P2 behaviour. */
         public Input(List<Path> claimed, ShellConfig config, Map<String, String> nativeMods, BridgeCache cache,
                      boolean dedicatedServer, String shellVersion) {
-            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, null, null, null, List.of(), List.of());
+            this(claimed, config, nativeMods, cache, dedicatedServer, shellVersion, null, null, null, List.of(), List.of(), Map.of());
         }
     }
 
@@ -62,10 +75,13 @@ public final class BridgeCore {
         SrgTable get() throws IOException;
     }
 
-    /** Outcome for one claimed jar. {@code translated} is set for loaded addons. */
+    /**
+     * Outcome for one claimed jar. {@code translated} is set for loaded addons; {@code key} is the cache key (also the crash
+     * guard's key), null when the jar could not be read.
+     */
     public record Decision(Path source, String fileName, String sha256, List<String> modIds, String displayName,
                            boolean loaded, String reason, Path translated, boolean cacheHit, Path report,
-                           boolean code) {
+                           boolean code, String key) {
     }
 
     /**
@@ -87,11 +103,12 @@ public final class BridgeCore {
     }
 
     /** Mutable working record per jar. */
-    private static final class Work {
+    static final class Work {
         final Path source;
         final String fileName;
         JarModel jar;
         String sha256;
+        String key;
         List<String> modIds = List.of();
         String name;
         String reason;
@@ -121,23 +138,25 @@ public final class BridgeCore {
             works.add(w);
             try {
                 w.jar = JarModel.read(p);
-            } catch (IOException | RuntimeException e) {
-                w.reason = "it could not be read (" + e.getMessage() + ")";
-                continue;
-            }
-            w.sha256 = w.jar.sha256();
-            w.code = hasCode(w.jar);
-            w.modIds = w.jar.modIds();
-            ModsToml toml = w.jar.modsToml();
-            if (toml != null && !toml.mods().isEmpty() && toml.mods().get(0).displayName() != null) {
-                w.name = toml.mods().get(0).displayName();
-            }
-            w.reason = firstProblem(w, in, legacyIds);
-            if (w.reason == null) {
-                for (String id : w.modIds) {
-                    legacyIds.put(id, w);
+                w.sha256 = w.jar.sha256();
+                w.code = hasCode(w.jar);
+                w.key = cacheKey(w, in, fingerprint);
+                w.modIds = w.jar.modIds();
+                ModsToml toml = w.jar.modsToml();
+                if (toml != null && !toml.mods().isEmpty() && toml.mods().get(0).displayName() != null) {
+                    w.name = toml.mods().get(0).displayName();
                 }
-                sources.addAll(nestedLegacyAddons(w, in, log));
+                w.reason = firstProblem(w, in, legacyIds);
+                if (w.reason == null) {
+                    for (String id : w.modIds) {
+                        legacyIds.put(id, w);
+                    }
+                    sources.addAll(nestedLegacyAddons(w, in, log));
+                }
+            } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
+                // one unreadable jar only switches itself off, never the other addons
+                w.jar = null;
+                w.reason = "it could not be read (" + describe(e) + ")";
             }
         }
         Map<String, Work> allLegacy = new LinkedHashMap<>();
@@ -185,17 +204,14 @@ public final class BridgeCore {
                 if (w.jar != null) {
                     try {
                         w.report = checker.check(w.jar, addonIds);
-                    } catch (RuntimeException e) {
+                    } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
                         log.add("check of " + w.fileName + " failed: " + e);
                     }
                 }
                 if (w.reason != null) {
                     continue;
                 }
-                String version = w.code ? TRANSLATOR_VERSION + ";code=" + in.config().codeAddons() + ";runtime=" + in.legacyRuntimeSha256()
-                        : TRANSLATOR_VERSION;
-                String key = BridgeCache.key(w.sha256, fingerprint, version);
-                Path out = in.cache().translatedJar(w.fileName, key);
+                Path out = in.cache().translatedJar(w.fileName, w.key);
                 try {
                     if (BridgeCache.usable(out)) {
                         w.cacheHit = true;
@@ -221,8 +237,10 @@ public final class BridgeCore {
                     if (w.code) {
                         legacyClasses.add(new TargetClasspath.Entry(ClassSource.jar(out), TargetClasspath.Role.MOD));
                     }
-                } catch (IOException | RuntimeException e) {
-                    w.reason = "it could not be translated (" + e.getMessage() + ")";
+                } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
+                    // a translator failure on one addon (a class ASM cannot handle, a cycle in its hierarchy) leaves the others alone
+                    w.reason = "it could not be translated (" + describe(e) + ")";
+                    log.add("translation of " + w.fileName + " failed: " + e);
                 }
             }
             for (TargetClasspath.Entry e : legacyClasses) {
@@ -244,7 +262,7 @@ public final class BridgeCore {
             String reportShown = in.cache().dir().getParent().getParent().relativize(report).toString().replace('\\', '/');
             boolean loaded = w.reason == null;
             decisions.add(new Decision(w.source, w.fileName, w.sha256, w.modIds, w.name, loaded, w.reason,
-                    w.translated, w.cacheHit, report, w.code));
+                    w.translated, w.cacheHit, report, w.code, w.key));
             if (loaded) {
                 for (String id : w.modIds) {
                     loadedNow.put(id, w.name);
@@ -261,19 +279,42 @@ public final class BridgeCore {
             // one general warning for everything that runs, before the warnings about addons that cannot
             warnings.add(0, Messages.running(running));
         }
+        // the signature leaves out the one time "was loaded last time" notes: otherwise their disappearing on the launch after
+        // would count as a change and put the same warning screen up a second time
+        String signature = BridgeCache.signature(warnings);
         BridgeCache.State last = in.cache().readState();
+        boolean nowOff = false;
         for (Map.Entry<String, String> e : last.loaded().entrySet()) {
             if (!loadedNow.containsKey(e.getKey()) && !in.nativeMods().containsKey(e.getKey())) {
                 warnings.add(Messages.nowOff(e.getValue(), e.getKey()));
+                nowOff = true;
             }
         }
-        String signature = BridgeCache.signature(warnings);
-        boolean asIssues = !warnings.isEmpty() && (in.dedicatedServer() || !signature.equals(last.warningSignature()));
+        boolean asIssues = !warnings.isEmpty() && (in.dedicatedServer() || nowOff || !signature.equals(last.warningSignature()));
         if (!warnings.isEmpty() && !asIssues) {
             log.add("the set of bridge warnings is unchanged since the last launch, so the client warning screen is not shown again");
         }
-        in.cache().writeState(new BridgeCache.State(loadedNow, signature));
+        try {
+            in.cache().writeState(new BridgeCache.State(loadedNow, signature));
+        } catch (IOException | RuntimeException e) {
+            // a read only cache folder costs the "now off" warnings next time, never this launch
+            log.add("could not write the bridge state: " + e);
+        }
         return new Outcome(decisions, warnings, asIssues, log, fingerprint);
+    }
+
+    /** The cache key of a read jar: source hash, target versions and everything that changes its translation. */
+    static String cacheKey(Work w, Input in, String fingerprint) {
+        String version = w.code ? TRANSLATOR_VERSION + ";code=" + in.config().codeAddons() + ";runtime=" + in.legacyRuntimeSha256()
+                : TRANSLATOR_VERSION;
+        return BridgeCache.key(w.sha256, fingerprint, version);
+    }
+
+    /** "IllegalStateException: message" for a skip reason, shortened. */
+    static String describe(Throwable t) {
+        String m = t.getMessage();
+        String s = t.getClass().getSimpleName() + (m == null || m.isBlank() ? "" : ": " + m);
+        return s.length() > 200 ? s.substring(0, 197) + "..." : s;
     }
 
     private SrgTable table;
@@ -436,6 +477,10 @@ public final class BridgeCore {
     private static String firstProblem(Work w, Input in, Map<String, Work> legacyIds) {
         if (in.config().isDisabled(w.fileName, w.modIds)) {
             return "it is switched off in config/" + ShellConfig.FILE_NAME;
+        }
+        String crashed = w.key == null ? null : in.quarantine().get(w.key);
+        if (crashed != null) {
+            return crashed;
         }
         if (hasCode(w.jar)) {
             if (ShellConfig.CODE_OFF.equals(in.config().codeAddons())) {
