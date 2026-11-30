@@ -865,6 +865,63 @@ method com/mojang/blaze3d/vertex/VertexFormatElement getType ()Lcom/mojang/blaze
 method com/mojang/blaze3d/vertex/VertexFormatElement getUsage ()Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage; -> usage
 method com/mojang/blaze3d/vertex/VertexFormatElement getIndex ()I -> index
 method com/mojang/blaze3d/vertex/VertexFormatElement$Type getSize ()I -> size
+# 1.20.1 builder internals on 1.21.1's per-draw builders (neotinkers.legacy.mc.client.LegacyRender): a subclass gets a buffer of its own
+# that begin() draws into, quad sorting applies when the builder ends, element writes go through a cursor over the
+# elements the vertex still needs (1.20.1 walked the format element by element)
+superctor com/mojang/blaze3d/vertex/BufferBuilder (I)V -> (Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;)V ops conv:neotinkers/legacy/mc/client/LegacyRender.subclassBuffer:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;,dup,conv:neotinkers/legacy/mc/client/LegacyRender.subclassMode:(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;)Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;,dup,conv:neotinkers/legacy/mc/client/LegacyRender.subclassFormat:(Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;)Lcom/mojang/blaze3d/vertex/VertexFormat;
+method com/mojang/blaze3d/vertex/BufferBuilder setQuadSorting (Lcom/mojang/blaze3d/vertex/VertexSorting;)V -> static neotinkers/legacy/mc/client/LegacyRender setQuadSorting
+method com/mojang/blaze3d/vertex/BufferBuilder currentElement ()Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> static neotinkers/legacy/mc/client/LegacyRender currentElement
+method com/mojang/blaze3d/vertex/BufferBuilder putFloat (IF)V -> static neotinkers/legacy/mc/client/LegacyRender putFloat
+method com/mojang/blaze3d/vertex/BufferBuilder putShort (IS)V -> static neotinkers/legacy/mc/client/LegacyRender putShort
+method com/mojang/blaze3d/vertex/BufferBuilder putByte (IB)V -> static neotinkers/legacy/mc/client/LegacyRender putByte
+method com/mojang/blaze3d/vertex/BufferBuilder nextElement ()V -> static neotinkers/legacy/mc/client/LegacyRender nextElement
+field com/mojang/blaze3d/vertex/BufferBuilder defaultColorSet Z -> static neotinkers/legacy/mc/client/LegacyRender defaultColorSet
+# buffer sources over builders are buffer sources over their byte buffers
+superctor net/minecraft/client/renderer/MultiBufferSource$BufferSource (Lcom/mojang/blaze3d/vertex/BufferBuilder;Ljava/util/Map;)V -> (Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Ljava/util/SequencedMap;)V ops conv:neotinkers/legacy/mc/client/LegacyRender.fixedBuffers:(Ljava/util/Map;)Ljava/util/SequencedMap;,swap,conv:neotinkers/legacy/mc/client/LegacyRender.bufferOf:(Lcom/mojang/blaze3d/vertex/BufferBuilder;)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;,swap
+# a vertex usage an addon adds to the enum with a mixin: 1.20.1's setup also took the element index and a clear step
+# existed (1.21.1 formats enable and disable the attribute arrays themselves)
+type com/mojang/blaze3d/vertex/VertexFormatElement$Usage$ClearState neotinkers/legacy/mc/client/LegacyVertexFormats$ClearState
+samtype com/mojang/blaze3d/vertex/VertexFormatElement$Usage$SetupState setupBufferState (IIIJII)V -> neotinkers/legacy/mc/client/LegacyVertexFormats$SetupState
+superctor com/mojang/blaze3d/vertex/VertexFormatElement$Usage (Ljava/lang/String;ILjava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage$SetupState;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage$ClearState;)V -> (Ljava/lang/String;ILjava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage$SetupState;)V ops pop,conv:neotinkers/legacy/mc/client/LegacyVertexFormats.setupState:(Ljava/lang/Object;)Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage$SetupState;
+# world rendering: 1.21.1 takes a delta tracker and both matrices, and keeps the camera rotation in the model view matrix
+# (the 1.20.1 pose stack carried it; handlers get an identity pose stack, which draws the same). 1.20.1 re-applied the
+# model view matrix right after the debug renderer's batch ended; 1.21.1 goes on from the same batch end.
+override net/minecraft/client/renderer/LevelRenderer renderLevel (Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V -> renderLevel (Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V args neotinkers/legacy/mc/client/LegacyRender.levelPoseStack(),$0:neotinkers/legacy/mc/client/LegacyRender.levelPartialTick,$0:neotinkers/legacy/mc/client/LegacyRender.levelFinishNanos,$1,$2,$3,$4,$6
+mixinat net/minecraft/client/renderer/LevelRenderer renderLevel (Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V Lcom/mojang/blaze3d/systems/RenderSystem;applyModelViewMatrix()V 0 -> Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endLastBatch()V 1
+# --- Sakura Tinker: smaller 1.20.1 -> 1.21.1 changes ---
+# entity teams are player teams
+override net/minecraft/world/entity/Entity getTeam ()Lnet/minecraft/world/scores/Team; -> getTeam ()Lnet/minecraft/world/scores/PlayerTeam; ret neotinkers/legacy/mc/LegacyEntity.playerTeam superret neotinkers/legacy/mc/LegacyEntity.team
+# projectile gravity is the default gravity, a double
+override net/minecraft/world/entity/projectile/ThrowableProjectile getGravity ()F -> getDefaultGravity ()D ret neotinkers/legacy/mc/LegacyEntity.toDouble superret neotinkers/legacy/mc/LegacyEntity.toFloat
+# explosion immunity is asked per explosion
+override net/minecraft/world/entity/Entity ignoreExplosion ()Z -> ignoreExplosion (Lnet/minecraft/world/level/Explosion;)Z args - superargs null
+field net/minecraft/world/entity/EntityDimensions height F -> static neotinkers/legacy/mc/LegacyEntity dimensionsHeight
+field net/minecraft/world/entity/EntityDimensions width F -> static neotinkers/legacy/mc/LegacyEntity dimensionsWidth
+method net/minecraft/world/entity/Entity getStandingEyeHeight (Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F -> static neotinkers/legacy/mc/LegacyEntity standingEyeHeight
+method net/minecraft/world/entity/LivingEntity dropAllDeathLoot (Lnet/minecraft/world/damagesource/DamageSource;)V -> static neotinkers/legacy/mc/LegacyEntity dropAllDeathLoot
+# 1.20.5 folded the roar and shake game events into one entity action event
+field net/minecraft/world/level/gameevent/GameEvent ENTITY_ROAR * -> ENTITY_ACTION
+field net/minecraft/world/level/gameevent/GameEvent ENTITY_SHAKE * -> ENTITY_ACTION
+method net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase use (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; -> static neotinkers/legacy/mc/LegacyWorld stateUse
+implement net/minecraft/world/level/levelgen/PositionalRandomFactory fromSeed (J)Lnet/minecraft/util/RandomSource; -> static neotinkers/legacy/mc/LegacyWorld positionalFromSeed
+# client: partial ticks come from the timer, renderers take the scale and partial tick, font renames are gone
+field net/minecraft/client/Minecraft realPartialTick F -> static neotinkers/legacy/mc/LegacyClient partialTick
+method net/minecraft/client/Minecraft getFrameTime ()F -> static neotinkers/legacy/mc/LegacyClient partialTick
+field net/minecraft/client/gui/font/FontManager renames Ljava/util/Map; -> static neotinkers/legacy/mc/LegacyClient fontRenames
+method net/minecraft/client/renderer/entity/LivingEntityRenderer setupRotations (Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V -> static neotinkers/legacy/mc/LegacyClient setupRotations
+method net/minecraft/client/renderer/entity/EntityRenderer renderNameTag (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V -> static neotinkers/legacy/mc/LegacyClient renderNameTag
+method net/minecraft/client/renderer/entity/ItemRenderer getCompassFoilBufferDirect (Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> getCompassFoilBuffer
+method net/minecraft/client/renderer/RenderType translucentNoCrumbling ()Lnet/minecraft/client/renderer/RenderType; -> translucentMovingBlock
+method net/minecraft/client/renderer/RenderType armorGlint ()Lnet/minecraft/client/renderer/RenderType; -> static neotinkers/legacy/mc/LegacyClient armorGlint
+method net/minecraft/client/renderer/RenderType glintDirect ()Lnet/minecraft/client/renderer/RenderType; -> static neotinkers/legacy/mc/LegacyClient glintDirect
+# models: quads and additional models no longer carry or use a plain model location
+method net/minecraft/client/renderer/block/model/FaceBakery bakeQuad (Lorg/joml/Vector3f;Lorg/joml/Vector3f;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/BlockElementRotation;ZLnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/block/model/BakedQuad; -> static neotinkers/legacy/mc/client/LegacyModels bakeQuad
+method net/minecraft/client/resources/model/ModelManager getModel (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel; -> static neotinkers/legacy/mc/client/LegacyModels getModel
+# 1.20.1's client Timer (an addon's own timer instance) is gone; legacy code gets a copy of it
+type net/minecraft/client/Timer neotinkers/legacy/mc/client/LegacyTimer
+# Tinkers' fancy item frame models are standalone model locations in Neo Tinkers'; legacy code reads plain ones
+field slimeknights/tconstruct/gadgets/client/FancyItemFrameRenderer LOCATIONS_MODEL Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyModels frameModels
+field slimeknights/tconstruct/gadgets/client/FancyItemFrameRenderer LOCATIONS_MODEL_MAP Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyModels frameMapModels
 # Attributes Lib (1.20.1) is Apothic Attributes (1.21.1): same API objects in a renamed package (their registry objects are
 # typed as holders now and read back as deferred holders)
 type dev/shadowsoffire/attributeslib/api/ALObjects dev/shadowsoffire/apothic_attributes/api/ALObjects

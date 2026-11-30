@@ -210,6 +210,22 @@ public final class FinalVerifier {
             method = name;
             desc(descriptor);
             return new MethodVisitor(Opcodes.ASM9) {
+                // code guarded by a NoSuchFieldError handler: javac's enum switch maps read every constant the addon
+                // switched on that way, and one that 1.21.1 dropped just never matches
+                private final java.util.Set<org.objectweb.asm.Label> guardStarts = new java.util.HashSet<>();
+                private final java.util.Set<org.objectweb.asm.Label> guardEnds = new java.util.HashSet<>();
+                private int guarded;
+
+                @Override
+                public void visitLabel(org.objectweb.asm.Label label) {
+                    if (guardStarts.contains(label)) {
+                        guarded++;
+                    }
+                    if (guardEnds.contains(label)) {
+                        guarded--;
+                    }
+                }
+
                 @Override
                 public void visitTypeInsn(int opcode, String type) {
                     if (opcode == Opcodes.NEW) {
@@ -220,6 +236,9 @@ public final class FinalVerifier {
 
                 @Override
                 public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
+                    if (opcode == Opcodes.GETSTATIC && guarded > 0 && descriptor.equals("L" + owner + ";")) {
+                        return;
+                    }
                     field(owner, name, descriptor);
                 }
 
@@ -231,7 +250,9 @@ public final class FinalVerifier {
                 @Override
                 public void visitInvokeDynamicInsn(String name, String descriptor, Handle bsm, Object... args) {
                     handle(bsm);
+                    desc(descriptor);
                     lambdaReceiver(descriptor, bsm, args);
+                    lambdaInterface(name, descriptor, bsm, args);
                     for (Object a : args) {
                         if (a instanceof Handle h) {
                             handle(h);
@@ -262,6 +283,10 @@ public final class FinalVerifier {
                 @Override
                 public void visitTryCatchBlock(org.objectweb.asm.Label start, org.objectweb.asm.Label end, org.objectweb.asm.Label handler, String type) {
                     type(type);
+                    if ("java/lang/NoSuchFieldError".equals(type)) {
+                        guardStarts.add(start);
+                        guardEnds.add(end);
+                    }
                 }
             };
         }
@@ -291,6 +316,25 @@ public final class FinalVerifier {
             }
             if (seen.add("L" + r + ">" + impl.getOwner() + "." + impl.getName())) {
                 issues.add(new Issue(Kind.WRONG_KIND, impl.getOwner() + "." + impl.getName() + " used on " + r + " (not a " + impl.getOwner() + ")", cls, method));
+            }
+        }
+
+        /**
+         * A lambda is linked against its functional interface's method by name and descriptor. An interface that kept its
+         * name while its method changed shape (1.20.1's vertex usage setup took one more argument) links a lambda that
+         * fails when called, so it is a runtime issue.
+         */
+        private void lambdaInterface(String name, String descriptor, Handle bsm, Object[] args) {
+            if (!bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || args.length < 3 || !(args[0] instanceof Type sam)) {
+                return;
+            }
+            Type iface = Type.getReturnType(descriptor);
+            if (iface.getSort() != Type.OBJECT || lookup.find(iface.getInternalName()) == null) {
+                return;
+            }
+            String owner = iface.getInternalName();
+            if (!resolver.method(owner, name, sam.getDescriptor(), true).found() && seen.add("S" + owner + "." + name + sam.getDescriptor())) {
+                issues.add(new Issue(Kind.MISSING_METHOD, owner + "." + name + sam.getDescriptor() + " (lambda interface method)", cls, method));
             }
         }
 
@@ -529,6 +573,15 @@ public final class FinalVerifier {
         "org/lwjgl/", "org/objectweb/", "cpw/", "net/minecraftforge/"};
 
     public static Scope scope(Issue i, java.util.function.BiPredicate<String, String> datagen, java.util.function.Predicate<String> ownClass) {
+        return scope(i, datagen, ownClass, false);
+    }
+
+    /**
+     * @param clientTarget the target has the client classes (a client, or a scan): a client class missing there was
+     *                     removed in 1.21.1, which only a dedicated server's missing client classes do not mean
+     */
+    public static Scope scope(Issue i, java.util.function.BiPredicate<String, String> datagen, java.util.function.Predicate<String> ownClass,
+                              boolean clientTarget) {
         String method = i.method().indexOf(' ') > 0 ? i.method().substring(0, i.method().indexOf(' ')) : i.method();
         if (datagen.test(i.cls(), method)) {
             return Scope.DATAGEN;
@@ -536,7 +589,7 @@ public final class FinalVerifier {
         if (i.kind() == Kind.MIXIN) {
             // a mixin into a client class that is absent (a dedicated server): Mixin only warns about a missing target and
             // the class never loads there, on Forge too
-            if (method.equals("TARGET_MISSING")) {
+            if (method.equals("TARGET_MISSING") && !clientTarget) {
                 for (String c : CLIENT) {
                     if (i.ref().startsWith(c)) {
                         return Scope.CLIENT_ONLY;
@@ -552,7 +605,7 @@ public final class FinalVerifier {
             }
             // client classes are absent on a dedicated server; addons reach them only from client code
             for (String c : CLIENT) {
-                if (i.ref().startsWith(c)) {
+                if (i.ref().startsWith(c) && !clientTarget) {
                     return Scope.CLIENT_ONLY;
                 }
             }
@@ -562,7 +615,7 @@ public final class FinalVerifier {
         }
         String ref = i.ref();
         String owner = i.kind() == Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));
-        if (i.kind() == Kind.MISSING_CLASS) {
+        if (i.kind() == Kind.MISSING_CLASS && !clientTarget) {
             for (String c : CLIENT) {
                 if (owner.startsWith(c)) {
                     return Scope.CLIENT_ONLY;

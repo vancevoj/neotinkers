@@ -158,4 +158,9 @@ public final class LegacyTinkers {
     public static void networkSendToTracking(slimeknights.tconstruct.common.network.TinkerNetwork network, Object msg, net.minecraft.world.entity.Entity entity) {
         network.sendToTracking(payload(msg), entity);
     }
+
+    /** Tinkers 1.20.1 {@code AttributeModule.getUUID(name, slot)}: 1.21.1 modifiers use ids, legacy code still asks for the UUID */
+    public static java.util.UUID attributeUuid(String name, net.minecraft.world.entity.EquipmentSlot slot) {
+        return java.util.UUID.nameUUIDFromBytes((name + "." + slot.getName()).getBytes());
+    }
 }

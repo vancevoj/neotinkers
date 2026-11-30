@@ -454,6 +454,7 @@ public final class LegacyRewriter {
 
     private void rewriteIndy(ClassNode c, InvokeDynamicInsnNode indy) {
         nativePacketHandler(indy);
+        samType(indy);
         samReturn(c, indy);
         for (int i = 0; i < indy.bsmArgs.length; i++) {
             if (indy.bsmArgs[i] instanceof Handle h) {
@@ -503,6 +504,23 @@ public final class LegacyRewriter {
     }
 
     private int samCounter;
+
+    /** A lambda for a functional interface that changed shape under the same name implements the legacy copy ({@code samtype}). */
+    private void samType(InvokeDynamicInsnNode indy) {
+        if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || indy.bsmArgs.length < 3
+                || !(indy.bsmArgs[0] instanceof Type sam)) {
+            return;
+        }
+        Type indyType = Type.getMethodType(indy.desc);
+        if (indyType.getReturnType().getSort() != Type.OBJECT) {
+            return;
+        }
+        String legacy = rules.samType(indyType.getReturnType().getInternalName(), indy.name, sam.getDescriptor());
+        if (legacy != null) {
+            indy.desc = Type.getMethodDescriptor(Type.getObjectType(legacy), indyType.getArgumentTypes());
+            count("lambda implements the 1.20.1 interface");
+        }
+    }
 
     /**
      * A lambda or method reference implementing a functional interface whose method now returns another type
@@ -613,12 +631,8 @@ public final class LegacyRewriter {
         return h;
     }
 
-    /** Applies a superctor rule to a super/this constructor call; false when there is none. */
-    private boolean adaptSuperConstructor(MethodNode m, MethodInsnNode mi) {
-        LegacyRules.SuperCtorRule sr = rules.superCtorRule(mi.owner, mi.desc);
-        if (sr == null) {
-            return false;
-        }
+    /** The stack operations of a superctor rule, turning the old constructor arguments into the new ones. */
+    static InsnList superCtorOps(LegacyRules.SuperCtorRule sr) {
         InsnList before = new InsnList();
         for (String op : sr.ops()) {
             if (op.equals("swap")) {
@@ -637,7 +651,16 @@ public final class LegacyRewriter {
                 throw new IllegalStateException("unknown superctor op " + op + " (line " + sr.line() + ")");
             }
         }
-        m.instructions.insertBefore(mi, before);
+        return before;
+    }
+
+    /** Applies a superctor rule to a super/this constructor call; false when there is none. */
+    private boolean adaptSuperConstructor(MethodNode m, MethodInsnNode mi) {
+        LegacyRules.SuperCtorRule sr = rules.superCtorRule(mi.owner, mi.desc);
+        if (sr == null) {
+            return false;
+        }
+        m.instructions.insertBefore(mi, superCtorOps(sr));
         mi.desc = sr.newDesc();
         count("super constructor adapted");
         return true;

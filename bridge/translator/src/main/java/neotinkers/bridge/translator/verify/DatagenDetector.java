@@ -146,6 +146,8 @@ public final class DatagenDetector {
                         }
                     } else if (in instanceof TypeInsnNode ti && own.containsKey(ti.desc) && !ti.desc.equals(c.name)) {
                         classRefs.computeIfAbsent(ti.desc, k -> new HashSet<>()).add(key);
+                    } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && own.containsKey(fi.owner) && !fi.owner.equals(c.name)) {
+                        classRefs.computeIfAbsent(fi.owner, k -> new HashSet<>()).add(key);
                     }
                 }
             }
@@ -169,6 +171,15 @@ public final class DatagenDetector {
                 if (cs != null && !cs.isEmpty() && cs.stream().allMatch(k -> d.isDatagenKey(k, classOf.get(k), byKey.get(k)))) {
                     d.methods.add(key);
                     changed = true;
+                } else if ((cs == null || cs.isEmpty()) && (m.access & Opcodes.ACC_STATIC) != 0 && !m.name.startsWith("<")) {
+                    // a static helper nothing in the addon calls, in a data generation class or in a class only data
+                    // generation uses (a loot table template library): the game never runs it
+                    Set<String> refs = classRefs.get(cls);
+                    if (d.classes.contains(cls)
+                            || (refs != null && !refs.isEmpty() && refs.stream().allMatch(k -> d.isDatagenKey(k, classOf.get(k), byKey.get(k))))) {
+                        d.methods.add(key);
+                        changed = true;
+                    }
                 }
             }
             for (ClassNode c : own.values()) {

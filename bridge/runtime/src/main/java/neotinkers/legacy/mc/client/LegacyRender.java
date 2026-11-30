@@ -8,17 +8,26 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import org.lwjgl.system.MemoryUtil;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.WeakHashMap;
 
 /**
@@ -35,6 +44,15 @@ public final class LegacyRender {
     private static final Map<BufferBuilder, Object> OWNERS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<BufferBuilder, ByteBufferBuilder> BUFFERS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final List<Field> FIELDS = new ArrayList<>();
+    /** buffers handed to the super constructor of a legacy BufferBuilder subclass, before its first begin */
+    private static final Map<ByteBufferBuilder, Boolean> SUBCLASS_BUFFERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<BufferBuilder, Boolean> BEGUN = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<BufferBuilder, VertexSorting> SORTING = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<BufferBuilder, ElementCursor> CURSORS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static Field bufferField;
+    private static Field formatField;
+    private static Field elementsToFillField;
+    private static Method beginElement;
     private static ModelViewPoseStack modelView;
 
     static {
@@ -42,7 +60,20 @@ public final class LegacyRender {
             if (!Modifier.isStatic(f.getModifiers())) {
                 f.setAccessible(true);
                 FIELDS.add(f);
+                switch (f.getName()) {
+                    case "buffer" -> bufferField = f;
+                    case "format" -> formatField = f;
+                    case "elementsToFill" -> elementsToFillField = f;
+                    default -> {
+                    }
+                }
             }
+        }
+        try {
+            beginElement = BufferBuilder.class.getDeclaredMethod("beginElement", VertexFormatElement.class);
+            beginElement.setAccessible(true);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException("BufferBuilder has no beginElement", e);
         }
     }
 
@@ -74,14 +105,21 @@ public final class LegacyRender {
         if (owner instanceof Tesselator t) {
             real = t.begin(mode, format);
         } else {
-            ByteBufferBuilder buffer = owner instanceof ByteBufferBuilder b ? b : bufferOf(builder);
+            ByteBufferBuilder buffer = bufferOf(builder);
             real = new BufferBuilder(buffer, mode, format);
         }
         copy(real, builder);
+        BEGUN.put(builder, Boolean.TRUE);
+        SORTING.remove(builder);
+        CURSORS.remove(builder);
     }
 
     /** {@code builder.building()}. */
     public static boolean building(BufferBuilder builder) {
+        if (!BEGUN.containsKey(builder) && SUBCLASS_BUFFERS.containsKey(get(bufferField, builder))) {
+            // a legacy subclass that was never begun: a fresh 1.20.1 builder was not building
+            return false;
+        }
         try {
             for (Field f : FIELDS) {
                 if (f.getName().equals("building")) {
@@ -95,7 +133,158 @@ public final class LegacyRender {
 
     /** {@code builder.end()}: the mesh (the old RenderedBuffer), or null when nothing was drawn. */
     public static MeshData end(BufferBuilder builder) {
-        return building(builder) ? builder.build() : null;
+        if (!building(builder)) {
+            return null;
+        }
+        MeshData mesh = builder.build();
+        VertexSorting sorting = SORTING.remove(builder);
+        if (mesh != null && sorting != null) {
+            // 1.20.1 sorted the quads of a builder given a sorting when it ended; 1.21.1 sorts the mesh
+            mesh.sortQuads((ByteBufferBuilder) get(bufferField, builder), sorting);
+        }
+        return mesh;
+    }
+
+    /** {@code builder.setQuadSorting(sorting)}: applied when the builder ends */
+    public static void setQuadSorting(BufferBuilder builder, VertexSorting sorting) {
+        SORTING.put(builder, sorting);
+    }
+
+    /**
+     * {@code super(capacity)} of a legacy BufferBuilder subclass: 1.21.1 builders are made per draw over a byte buffer.
+     * The subclass gets a buffer of the asked capacity that {@code begin} then draws into, like any stand-in builder.
+     */
+    public static ByteBufferBuilder subclassBuffer(int capacity) {
+        ByteBufferBuilder buffer = new ByteBufferBuilder(Math.max(capacity, 256));
+        SUBCLASS_BUFFERS.put(buffer, Boolean.TRUE);
+        return buffer;
+    }
+
+    /** the mode a legacy subclass is constructed with until its first {@code begin} */
+    public static VertexFormat.Mode subclassMode(ByteBufferBuilder buffer) {
+        return VertexFormat.Mode.QUADS;
+    }
+
+    /** the format a legacy subclass is constructed with until its first {@code begin} */
+    public static VertexFormat subclassFormat(VertexFormat.Mode mode) {
+        return com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION;
+    }
+
+    /** 1.20.1 {@code DefaultedVertexConsumer.defaultColorSet}: 1.21.1 builders have no default color (see LegacyClient) */
+    public static boolean defaultColorSet(BufferBuilder builder) {
+        return false;
+    }
+
+    /**
+     * 1.20.1 {@code BufferVertexConsumer.currentElement()}: the element the next element write goes to. 1.21.1 builders
+     * keep the elements a vertex still needs; the current one is the first of those in the format's order.
+     */
+    public static VertexFormatElement currentElement(BufferBuilder builder) {
+        ElementCursor cursor = CURSORS.get(builder);
+        if (cursor != null && cursor.element != null) {
+            return cursor.element;
+        }
+        VertexFormat format = (VertexFormat) get(formatField, builder);
+        int toFill = (Integer) get(elementsToFillField, builder);
+        for (VertexFormatElement e : format.getElements()) {
+            if ((toFill & e.mask()) != 0) {
+                return e;
+            }
+        }
+        return format.getElements().get(format.getElements().size() - 1);
+    }
+
+    /** 1.20.1 {@code BufferVertexConsumer.putFloat(offset, value)}: a float at a byte offset into the current element */
+    public static void putFloat(BufferBuilder builder, int offset, float value) {
+        long pointer = cursor(builder).pointer;
+        if (pointer != -1L) {
+            MemoryUtil.memPutFloat(pointer + offset, value);
+        }
+    }
+
+    /** 1.20.1 {@code BufferVertexConsumer.putShort(offset, value)} */
+    public static void putShort(BufferBuilder builder, int offset, short value) {
+        long pointer = cursor(builder).pointer;
+        if (pointer != -1L) {
+            MemoryUtil.memPutShort(pointer + offset, value);
+        }
+    }
+
+    /** 1.20.1 {@code BufferVertexConsumer.putByte(offset, value)} */
+    public static void putByte(BufferBuilder builder, int offset, byte value) {
+        long pointer = cursor(builder).pointer;
+        if (pointer != -1L) {
+            MemoryUtil.memPutByte(pointer + offset, value);
+        }
+    }
+
+    /** 1.20.1 {@code BufferVertexConsumer.nextElement()}: the current element is done (marked written if nothing was put) */
+    public static void nextElement(BufferBuilder builder) {
+        cursor(builder);
+        CURSORS.remove(builder);
+    }
+
+    /** the current element of a builder, started (claimed in the vertex) on first use */
+    private static ElementCursor cursor(BufferBuilder builder) {
+        ElementCursor cursor = CURSORS.get(builder);
+        if (cursor == null) {
+            VertexFormatElement element = currentElement(builder);
+            long pointer;
+            try {
+                pointer = (Long) beginElement.invoke(builder, element);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("cannot write a legacy vertex element", e);
+            }
+            cursor = new ElementCursor(element, pointer);
+            CURSORS.put(builder, cursor);
+        }
+        return cursor;
+    }
+
+    private record ElementCursor(VertexFormatElement element, long pointer) {
+    }
+
+    /** {@code new MultiBufferSource.BufferSource(builder, fixed)} of a subclass: the fixed builders' buffers, in order */
+    public static SequencedMap<RenderType, ByteBufferBuilder> fixedBuffers(Map<RenderType, BufferBuilder> builders) {
+        SequencedMap<RenderType, ByteBufferBuilder> out = new LinkedHashMap<>();
+        builders.forEach((type, builder) -> out.put(type, bufferOf(builder)));
+        return out;
+    }
+
+    /** the byte buffer a legacy builder draws into, for 1.21.1 APIs that take buffers */
+    public static ByteBufferBuilder bufferOf(BufferBuilder builder) {
+        Object owner = OWNERS.get(builder);
+        if (owner instanceof ByteBufferBuilder b) {
+            return b;
+        }
+        Object own = get(bufferField, builder);
+        if (own instanceof ByteBufferBuilder b && SUBCLASS_BUFFERS.containsKey(b)) {
+            return b;
+        }
+        return BUFFERS.computeIfAbsent(builder, k -> new ByteBufferBuilder(1536));
+    }
+
+    /** {@code renderLevel}'s 1.20.1 pose stack: 1.21.1 puts the camera rotation in the model view matrix instead */
+    public static PoseStack levelPoseStack() {
+        return new PoseStack();
+    }
+
+    /** {@code renderLevel}'s 1.20.1 partial tick */
+    public static float levelPartialTick(DeltaTracker tracker) {
+        return tracker.getGameTimeDeltaPartialTick(false);
+    }
+
+    /** {@code renderLevel}'s 1.20.1 frame end time (only passed on to the chunk compile budget) */
+    public static long levelFinishNanos(DeltaTracker tracker) {
+        return Util.getNanos();
+    }
+
+    private static Object get(Field f, Object o) {
+        try {
+            return f.get(o);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** {@code tesselator.end()}: builds and draws what was added since {@code begin}. */
@@ -131,10 +320,6 @@ public final class LegacyRender {
             modelView = new ModelViewPoseStack();
         }
         return modelView;
-    }
-
-    private static ByteBufferBuilder bufferOf(BufferBuilder builder) {
-        return BUFFERS.computeIfAbsent(builder, b -> new ByteBufferBuilder(1536));
     }
 
     private static BufferBuilder blank() {

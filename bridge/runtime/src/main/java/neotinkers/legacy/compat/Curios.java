@@ -157,4 +157,36 @@ public final class Curios {
         }
         return out;
     }
+
+    /** Curios 5's {@code CuriosCapability.INVENTORY}: a legacy capability resolving to the entity's curios inventory */
+    private static volatile neotinkers.legacy.forge.common.capabilities.Capability<Object> inventory;
+
+    public static neotinkers.legacy.forge.common.capabilities.Capability<Object> inventoryCapability() {
+        if (inventory == null) {
+            inventory = neotinkers.legacy.forge.common.capabilities.Capability.forEntity(
+                    "top.theillusivec4.curios.api.type.capability.ICuriosItemHandler",
+                    e -> e instanceof LivingEntity living ? getCuriosInventory(living).resolve().orElse(null) : null);
+        }
+        return inventory;
+    }
+
+    /** the damage source of a Curios 9 looting query, as Curios 5 passed it */
+    public static net.minecraft.world.damagesource.DamageSource lootDamageSource(net.minecraft.world.level.storage.loot.LootContext context) {
+        return context == null ? null : context.getParamOrNull(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE);
+    }
+
+    /** the killed entity of a Curios 9 looting query */
+    public static LivingEntity lootTarget(net.minecraft.world.level.storage.loot.LootContext context) {
+        return context != null && context.getParamOrNull(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY) instanceof LivingEntity l ? l : null;
+    }
+
+    /** the looting level before curios, as Curios 5 passed it: the killer's own Looting */
+    public static int lootBaseLooting(net.minecraft.world.level.storage.loot.LootContext context) {
+        if (context == null || !(context.getParamOrNull(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY) instanceof LivingEntity killer)) {
+            return 0;
+        }
+        return killer.level().registryAccess().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(net.minecraft.world.item.enchantment.Enchantments.LOOTING))
+                .map(h -> net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(h, killer)).orElse(0);
+    }
 }

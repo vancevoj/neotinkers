@@ -161,6 +161,13 @@ public final class DataTranslator {
                     bytes = Json.pretty(result).getBytes(StandardCharsets.UTF_8);
                 }
                 putChecked(out, newPath, bytes, path, issues);
+            } else if (!isData && path.contains("/shaders/") && (path.endsWith(".vsh") || path.endsWith(".fsh") || path.endsWith(".glsl"))) {
+                byte[] shader = Shaders.translate(bytes);
+                if (shader != bytes) {
+                    rewritten++;
+                    issues.add(new Issue(path, Severity.INFO, "1.20.1 shader calls adapted to 1.21.1's shader includes"));
+                }
+                putChecked(out, newPath, shader, path, issues);
             } else {
                 putChecked(out, newPath, bytes, path, issues);
             }

@@ -354,4 +354,29 @@ public final class LegacyItemStack {
         copy.setCount(size);
         return copy;
     }
+
+    /** Forge's {@code Item.shouldOverrideMultiplayerNbt()} default: the stack's data goes to clients */
+    public static boolean shouldOverrideMultiplayerNbt(net.minecraft.world.item.Item item) {
+        return true;
+    }
+
+    /** Forge's {@code ItemStack.getShareTag()}: the stack's data as sent to clients, its component changes in 1.21.1 */
+    public static CompoundTag getShareTag(ItemStack stack) {
+        net.minecraft.core.component.DataComponentPatch patch = stack.getComponentsPatch();
+        if (patch.isEmpty()) {
+            return null;
+        }
+        Tag tag = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(
+                LegacyContext.registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), patch).result().orElse(null);
+        return tag instanceof CompoundTag c ? c : null;
+    }
+
+    /** Forge's {@code ItemStack.readShareTag(tag)}: applies data written by {@link #getShareTag} */
+    public static void readShareTag(ItemStack stack, CompoundTag tag) {
+        if (tag == null || tag.isEmpty()) {
+            return;
+        }
+        net.minecraft.core.component.DataComponentPatch.CODEC.parse(
+                LegacyContext.registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tag).result().ifPresent(stack::applyComponents);
+    }
 }

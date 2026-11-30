@@ -88,4 +88,9 @@ public final class LegacyRegistries {
         }
         return register.register(name, supplier);
     }
+
+    /** {@code RegistryObject.orElseGet(supplier)} */
+    public static Object orElseGet(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, java.util.function.Supplier<?> other) {
+        return holder.isBound() ? holder.get() : other.get();
+    }
 }

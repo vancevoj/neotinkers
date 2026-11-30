@@ -147,6 +147,9 @@ final class JsonRules {
             if (ctx.category == Category.ADVANCEMENT) {
                 advancement(o, ctx);
             }
+            if (ctx.category == Category.TAG) {
+                tagReplaceFlag(o, ctx);
+            }
         }
         walk(r, null, ctx);
         leftovers(r, ctx);
@@ -154,6 +157,23 @@ final class JsonRules {
     }
 
     // ---------------------------------------------------------------- top level
+
+    /**
+     * A tag's {@code replace} written as text ({@code "false"}): 1.20.1's codec fell back to the default when an optional
+     * field did not parse, 1.21.1's rejects the whole tag. Text true or false becomes the boolean it meant.
+     */
+    private static void tagReplaceFlag(JsonObject o, Ctx ctx) {
+        JsonElement r = o.get("replace");
+        if (r != null && r.isJsonPrimitive() && r.getAsJsonPrimitive().isString()) {
+            String v = r.getAsString().trim();
+            if (v.equalsIgnoreCase("true") || v.equalsIgnoreCase("false")) {
+                o.addProperty("replace", Boolean.parseBoolean(v));
+            } else {
+                o.remove("replace");
+            }
+            ctx.changed = true;
+        }
+    }
 
     /** Top level {@code conditions} with loading conditions (entries carry {@code type}) become neoforge:conditions. */
     private static void loadingConditions(JsonObject o, Ctx ctx) {
