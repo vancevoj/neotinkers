@@ -188,6 +188,7 @@ public final class CodeAddonTranslator {
         for (Map.Entry<String, byte[]> e : classes.classes().entrySet()) {
             entries.put(e.getKey() + ".class", e.getValue());
         }
+        clientOnlyMoves(jar, entries);
         JarTranslator.TranslatedJar out = new JarTranslator.TranslatedJar(entries, p2.notes(), p2.dropped(), p2.data());
 
         // verify, and scope every issue: in game, data generation only, or an integration with a missing mod
@@ -285,6 +286,51 @@ public final class CodeAddonTranslator {
             out.add(new FinalVerifier.Issue(FinalVerifier.Kind.MIXIN, ref, m.mixin() == null ? m.config() : m.mixin(), where));
         }
         return out;
+    }
+
+    /**
+     * A common mixin that a {@code mixinmove} rule moved onto a client only game class (Forge's ForgeGui, present on a
+     * Forge server and never loaded there, became Gui): it goes to the config's client list, so a dedicated server does
+     * not try to load the client class, as Forge never loaded the old target there.
+     */
+    private static void clientOnlyMoves(JarModel jar, Map<String, byte[]> entries) {
+        for (String cfgName : jar.mixinConfigNames()) {
+            byte[] raw = entries.get(cfgName);
+            com.google.gson.JsonObject cfg = raw == null ? null : neotinkers.bridge.translator.util.Json.parseObject(raw).orElse(null);
+            if (cfg == null || !cfg.has("mixins") || !cfg.get("mixins").isJsonArray()) {
+                continue;
+            }
+            String pkg = cfg.has("package") ? cfg.get("package").getAsString().replace('.', '/') + "/" : "";
+            com.google.gson.JsonArray common = cfg.getAsJsonArray("mixins");
+            com.google.gson.JsonArray keep = new com.google.gson.JsonArray();
+            List<com.google.gson.JsonElement> moved = new ArrayList<>();
+            for (com.google.gson.JsonElement el : common) {
+                String path = pkg + el.getAsString().replace('.', '/') + ".class";
+                byte[] now = entries.get(path);
+                byte[] before = jar.entries().get(path);
+                if (now != null && before != null && clientTargets(now) && !clientTargets(before)) {
+                    moved.add(el);
+                } else {
+                    keep.add(el);
+                }
+            }
+            if (moved.isEmpty()) {
+                continue;
+            }
+            com.google.gson.JsonArray client = cfg.has("client") && cfg.get("client").isJsonArray() ? cfg.getAsJsonArray("client") : new com.google.gson.JsonArray();
+            moved.forEach(client::add);
+            cfg.add("mixins", keep);
+            cfg.add("client", client);
+            entries.put(cfgName, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(cfg).getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Whether every target of a mixin class is a client only game class. */
+    private static boolean clientTargets(byte[] bytes) {
+        ClassNode n = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE);
+        List<String> targets = LegacyRewriter.mixinTargets(n);
+        return !targets.isEmpty() && targets.stream().allMatch(t -> t.startsWith("net/minecraft/client/"));
     }
 
     /** Class names inside the addon's nested jars ({@code META-INF/jarjar/*.jar}). */

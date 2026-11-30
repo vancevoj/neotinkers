@@ -83,6 +83,11 @@ final class LegacyMixins {
         }
         String target = targets.get(0);
         boolean changed = false;
+        String moved = moveTarget(c, target);
+        if (moved != null) {
+            target = moved;
+            changed = true;
+        }
         List<MethodNode> bridges = new ArrayList<>();
         for (MethodNode m : new ArrayList<>(c.methods)) {
             for (AnnotationNode a : all(m.visibleAnnotations, m.invisibleAnnotations)) {
@@ -208,7 +213,8 @@ final class LegacyMixins {
             if (o instanceof AnnotationNode at) {
                 changed |= atTarget(c, at);
                 if (simpleName(a.desc).equals("Redirect")) {
-                    changed |= redirectShape(c, handler, a, at, bridges);
+                    boolean call = redirectCall(c, handler, a, at, target, bridges);
+                    changed |= call || redirectShape(c, handler, a, at, bridges);
                 }
             }
         }
@@ -307,6 +313,252 @@ final class LegacyMixins {
         }
         bridges.add(b);
         count("mixin redirect given the new call shape");
+        return true;
+    }
+
+    /**
+     * A mixin into a class whose method moved ({@code mixinmove} rule): when every injector selects a moved method of the
+     * same new class and no handler captures the old method's own arguments, the mixin targets the new class and method.
+     * Returns the new target class, or null when nothing moved.
+     */
+    private String moveTarget(ClassNode c, String target) {
+        Map<String, String> rm = refmap.get(c.name);
+        List<Object[]> selectors = new ArrayList<>();
+        String newOwner = null;
+        for (MethodNode m : c.methods) {
+            for (AnnotationNode a : all(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (a.desc.equals(SHADOW)) {
+                    return null;
+                }
+                if (!a.desc.startsWith("Lorg/spongepowered/") || !INJECTORS.contains(simpleName(a.desc))) {
+                    continue;
+                }
+                if (a.desc.equals(INJECT) ? capturedArgs(m) != 0 : !simpleName(a.desc).equals("Redirect")) {
+                    return null;
+                }
+                List<Object> methods = listValue(a, "method");
+                if (methods == null) {
+                    return null;
+                }
+                for (int i = 0; i < methods.size(); i++) {
+                    if (!(methods.get(i) instanceof String raw)) {
+                        return null;
+                    }
+                    String resolved = rm != null && rm.containsKey(raw) ? rm.get(raw) : raw;
+                    Selector sel = Selector.parse(resolved);
+                    LegacyRules.MixinMove move = sel == null ? null : rules.mixinMove(sel.owner != null ? sel.owner : target, sel.name);
+                    if (move == null || (newOwner != null && !newOwner.equals(move.newOwner()))) {
+                        return null;
+                    }
+                    newOwner = move.newOwner();
+                    selectors.add(new Object[] {methods, i, raw, move});
+                }
+            }
+        }
+        for (FieldNode f : c.fields) {
+            if (has(f.visibleAnnotations, SHADOW) || has(f.invisibleAnnotations, SHADOW)) {
+                return null;
+            }
+        }
+        if (newOwner == null) {
+            return null;
+        }
+        for (Object[] e : selectors) {
+            @SuppressWarnings("unchecked") List<Object> methods = (List<Object>) e[0];
+            LegacyRules.MixinMove move = (LegacyRules.MixinMove) e[3];
+            String text = move.newName() + move.newDesc();
+            if (rm != null && rm.containsKey((String) e[2])) {
+                rm.put((String) e[2], text);
+            } else {
+                methods.set((Integer) e[1], text);
+            }
+        }
+        for (AnnotationNode a : all(c.visibleAnnotations, c.invisibleAnnotations)) {
+            if (a.desc.equals(MIXIN) && a.values != null) {
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    if ("targets".equals(a.values.get(i))) {
+                        a.values.remove(i);
+                        a.values.remove(i);
+                        i -= 2;
+                    }
+                }
+                set(a, "value", new ArrayList<>(List.of(Type.getObjectType(newOwner))));
+            }
+        }
+        count("mixin moved to the class that has the code now");
+        return newOwner;
+    }
+
+    /** The method an injector selects (its first selector), by name. */
+    private String injectedName(ClassNode c, AnnotationNode a) {
+        Object v = value(a, "method");
+        String raw = v instanceof List<?> l && !l.isEmpty() && l.get(0) instanceof String s ? s : v instanceof String s ? s : null;
+        if (raw == null) {
+            return null;
+        }
+        Map<String, String> rm = refmap.get(c.name);
+        Selector sel = Selector.parse(rm != null && rm.containsKey(raw) ? rm.get(raw) : raw);
+        return sel == null ? null : sel.name;
+    }
+
+    /**
+     * A redirected call that changed shape ({@code mixincall} rule): the new call is redirected to a bridge that builds the
+     * old call's arguments for the addon's handler and keeps the new call's arguments at hand while it runs; the old call
+     * inside the handler (the redirected call, made after all) becomes the new call.
+     */
+    private boolean redirectCall(ClassNode c, MethodNode handler, AnnotationNode a, AnnotationNode at, String target, List<MethodNode> bridges) {
+        Object point = value(at, "value");
+        Object tg = value(at, "target");
+        if (!(point instanceof String p) || !p.startsWith("INVOKE") || !(tg instanceof String raw)) {
+            return false;
+        }
+        Map<String, String> rm = refmap.get(c.name);
+        String resolved = rm != null && rm.containsKey(raw) ? rm.get(raw) : raw;
+        Selector sel = Selector.parse(resolved);
+        String in = injectedName(c, a);
+        if (sel == null || sel.owner == null || sel.desc == null || in == null) {
+            return false;
+        }
+        LegacyRules.MixinCall call = rules.mixinCall(target, in, sel.owner, sel.name, sel.desc);
+        if (call == null) {
+            return false;
+        }
+        Type[] oldArgs = Type.getArgumentTypes(call.oldDesc());
+        boolean oldInstance = call.args().size() == oldArgs.length + 1;
+        Type[] oldFull = new Type[call.args().size()];
+        for (int i = 0; i < oldFull.length; i++) {
+            oldFull[i] = oldInstance && i == 0 ? Type.getObjectType(call.owner()) : oldArgs[i - (oldInstance ? 1 : 0)];
+        }
+        Type[] newArgs = Type.getArgumentTypes(call.newDesc());
+        boolean newInstance = !call.kind().equals("static");
+        Type[] newFull = new Type[newArgs.length + (newInstance ? 1 : 0)];
+        for (int j = 0; j < newFull.length; j++) {
+            newFull[j] = newInstance && j == 0 ? Type.getObjectType(call.newOwner()) : newArgs[j - (newInstance ? 1 : 0)];
+        }
+        Type ret = Type.getReturnType(call.oldDesc());
+        Type[] hArgs = Type.getArgumentTypes(handler.desc);
+        if (!ret.equals(Type.getReturnType(call.newDesc())) || !ret.equals(Type.getReturnType(handler.desc)) || hArgs.length < oldFull.length) {
+            return false;
+        }
+        // where each new argument comes from in the handler's own call: an old argument passed one to one, or the redirected call
+        int[] passed = new int[newFull.length];
+        Arrays.fill(passed, -1);
+        for (int i = 0; i < oldFull.length; i++) {
+            ArgSource s = call.args().get(i);
+            if (s.newIndex() >= 0 && s.convOwner() == null && passed[s.newIndex()] < 0) {
+                passed[s.newIndex()] = i;
+            }
+        }
+        for (int j = 0; j < newFull.length; j++) {
+            if (passed[j] < 0 && newFull[j].getSort() != Type.OBJECT && newFull[j].getSort() != Type.ARRAY) {
+                return false;
+            }
+        }
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        String rt = "neotinkers/legacy/mc/LegacyRedirects";
+        // the handler's own old call becomes the new call
+        String origName = handler.name + "$neotinkersOriginal";
+        MethodNode orig = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, origName, Type.getMethodDescriptor(ret, oldFull), null, null);
+        int[] oSlots = new int[oldFull.length];
+        for (int i = 0, slot = 0; i < oldFull.length; i++) {
+            oSlots[i] = slot;
+            slot += oldFull[i].getSize();
+        }
+        for (int j = 0; j < newFull.length; j++) {
+            if (passed[j] >= 0) {
+                orig.instructions.add(new VarInsnNode(oldFull[passed[j]].getOpcode(Opcodes.ILOAD), oSlots[passed[j]]));
+            } else {
+                orig.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(j));
+                orig.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "arg", "(I)Ljava/lang/Object;", false));
+                orig.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, newFull[j].getInternalName()));
+            }
+        }
+        int newOp = call.kind().equals("static") ? Opcodes.INVOKESTATIC : call.kind().equals("interface") ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL;
+        orig.instructions.add(new MethodInsnNode(newOp, call.newOwner(), call.newName(), call.newDesc(), newOp == Opcodes.INVOKEINTERFACE));
+        orig.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        boolean usesOriginal = false;
+        for (AbstractInsnNode n : handler.instructions.toArray()) {
+            if (n instanceof MethodInsnNode mi && mi.name.equals(call.name()) && mi.desc.equals(call.oldDesc())
+                    && (mi.getOpcode() == Opcodes.INVOKESTATIC) != oldInstance
+                    && (mi.owner.equals(call.owner()) || rules.mapType(mi.owner).equals(rules.mapType(call.owner())))) {
+                handler.instructions.set(mi, new MethodInsnNode(Opcodes.INVOKESTATIC, c.name, origName, orig.desc, false));
+                usesOriginal = true;
+            }
+        }
+        if (usesOriginal) {
+            bridges.add(orig);
+        }
+        // the bridge that receives the new call
+        Type[] bArgs = new Type[newFull.length + hArgs.length - oldFull.length];
+        System.arraycopy(newFull, 0, bArgs, 0, newFull.length);
+        System.arraycopy(hArgs, oldFull.length, bArgs, newFull.length, hArgs.length - oldFull.length);
+        MethodNode b = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0), handler.name + "$neotinkersCall",
+                Type.getMethodDescriptor(ret, bArgs), null, null);
+        int[] slots = new int[bArgs.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < bArgs.length; i++) {
+            slots[i] = slot;
+            slot += bArgs[i].getSize();
+        }
+        int prev = slot;
+        int result = slot + 1;
+        InsnList code = b.instructions;
+        code.add(new org.objectweb.asm.tree.LdcInsnNode(newFull.length));
+        code.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        for (int j = 0; j < newFull.length; j++) {
+            if (newFull[j].getSort() == Type.OBJECT || newFull[j].getSort() == Type.ARRAY) {
+                code.add(new InsnNode(Opcodes.DUP));
+                code.add(new org.objectweb.asm.tree.LdcInsnNode(j));
+                code.add(new VarInsnNode(Opcodes.ALOAD, slots[j]));
+                code.add(new InsnNode(Opcodes.AASTORE));
+            }
+        }
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "swap", "([Ljava/lang/Object;)Ljava/lang/Object;", false));
+        code.add(new VarInsnNode(Opcodes.ASTORE, prev));
+        if (!isStatic) {
+            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        }
+        for (int i = 0; i < oldFull.length; i++) {
+            ArgSource s = call.args().get(i);
+            if (s.newIndex() >= 0) {
+                code.add(new VarInsnNode(bArgs[s.newIndex()].getOpcode(Opcodes.ILOAD), slots[s.newIndex()]));
+                if (s.convOwner() != null) {
+                    code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(),
+                            "(" + newFull[s.newIndex()].getDescriptor() + ")" + hArgs[i].getDescriptor(), false));
+                }
+            } else if (s.convOwner() != null) {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, s.convOwner(), s.convName(), "()" + hArgs[i].getDescriptor(), false));
+            } else {
+                code.add(LegacyRewriter.defaultValue(hArgs[i]));
+            }
+        }
+        for (int i = newFull.length; i < bArgs.length; i++) {
+            code.add(new VarInsnNode(bArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        }
+        int op = isStatic ? Opcodes.INVOKESTATIC : (handler.access & Opcodes.ACC_PRIVATE) != 0 ? Opcodes.INVOKESPECIAL : Opcodes.INVOKEVIRTUAL;
+        code.add(new MethodInsnNode(op, c.name, handler.name, handler.desc, false));
+        if (ret.getSort() != Type.VOID) {
+            code.add(new VarInsnNode(ret.getOpcode(Opcodes.ISTORE), result));
+        }
+        code.add(new VarInsnNode(Opcodes.ALOAD, prev));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "restore", "(Ljava/lang/Object;)V", false));
+        if (ret.getSort() != Type.VOID) {
+            code.add(new VarInsnNode(ret.getOpcode(Opcodes.ILOAD), result));
+        }
+        code.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a)) {
+            b.visibleAnnotations = new ArrayList<>(List.of(a));
+        } else if (handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(a)) {
+            b.invisibleAnnotations = new ArrayList<>(List.of(a));
+        }
+        String text = new Selector(call.newOwner(), call.newName(), call.newDesc()).toString();
+        if (rm != null && rm.containsKey(raw)) {
+            rm.put(raw, text);
+        } else {
+            set(at, "target", text);
+        }
+        bridges.add(b);
+        count("mixin redirect given the new call");
         return true;
     }
 

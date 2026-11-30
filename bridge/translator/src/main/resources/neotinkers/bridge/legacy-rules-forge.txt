@@ -352,3 +352,7 @@ method net/minecraftforge/client/event/EntityRenderersEvent$AddLayers getSkins (
 # baked models were keyed by resource location (model locations were resource locations); additional models by plain id
 method net/minecraftforge/client/event/ModelEvent$ModifyBakingResult getModels ()Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins legacyModels
 method net/minecraftforge/client/event/ModelEvent$BakingCompleted getModels ()Ljava/util/Map; -> static neotinkers/legacy/mc/client/LegacyPlayerSkins legacyModels
+# Forge's helmet overlay (ForgeGui.renderHelmet) is part of Gui.renderCameraOverlays in 1.21.1, and the overlay hook takes
+# the graphics and delta tracker: mixins move there, redirects of the hook get the new call (Engineers' Materials)
+mixinmove net/minecraftforge/client/gui/overlay/ForgeGui renderHelmet -> net/minecraft/client/gui/Gui renderCameraOverlays (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V
+mixincall net/minecraftforge/client/extensions/common/IClientItemExtensions renderHelmetOverlay (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;IIF)V -> interface net/minecraftforge/client/extensions/common/IClientItemExtensions renderHelmetOverlay (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V args $0,$1,$2,$3:neotinkers/legacy/mc/LegacyGui.guiWidth,$3:neotinkers/legacy/mc/LegacyGui.guiHeight,$4:neotinkers/legacy/mc/LegacyGui.helmetPartialTick

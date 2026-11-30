@@ -174,4 +174,9 @@ public final class LegacyWorld {
     public static void firePlayerItemPickupEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.item.ItemEntity item, ItemStack stack) {
         net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(item, player, stack);
     }
+
+    /** The item of a stack, as a converter for translated mixins */
+    public static net.minecraft.world.item.Item itemOf(ItemStack stack) {
+        return stack.getItem();
+    }
 }
