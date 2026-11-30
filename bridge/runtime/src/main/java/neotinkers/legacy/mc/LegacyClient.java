@@ -40,6 +40,18 @@ public final class LegacyClient {
     public static void endVertex(VertexConsumer consumer) {
     }
 
+    /** 1.20.1 fixed vertex colors: 1.21.1 consumers have none (only buffer builders used them) */
+    public static void defaultColor(VertexConsumer consumer, int r, int g, int b, int a) {
+    }
+
+    public static void unsetDefaultColor(VertexConsumer consumer) {
+    }
+
+    /** 1.21.1 hands vertex positions as floats to a consumer whose 1.20.1 method took doubles */
+    public static double toDouble(float value) {
+        return value;
+    }
+
     /** Model colors are one packed ARGB int in 1.21.1. */
     public static float red(int argb) {
         return FastColor.ARGB32.red(argb) / 255F;
