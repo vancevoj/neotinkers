@@ -8,23 +8,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "modifier": [
-            {
-              "type": "minecraft:copy_name",
-              "source": "block_entity"
-            },
-            {
-              "type": "minecraft:copy_custom_data",
-              "ops": [
-                {
-                  "op": "replace",
-                  "source": "tank",
-                  "target": "tank"
-                }
-              ],
-              "source": "block_entity"
-            }
-          ],
+          "modifier": {
+            "type": "minecraft:copy_custom_data",
+            "ops": [
+              {
+                "op": "replace",
+                "source": "tank",
+                "target": "tank"
+              }
+            ],
+            "source": "block_entity"
+          },
           "name": "tconstruct:seared_fuel_tank"
         }
       ],
