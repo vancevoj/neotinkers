@@ -11,7 +11,8 @@
     "TabContentsMixin"
   ],
   "client": [
-    "AbstractWidgetMixin"
+    "AbstractWidgetMixin",
+    "UniformMixin"
   ],
   "injectors": {
     "defaultRequire": 1
