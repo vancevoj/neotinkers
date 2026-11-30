@@ -259,6 +259,16 @@ public final class ProbeMod {
             net.minecraft.nbt.CompoundTag freshData = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, fresh);
             check(lines, "write to a fresh tool lands in tool data and stays", freshData != null && "x".equals(freshData.getString("probe_fresh"))
                     && !fresh.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+            // 1.20.1 tag keys that became components: Unbreakable on a tool (Tinker's Newlife's Durandal), and on a plain item
+            ((net.minecraft.nbt.CompoundTag) getOrCreateTag.invoke(null, fresh)).putBoolean("Unbreakable", true);
+            check(lines, "Unbreakable in a tool's tag makes it unbreakable", fresh.has(net.minecraft.core.component.DataComponents.UNBREAKABLE));
+            net.minecraft.world.item.ItemStack sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            ((net.minecraft.nbt.CompoundTag) getOrCreateTag.invoke(null, sword)).putBoolean("Unbreakable", true);
+            net.minecraft.nbt.CompoundTag swordTag = (net.minecraft.nbt.CompoundTag) getTag.invoke(null, sword);
+            check(lines, "Unbreakable in an item's tag makes it unbreakable", sword.has(net.minecraft.core.component.DataComponents.UNBREAKABLE)
+                    && swordTag.getBoolean("Unbreakable"));
+            swordTag.remove("Unbreakable");
+            check(lines, "removing Unbreakable makes it breakable again", !sword.has(net.minecraft.core.component.DataComponents.UNBREAKABLE));
         } catch (Throwable t) {
             lines.add("FAIL\terror\t" + t);
         }
