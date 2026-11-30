@@ -147,7 +147,7 @@ public final class MetadataTranslator {
                 }
             }
             w.blank().arrayTable("dependencies." + TomlWriter.key(d.of()));
-            w.kv("modId", id);
+            w.kv("modId", ModIdRenames.map(id));
             w.kv("type", depType(d));
             w.kv("versionRange", range == null ? "*" : range);
             if (ordering != null) {

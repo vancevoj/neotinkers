@@ -29,4 +29,11 @@ class MessagesTest {
         assertEquals(0, Messages.compareVersions("7.5", "7.5.0"));
         assertTrue(Messages.compareVersions("7.0.2-beta", "7.0.3") < 0);
     }
+
+    @Test
+    void bySkipChoiceReasons() {
+        assertTrue(Messages.notSupported(java.util.List.of("ticex")).contains("AddonAPI"));
+        assertTrue(Messages.notSupported(java.util.List.of("mysticalagradditions")).contains("8.0.15 or newer"));
+        assertNull(Messages.notSupported(java.util.List.of("tinkers_reforged")));
+    }
 }

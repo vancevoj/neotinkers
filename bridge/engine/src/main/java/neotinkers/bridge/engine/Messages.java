@@ -68,6 +68,22 @@ final class Messages {
                 : "the newest " + name + " for Minecraft 1.21.1 is " + newest) + " (support for it is not planned for now)";
     }
 
+    /** Addons the bridge does not run, by choice, with the reason the player sees (mod id to reason). */
+    private static final java.util.Map<String, String> NOT_SUPPORTED = java.util.Map.of(
+            "ticex", "it is built on AddonAPI's Minecraft 1.20.1 module system, which AddonAPI rewrote for 1.21.1 (support for it is not planned for now)",
+            "mysticalagradditions", "Mystical Agradditions has its own NeoForge version for Minecraft 1.21.1: use Mystical Agradditions 8.0.15 or newer instead of this jar");
+
+    /** The by choice skip reason for any of the addon's mod ids, or null */
+    static String notSupported(java.util.Collection<String> modIds) {
+        for (String id : modIds) {
+            String reason = NOT_SUPPORTED.get(id);
+            if (reason != null) {
+                return reason;
+            }
+        }
+        return null;
+    }
+
     /** Numeric comparison of dotted versions; text after the numbers is ignored. */
     static int compareVersions(String a, String b) {
         String[] x = a.replaceAll("[^0-9.].*$", "").split("\\.");

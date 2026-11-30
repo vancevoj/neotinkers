@@ -215,6 +215,8 @@ final class LegacyMixins {
                 if (simpleName(a.desc).equals("Redirect")) {
                     boolean call = redirectCall(c, handler, a, at, target, bridges);
                     changed |= call || redirectShape(c, handler, a, at, bridges);
+                } else if (simpleName(a.desc).equals("WrapOperation")) {
+                    changed |= redirectCall(c, handler, a, at, target, bridges);
                 }
             }
         }
@@ -449,8 +451,13 @@ final class LegacyMixins {
                 passed[s.newIndex()] = i;
             }
         }
+        // a WrapOperation handler takes the call's arguments, the original operation, then captured locals
+        boolean wrap = simpleName(a.desc).equals("WrapOperation");
+        if (wrap && (hArgs.length <= oldFull.length || !hArgs[oldFull.length].getDescriptor().equals(OPERATION))) {
+            return false;
+        }
         for (int j = 0; j < newFull.length; j++) {
-            if (passed[j] < 0 && newFull[j].getSort() != Type.OBJECT && newFull[j].getSort() != Type.ARRAY) {
+            if (!wrap && passed[j] < 0 && newFull[j].getSort() != Type.OBJECT && newFull[j].getSort() != Type.ARRAY) {
                 return false;
             }
         }
@@ -477,7 +484,7 @@ final class LegacyMixins {
         orig.instructions.add(new MethodInsnNode(newOp, call.newOwner(), call.newName(), call.newDesc(), newOp == Opcodes.INVOKEINTERFACE));
         orig.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
         boolean usesOriginal = false;
-        for (AbstractInsnNode n : handler.instructions.toArray()) {
+        for (AbstractInsnNode n : wrap ? new AbstractInsnNode[0] : handler.instructions.toArray()) {
             if (n instanceof MethodInsnNode mi && mi.name.equals(call.name()) && mi.desc.equals(call.oldDesc())
                     && (mi.getOpcode() == Opcodes.INVOKESTATIC) != oldInstance
                     && (mi.owner.equals(call.owner()) || rules.mapType(mi.owner).equals(rules.mapType(call.owner())))) {
@@ -506,14 +513,17 @@ final class LegacyMixins {
         code.add(new org.objectweb.asm.tree.LdcInsnNode(newFull.length));
         code.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
         for (int j = 0; j < newFull.length; j++) {
-            if (newFull[j].getSort() == Type.OBJECT || newFull[j].getSort() == Type.ARRAY) {
+            if (newFull[j].getSort() == Type.OBJECT || newFull[j].getSort() == Type.ARRAY || wrap) {
                 code.add(new InsnNode(Opcodes.DUP));
                 code.add(new org.objectweb.asm.tree.LdcInsnNode(j));
-                code.add(new VarInsnNode(Opcodes.ALOAD, slots[j]));
+                code.add(new VarInsnNode(newFull[j].getOpcode(Opcodes.ILOAD), slots[j]));
+                box(code, newFull[j]);
                 code.add(new InsnNode(Opcodes.AASTORE));
             }
         }
-        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "swap", "([Ljava/lang/Object;)Ljava/lang/Object;", false));
+        if (!wrap) {
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "swap", "([Ljava/lang/Object;)Ljava/lang/Object;", false));
+        }
         code.add(new VarInsnNode(Opcodes.ASTORE, prev));
         if (!isStatic) {
             code.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -534,16 +544,36 @@ final class LegacyMixins {
         }
         for (int i = newFull.length; i < bArgs.length; i++) {
             code.add(new VarInsnNode(bArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            if (wrap && i == newFull.length) {
+                // the handler's original takes the old arguments: an adapter makes the new call from them
+                StringBuilder map = new StringBuilder();
+                for (int j = 0; j < newFull.length; j++) {
+                    map.append(j == 0 ? "" : ",").append(passed[j]);
+                }
+                code.add(new VarInsnNode(Opcodes.ALOAD, prev));
+                code.add(new org.objectweb.asm.tree.LdcInsnNode(map.toString()));
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "operation", "(Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", false));
+                code.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, OPERATION.substring(1, OPERATION.length() - 1)));
+            }
         }
         int op = isStatic ? Opcodes.INVOKESTATIC : (handler.access & Opcodes.ACC_PRIVATE) != 0 ? Opcodes.INVOKESPECIAL : Opcodes.INVOKEVIRTUAL;
         code.add(new MethodInsnNode(op, c.name, handler.name, handler.desc, false));
         if (ret.getSort() != Type.VOID) {
             code.add(new VarInsnNode(ret.getOpcode(Opcodes.ISTORE), result));
         }
-        code.add(new VarInsnNode(Opcodes.ALOAD, prev));
-        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "restore", "(Ljava/lang/Object;)V", false));
+        if (!wrap) {
+            code.add(new VarInsnNode(Opcodes.ALOAD, prev));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, rt, "restore", "(Ljava/lang/Object;)V", false));
+        }
         if (ret.getSort() != Type.VOID) {
             code.add(new VarInsnNode(ret.getOpcode(Opcodes.ILOAD), result));
+        }
+        // parameter annotations of the captured arguments (@Local) move with them
+        if (handler.visibleParameterAnnotations != null || handler.invisibleParameterAnnotations != null) {
+            b.visibleParameterAnnotations = shiftParams(handler.visibleParameterAnnotations, oldFull.length, newFull.length, bArgs.length);
+            b.invisibleParameterAnnotations = shiftParams(handler.invisibleParameterAnnotations, oldFull.length, newFull.length, bArgs.length);
+            handler.visibleParameterAnnotations = null;
+            handler.invisibleParameterAnnotations = null;
         }
         code.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
         if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a)) {
@@ -560,6 +590,40 @@ final class LegacyMixins {
         bridges.add(b);
         count("mixin redirect given the new call");
         return true;
+    }
+
+    private static final String OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+
+    @SuppressWarnings("unchecked")
+    private static List<AnnotationNode>[] shiftParams(List<AnnotationNode>[] old, int oldFull, int newFull, int count) {
+        if (old == null) {
+            return null;
+        }
+        List<AnnotationNode>[] out = (List<AnnotationNode>[]) new List<?>[count];
+        for (int i = oldFull; i < old.length; i++) {
+            int to = i - oldFull + newFull;
+            if (to < count) {
+                out[to] = old[i];
+            }
+        }
+        return out;
+    }
+
+    private static void box(InsnList code, Type t) {
+        String owner = switch (t.getSort()) {
+            case Type.BOOLEAN -> "java/lang/Boolean";
+            case Type.BYTE -> "java/lang/Byte";
+            case Type.CHAR -> "java/lang/Character";
+            case Type.SHORT -> "java/lang/Short";
+            case Type.INT -> "java/lang/Integer";
+            case Type.LONG -> "java/lang/Long";
+            case Type.FLOAT -> "java/lang/Float";
+            case Type.DOUBLE -> "java/lang/Double";
+            default -> null;
+        };
+        if (owner != null) {
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, owner, "valueOf", "(" + t.getDescriptor() + ")L" + owner + ";", false));
+        }
     }
 
     private boolean atTarget(ClassNode c, AnnotationNode at) {
@@ -600,7 +664,22 @@ final class LegacyMixins {
     /** Applies a method rename rule to a selector (STATIC redirects cannot be followed into the target's code). */
     private Selector renamed(String owner, Selector sel) {
         if (sel.desc == null) {
-            return sel;
+            // a selector by name only: renamed when the 1.21.1 class lacks the name and one rename rule covers it
+            String finalOwner = rules.mapType(owner);
+            List<String> methods = methodsOf.apply(finalOwner);
+            if (methods == null || methods.stream().anyMatch(m -> m.startsWith(sel.name + "("))) {
+                return sel;
+            }
+            MemberRule only = null;
+            for (MemberRule r : rules.methodRules(sel.name)) {
+                if (r.action() == Action.RENAME && ownerMatches(r.owner(), owner)) {
+                    if (only != null && !only.newName().equals(r.newName())) {
+                        return sel;
+                    }
+                    only = r;
+                }
+            }
+            return only == null ? sel : new Selector(sel.owner, only.newName(), null);
         }
         MemberRule r = methodRule(owner, sel.name, sel.desc);
         if (r == null || r.action() != Action.RENAME) {
