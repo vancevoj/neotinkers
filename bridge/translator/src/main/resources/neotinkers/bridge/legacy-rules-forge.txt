@@ -113,6 +113,10 @@ method net/minecraftforge/fml/ModLoadingContext registerConfig (Lnet/minecraftfo
 method net/minecraftforge/fml/ModLoadingContext registerConfig (Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Ljava/lang/String;)V -> static neotinkers/legacy/forge/fml/LegacyConfig register
 # extension points: the display test is ignored, the config screen factory becomes IConfigScreenFactory
 method net/minecraftforge/fml/ModLoadingContext registerExtensionPoint (Ljava/lang/Class;Ljava/util/function/Supplier;)V -> static neotinkers/legacy/forge/fml/LegacyExtensionPoints register
+# IMC is unchanged, but Curios 5 gave players every slot type registered through it and Curios 9 does not: the runtime
+# notes those slot ids and assigns them to players with a data pack (neotinkers.legacy.compat.CuriosLegacySlots)
+method net/minecraftforge/fml/InterModComms sendTo (Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Supplier;)Z -> static neotinkers/legacy/compat/CuriosLegacySlots sendTo
+method net/minecraftforge/fml/InterModComms sendTo (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Supplier;)Z -> static neotinkers/legacy/compat/CuriosLegacySlots sendTo
 
 # event bus: post returned "cancelled", the generic event result is gone (mapped per event by the runtime)
 method net/minecraftforge/eventbus/api/IEventBus post (Lnet/minecraftforge/eventbus/api/Event;)Z -> static neotinkers/legacy/forge/eventbus/LegacyEvents post
