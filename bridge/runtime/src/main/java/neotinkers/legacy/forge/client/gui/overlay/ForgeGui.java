@@ -11,13 +11,14 @@ import net.minecraft.client.gui.GuiGraphics;
  * {@code leftHeight}/{@code rightHeight} bookkeeping, so the runtime copies those two values in before an addon
  * overlay renders and back out afterwards ({@link #render}); the rest delegates to the game's GUI.
  */
-public final class ForgeGui {
+public final class ForgeGui extends Gui {
     private static ForgeGui instance;
 
-    public int leftHeight;
-    public int rightHeight;
+    // leftHeight and rightHeight are Gui's own fields, as on Forge (ForgeGui extended Gui there too, so addon overlays
+    // written as methods taking a Gui receive this)
 
     private ForgeGui() {
+        super(Minecraft.getInstance());
     }
 
     public static ForgeGui get() {
@@ -27,10 +28,37 @@ public final class ForgeGui {
         return instance;
     }
 
+    // the HUD state addons read lives in the game's GUI
+    @Override
+    public net.minecraft.client.gui.components.ChatComponent getChat() {
+        return getGui().getChat();
+    }
+
+    @Override
+    public net.minecraft.client.gui.components.spectator.SpectatorGui getSpectatorGui() {
+        return getGui().getSpectatorGui();
+    }
+
+    @Override
+    public net.minecraft.client.gui.components.PlayerTabOverlay getTabList() {
+        return getGui().getTabList();
+    }
+
+    @Override
+    public net.minecraft.client.gui.components.BossHealthOverlay getBossOverlay() {
+        return getGui().getBossOverlay();
+    }
+
+    @Override
+    public net.minecraft.client.gui.components.DebugScreenOverlay getDebugOverlay() {
+        return getGui().getDebugOverlay();
+    }
+
     public Minecraft getMinecraft() {
         return Minecraft.getInstance();
     }
 
+    @Override
     public Font getFont() {
         return Minecraft.getInstance().font;
     }
@@ -80,6 +108,7 @@ public final class ForgeGui {
         return mc.gameMode != null && mc.gameMode.canHurtPlayer() && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player;
     }
 
+    @Override
     public int getGuiTicks() {
         return Minecraft.getInstance().gui.getGuiTicks();
     }

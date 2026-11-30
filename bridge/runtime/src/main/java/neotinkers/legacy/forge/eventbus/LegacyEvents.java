@@ -53,6 +53,13 @@ public final class LegacyEvents {
         try {
             bus.register(target);
         } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Cannot register listeners for abstract class")) {
+                // a listener takes a parent event Forge allowed (PlayerInteractEvent): each method on its own
+                for (java.lang.reflect.Method m : eligible) {
+                    addListener(bus, isClass ? null : target, m);
+                }
+                return;
+            }
             if (e.getMessage() == null || !e.getMessage().contains(NO_LISTENERS)) {
                 throw e;
             }
@@ -87,7 +94,53 @@ public final class LegacyEvents {
                 throw new RuntimeException(t);
             }
         };
-        bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) params[0], consumer);
+        for (Class<?> type : listenerTypes(params[0])) {
+            bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) type, consumer);
+        }
+    }
+
+    private static volatile java.util.Map<String, java.util.List<String>> abstractEvents;
+
+    /**
+     * The event types a listener for this type receives: Forge let listeners take a parent event (PlayerInteractEvent)
+     * and get every subclass; NeoForge refuses abstract event types, so such a listener is added for each concrete
+     * subclass (NeoForge 21.1's, from abstract-events.txt). Subclasses that cannot load here (client events on a
+     * dedicated server) are skipped.
+     */
+    static java.util.List<Class<?>> listenerTypes(Class<?> type) {
+        if (!java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+            return java.util.List.of(type);
+        }
+        java.util.Map<String, java.util.List<String>> table = abstractEvents;
+        if (table == null) {
+            table = new java.util.HashMap<>();
+            try (java.io.InputStream in = LegacyEvents.class.getResourceAsStream("abstract-events.txt")) {
+                if (in != null) {
+                    for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                        String[] t = line.trim().split(" ");
+                        if (t.length > 1 && !t[0].startsWith("#")) {
+                            table.put(t[0], java.util.List.of(java.util.Arrays.copyOfRange(t, 1, t.length)));
+                        }
+                    }
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            abstractEvents = table;
+        }
+        java.util.List<String> subclasses = table.get(type.getName());
+        if (subclasses == null) {
+            return java.util.List.of(type);
+        }
+        java.util.List<Class<?>> out = new java.util.ArrayList<>();
+        for (String name : subclasses) {
+            try {
+                out.add(Class.forName(name, false, type.getClassLoader()));
+            } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
+                // not on this side
+            }
+        }
+        return out;
     }
 
     /** {@code IEventBus.post(Event)}: true when the event was cancelled. */

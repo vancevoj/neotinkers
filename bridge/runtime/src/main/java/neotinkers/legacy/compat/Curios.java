@@ -51,4 +51,95 @@ public final class Curios {
             throw new IllegalStateException("not a Curios slot context: " + slotContext, e);
         }
     }
+
+    private static LazyOptional<Object> lazy(Object optional) {
+        Optional<?> o = (Optional<?>) optional;
+        if (o == null || o.isEmpty()) {
+            return LazyOptional.empty();
+        }
+        Object value = o.get();
+        return LazyOptional.of(() -> value);
+    }
+
+    /** 1.20.1 slot modifiers were named by UUID, Curios 9 names them by id: the same id for the same UUID */
+    static net.minecraft.resources.ResourceLocation modifierId(UUID uuid) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neotinkers_legacy", uuid.toString());
+    }
+
+    /** {@code CuriosApi.getCuriosHelper().getCuriosHandler(entity)}: a LazyOptional on 1.20.1, an Optional in Curios 9 */
+    public static LazyOptional<Object> getCuriosHandler(Object helper, LivingEntity entity) {
+        try {
+            return lazy(helper.getClass().getMethod("getCuriosHandler", LivingEntity.class).invoke(helper, entity));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios helper has no getCuriosHandler(LivingEntity)", e);
+        }
+    }
+
+    /** {@code CuriosApi.getCurio(stack)} */
+    public static LazyOptional<Object> getCurio(net.minecraft.world.item.ItemStack stack) {
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi", true, Curios.class.getClassLoader());
+            return lazy(api.getMethod("getCurio", net.minecraft.world.item.ItemStack.class).invoke(null, stack));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios has no getCurio(ItemStack)", e);
+        }
+    }
+
+    /** {@code handler.removeSlotModifier(slot, uuid)}: by id in Curios 9 */
+    public static void removeSlotModifier(Object handler, String slot, UUID uuid) {
+        try {
+            handler.getClass().getMethod("removeSlotModifier", String.class, net.minecraft.resources.ResourceLocation.class).invoke(handler, slot, modifierId(uuid));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios handler has no removeSlotModifier(String, ResourceLocation)", e);
+        }
+    }
+
+    /**
+     * {@code helper.addSlotModifier(map, slot, uuid, amount, operation)}: Curios 9 adds the slot attribute modifier to a
+     * map keyed by attribute holders; it is copied into the 1.20.1 map keyed by attributes.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addSlotModifier(Object helper, com.google.common.collect.Multimap map, String slot, UUID uuid, double amount,
+                                       net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi", true, Curios.class.getClassLoader());
+            com.google.common.collect.Multimap holders = com.google.common.collect.LinkedHashMultimap.create();
+            api.getMethod("addSlotModifier", com.google.common.collect.Multimap.class, String.class, net.minecraft.resources.ResourceLocation.class,
+                    double.class, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.class).invoke(null, holders, slot, modifierId(uuid), amount, operation);
+            // registered attributes go in as attributes (the 1.20.1 map type); Curios' own slot attributes keep their holder
+            holders.forEach((k, v) -> map.put(k instanceof net.minecraft.core.Holder.Reference<?> h ? h.value() : k, v));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios has no addSlotModifier(Multimap, String, ResourceLocation, double, Operation)", e);
+        }
+    }
+
+    /** The UUID Curios 5 handed to getAttributeModifiers for a slot */
+    public static UUID slotUuid(top.theillusivec4.curios.api.SlotContext slotContext) {
+        return getSlotUuid(slotContext);
+    }
+
+    /** A 1.20.1 slot modifier UUID as Curios 9's modifier id */
+    public static net.minecraft.resources.ResourceLocation modifierIdOf(UUID uuid) {
+        return modifierId(uuid);
+    }
+
+    /** 1.20.1 curio modifiers keyed by attribute, as Curios 9 wants them (keyed by attribute holder) */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.collect.Multimap toHolderModifiers(com.google.common.collect.Multimap modifiers) {
+        com.google.common.collect.Multimap out = com.google.common.collect.LinkedHashMultimap.create();
+        if (modifiers != null) {
+            modifiers.forEach((k, v) -> out.put(k instanceof net.minecraft.world.entity.ai.attributes.Attribute a ? neotinkers.legacy.mc.LegacyAttributes.holder(a) : k, v));
+        }
+        return out;
+    }
+
+    /** Curios 9 curio modifiers keyed by holder, for a 1.20.1 super call (keyed by attribute) */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.collect.Multimap toAttributeModifiers(com.google.common.collect.Multimap modifiers) {
+        com.google.common.collect.Multimap out = com.google.common.collect.LinkedHashMultimap.create();
+        if (modifiers != null) {
+            modifiers.forEach((k, v) -> out.put(k instanceof net.minecraft.core.Holder.Reference<?> h ? h.value() : k, v));
+        }
+        return out;
+    }
 }

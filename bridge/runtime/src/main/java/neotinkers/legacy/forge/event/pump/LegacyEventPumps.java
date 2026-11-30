@@ -45,6 +45,25 @@ public final class LegacyEventPumps {
         bus.addListener(EventPriority.NORMAL, false, LevelTickEvent.Post.class,
                 e -> bus.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide()), Phase.END, e.getLevel(), e::hasTime)));
 
+        // PlayerSleepInBedEvent from CanPlayerSleepEvent: a problem a listener sets is the sleep problem
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent.class, e -> {
+            neotinkers.legacy.forge.event.entity.player.PlayerSleepInBedEvent legacy =
+                    bus.post(new neotinkers.legacy.forge.event.entity.player.PlayerSleepInBedEvent(e.getEntity(), e.getPos()));
+            if (legacy.getResultStatus() != null) {
+                e.setProblem(legacy.getResultStatus());
+            }
+        });
+        // EntityItemPickupEvent from ItemEntityPickupEvent.Pre: cancelled stops the pickup, ALLOW forces it
+        bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre.class, e -> {
+            neotinkers.legacy.forge.event.entity.player.EntityItemPickupEvent legacy =
+                    bus.post(new neotinkers.legacy.forge.event.entity.player.EntityItemPickupEvent(e.getPlayer(), e.getItemEntity()));
+            if (legacy.isCanceled()) {
+                e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+            } else if (neotinkers.legacy.forge.eventbus.LegacyEvents.getResult(legacy) == neotinkers.legacy.forge.eventbus.api.EventResult.ALLOW) {
+                e.setCanPickup(net.neoforged.neoforge.common.util.TriState.TRUE);
+            }
+        });
+
         // recipes decoded by 1.20.1 serializers get their real ids once the recipe manager has loaded (start and /reload)
         bus.addListener(EventPriority.NORMAL, false, net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 e -> neotinkers.legacy.mc.LegacyRecipeCodecs.fixIds(e.getServer().getRecipeManager()));

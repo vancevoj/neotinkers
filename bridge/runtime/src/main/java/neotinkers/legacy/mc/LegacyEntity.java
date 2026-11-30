@@ -616,4 +616,55 @@ public final class LegacyEntity {
     public static void setTame(net.minecraft.world.entity.TamableAnimal animal, boolean tame) {
         animal.setTame(tame, true);
     }
+
+    // --- dimension change: a DimensionTransition in 1.21.1, a level and a teleporter on Forge ---
+    public static net.minecraft.server.level.ServerLevel transitionLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
+        return transition.newLevel();
+    }
+
+    public static neotinkers.legacy.forge.common.util.ITeleporter teleporterOf(net.minecraft.world.level.portal.DimensionTransition transition) {
+        return new neotinkers.legacy.forge.common.util.ITeleporter.Of(transition);
+    }
+
+    /** super.changeDimension(level, teleporter): the transition the teleporter stands for */
+    public static net.minecraft.world.level.portal.DimensionTransition transitionOf(neotinkers.legacy.forge.common.util.ITeleporter teleporter) {
+        net.minecraft.world.level.portal.DimensionTransition transition = teleporter == null ? null : teleporter.neotinkers$transition();
+        if (transition == null) {
+            throw new IllegalStateException("a teleporter made by an addon cannot move an entity in 1.21.1: " + teleporter);
+        }
+        return transition;
+    }
+
+    public static net.minecraft.world.level.Level level(Object entity) {
+        return ((Entity) entity).level();
+    }
+
+    // --- passenger position: 1.20.1 riding offset plus the rider's own offset, 1.21.1 attachment points ---
+    private static final ThreadLocal<Entity> PASSENGER = new ThreadLocal<>();
+
+    public static void stashPassenger(Entity passenger) {
+        PASSENGER.set(passenger);
+    }
+
+    /**
+     * The attachment point that puts the rider where 1.20.1 put it: vehicle y + riding offset + the rider's 1.20.1 riding
+     * offset (players -0.35, other entities 0), and 1.21.1 subtracts the rider's vehicle attachment again.
+     */
+    public static net.minecraft.world.phys.Vec3 passengerAttachment(double ridingOffset) {
+        Entity passenger = PASSENGER.get();
+        PASSENGER.remove();
+        double y = ridingOffset;
+        if (passenger != null) {
+            y += passenger instanceof net.minecraft.world.entity.player.Player ? -0.35 : 0.0;
+            Entity vehicle = passenger.getVehicle();
+            if (vehicle != null) {
+                y += passenger.getVehicleAttachmentPoint(vehicle).y;
+            }
+        }
+        return new net.minecraft.world.phys.Vec3(0.0, y, 0.0);
+    }
+
+    public static double ridingOffsetOf(net.minecraft.world.phys.Vec3 attachment) {
+        return attachment.y;
+    }
 }

@@ -21,6 +21,7 @@ public final class LegacyRuntime {
         // JSON More 1.20.1's Tinkers and Mantle parts (fluid tanks, copper cans, books, material stat types) for 1.20.1
         // JSON Things addons; JSON More 1.21.1 dropped them. Only when JSON Things is installed (the class names it).
         modBus.addListener(neotinkers.legacy.mc.LegacyBlockEntityTypes::onAddBlocks);
+        neotinkers.legacy.mc.LegacyJukeboxSongs.init(modBus);
         if (net.neoforged.fml.ModList.get().isLoaded("jsonthings")) {
             neotinkers.legacy.compat.jsonmore.JsonMoreTinkers.init(modBus);
         }
