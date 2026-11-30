@@ -70,6 +70,7 @@ public final class ProbeMod {
             write(out.resolve("tinkers.txt"), tinkers());
             write(out.resolve("packs.txt"), new ArrayList<>(server.getPackRepository().getSelectedIds()));
             write(out.resolve("mods.txt"), mods());
+            write(out.resolve("legacy-tool-tag.txt"), legacyToolTag(server));
             Files.writeString(out.resolve("DONE"), "ok\n");
         } catch (Throwable t) {
             try {
@@ -191,6 +192,81 @@ public final class ProbeMod {
             }
         }
         return lines;
+    }
+
+    /**
+     * A 1.20.1 addon writing to a Tinkers tool's item tag through the bridge (getOrCreateTag().put..., and a nested
+     * write into tic_persistent, as on Forge): the write lands in Neo Tinkers' tool data, a copy taken before stays as it
+     * was, Neo Tinkers' own tool writes keep it, and it survives saving, loading and the network codec. Reached by
+     * reflection (the bridge runtime and Neo Tinkers' tool data are not compile dependencies of the probe).
+     */
+    private static List<String> legacyToolTag(MinecraftServer server) {
+        List<String> lines = new ArrayList<>();
+        try {
+            ClassLoader cl = ProbeMod.class.getClassLoader();
+            Class<?> legacy = Class.forName("neotinkers.legacy.mc.LegacyItemStack", true, cl);
+            java.lang.reflect.Method getOrCreateTag = legacy.getMethod("getOrCreateTag", net.minecraft.world.item.ItemStack.class);
+            java.lang.reflect.Method getTag = legacy.getMethod("getTag", net.minecraft.world.item.ItemStack.class);
+            Class<?> toolData = Class.forName("slimeknights.tconstruct.library.tools.nbt.ToolDataComponents", true, cl);
+            java.lang.reflect.Method dataOf = toolData.getMethod("getTag", net.minecraft.world.item.ItemStack.class);
+            Class<?> toolStack = Class.forName("slimeknights.tconstruct.library.tools.nbt.ToolStack", true, cl);
+            java.lang.reflect.Method from = toolStack.getMethod("from", net.minecraft.world.item.ItemStack.class);
+            java.lang.reflect.Method setDamage = toolStack.getMethod("setDamage", int.class);
+
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(
+                    BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("tconstruct", "pickaxe")));
+            from.invoke(null, stack); // gives the tool its tool data, as any Tinkers code touching it does
+            net.minecraft.world.item.ItemStack before = stack.copy();
+
+            net.minecraft.nbt.CompoundTag tag = (net.minecraft.nbt.CompoundTag) getOrCreateTag.invoke(null, stack);
+            tag.putString("probe_key", "written");
+            net.minecraft.nbt.CompoundTag persistent = tag.getCompound("tic_persistent");
+            persistent.putInt("probe_level", 3);
+            tag.put("tic_persistent", persistent);
+
+            net.minecraft.nbt.CompoundTag data = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, stack);
+            check(lines, "write lands in tool data", data != null && "written".equals(data.getString("probe_key"))
+                    && data.getCompound("tic_persistent").getInt("probe_level") == 3);
+            net.minecraft.nbt.CompoundTag beforeData = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, before);
+            check(lines, "copy taken before is unchanged", beforeData == null || !beforeData.contains("probe_key"));
+            check(lines, "stack differs from the copy (slot sync sees it)", !net.minecraft.world.item.ItemStack.isSameItemSameComponents(before, stack));
+            net.minecraft.nbt.CompoundTag read = (net.minecraft.nbt.CompoundTag) getTag.invoke(null, stack);
+            check(lines, "legacy read sees the write", read != null && "written".equals(read.getString("probe_key")));
+
+            Object tool = from.invoke(null, stack);
+            setDamage.invoke(tool, 5);
+            net.minecraft.nbt.CompoundTag afterTool = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, stack);
+            check(lines, "Neo Tinkers' tool write keeps it", "written".equals(afterTool.getString("probe_key"))
+                    && afterTool.getCompound("tic_persistent").getInt("probe_level") == 3);
+            lines.add("info\tafter tool write: damage=" + stack.getDamageValue() + " tool data=" + afterTool);
+
+            net.minecraft.nbt.Tag saved = stack.save(server.registryAccess());
+            net.minecraft.world.item.ItemStack loaded = net.minecraft.world.item.ItemStack.parse(server.registryAccess(), saved).orElseThrow();
+            net.minecraft.nbt.CompoundTag loadedData = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, loaded);
+            check(lines, "survives save and load", loadedData != null && "written".equals(loadedData.getString("probe_key"))
+                    && loadedData.getCompound("tic_persistent").getInt("probe_level") == 3);
+
+            net.minecraft.network.RegistryFriendlyByteBuf buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+            net.minecraft.world.item.ItemStack.STREAM_CODEC.encode(buf, stack);
+            net.minecraft.world.item.ItemStack synced = net.minecraft.world.item.ItemStack.STREAM_CODEC.decode(buf);
+            net.minecraft.nbt.CompoundTag syncedData = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, synced);
+            check(lines, "survives the network codec", syncedData != null && "written".equals(syncedData.getString("probe_key")));
+            // a fresh tool with no data yet: the tag starts as its tool data
+            net.minecraft.world.item.ItemStack fresh = new net.minecraft.world.item.ItemStack(stack.getItem());
+            ((net.minecraft.nbt.CompoundTag) getOrCreateTag.invoke(null, fresh)).putString("probe_fresh", "x");
+            Object freshTool = from.invoke(null, fresh);
+            setDamage.invoke(freshTool, 0);
+            net.minecraft.nbt.CompoundTag freshData = (net.minecraft.nbt.CompoundTag) dataOf.invoke(null, fresh);
+            check(lines, "write to a fresh tool lands in tool data and stays", freshData != null && "x".equals(freshData.getString("probe_fresh"))
+                    && !fresh.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+        } catch (Throwable t) {
+            lines.add("FAIL\terror\t" + t);
+        }
+        return lines;
+    }
+
+    private static void check(List<String> lines, String what, boolean ok) {
+        lines.add((ok ? "ok" : "FAIL") + "\t" + what);
     }
 
     private static List<String> tinkers() {
