@@ -846,3 +846,22 @@ unfinal com/mojang/blaze3d/shaders/Uniform setMat4x3 (FFFFFFFFFFFF)V -> neotinke
 unfinal com/mojang/blaze3d/shaders/Uniform setMat4x4 (FFFFFFFFFFFFFFFF)V -> neotinkers/legacy/mc/client/LegacyUniformSetters neotinkers$setMat4x4 super neotinkers/legacy/mc/client/LegacyUniforms setMat4x4
 unfinal com/mojang/blaze3d/shaders/Uniform set (Lorg/joml/Matrix4f;)V -> neotinkers/legacy/mc/client/LegacyUniformSetters neotinkers$set super neotinkers/legacy/mc/client/LegacyUniforms set
 unfinal com/mojang/blaze3d/shaders/Uniform set (Lorg/joml/Matrix3f;)V -> neotinkers/legacy/mc/client/LegacyUniformSetters neotinkers$set super neotinkers/legacy/mc/client/LegacyUniforms set
+# 1.20.1 vertex format elements and formats: elements moved to VertexFormatElement, formats are built with a builder
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_POSITION Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement POSITION Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_COLOR Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement COLOR Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_UV0 Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement UV0 Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_UV1 Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement UV1 Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_UV2 Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement UV2 Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_NORMAL Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> com/mojang/blaze3d/vertex/VertexFormatElement NORMAL Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat ELEMENT_PADDING Lcom/mojang/blaze3d/vertex/VertexFormatElement; -> neotinkers/legacy/mc/client/LegacyVertexFormats PADDING Lcom/mojang/blaze3d/vertex/VertexFormatElement;
+field com/mojang/blaze3d/vertex/DefaultVertexFormat POSITION_COLOR_TEX Lcom/mojang/blaze3d/vertex/VertexFormat; -> com/mojang/blaze3d/vertex/DefaultVertexFormat POSITION_TEX_COLOR Lcom/mojang/blaze3d/vertex/VertexFormat;
+method net/minecraft/client/renderer/GameRenderer getPositionColorTexShader ()Lnet/minecraft/client/renderer/ShaderInstance; -> getPositionTexColorShader
+new com/mojang/blaze3d/vertex/VertexFormat (Lcom/google/common/collect/ImmutableMap;)V -> static neotinkers/legacy/mc/client/LegacyVertexFormats format
+method com/mojang/blaze3d/vertex/VertexFormat getElements ()Lcom/google/common/collect/ImmutableList; -> static neotinkers/legacy/mc/client/LegacyVertexFormats elements
+method com/mojang/blaze3d/vertex/VertexFormat getOffset (I)I -> static neotinkers/legacy/mc/client/LegacyVertexFormats offset
+new com/mojang/blaze3d/vertex/VertexFormatElement (ILcom/mojang/blaze3d/vertex/VertexFormatElement$Type;Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage;I)V -> static neotinkers/legacy/mc/client/LegacyVertexFormats element
+method com/mojang/blaze3d/vertex/VertexFormatElement getElementCount ()I -> count
+method com/mojang/blaze3d/vertex/VertexFormatElement getType ()Lcom/mojang/blaze3d/vertex/VertexFormatElement$Type; -> type
+method com/mojang/blaze3d/vertex/VertexFormatElement getUsage ()Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage; -> usage
+method com/mojang/blaze3d/vertex/VertexFormatElement getIndex ()I -> index
+method com/mojang/blaze3d/vertex/VertexFormatElement$Type getSize ()I -> size

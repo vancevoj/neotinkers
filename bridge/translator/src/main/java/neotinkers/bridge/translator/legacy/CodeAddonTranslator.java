@@ -384,7 +384,7 @@ public final class CodeAddonTranslator {
         ClassNode n = new ClassNode();
         new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE);
         List<String> targets = LegacyRewriter.mixinTargets(n);
-        return !targets.isEmpty() && targets.stream().allMatch(t -> t.startsWith("net/minecraft/client/"));
+        return !targets.isEmpty() && targets.stream().allMatch(t -> t.startsWith("net/minecraft/client/") || t.startsWith("net/neoforged/neoforge/client/"));
     }
 
     /**
