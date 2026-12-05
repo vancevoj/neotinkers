@@ -55,7 +55,8 @@ public class MaterialsCraftingExtension<T extends CraftingRecipe & MaterialsCraf
   protected int[] getMaterialSlots(T recipe) {
     // only the single part case has focus links
     if (recipe.getPartCount() == 1) {
-      return getMaterialSlots(recipe, recipe.getParts().get(0));
+      int[] slots = getMaterialSlots(recipe, recipe.getParts().get(0));
+      return slots.length > 0 ? slots : null;
     }
     return null;
   }
@@ -148,6 +149,10 @@ public class MaterialsCraftingExtension<T extends CraftingRecipe & MaterialsCraf
         List<int[]> partSlots = getPartSlots(recipe);
         List<MaterialVariantId> variants = new ArrayList<>(partSlots.size());
         for (int[] partSlot : partSlots) {
+          // part not found in the grid, nothing to read the material from
+          if (partSlot.length == 0) {
+            return;
+          }
           ItemStack stack = recipeSlots.get(MantleJEIConstants.getCraftingIndex(partSlot[0], width, height)).getDisplayedItemStack().orElse(ItemStack.EMPTY);
           variants.add(MaterialRecipeCache.getMaterial(stack));
         }
