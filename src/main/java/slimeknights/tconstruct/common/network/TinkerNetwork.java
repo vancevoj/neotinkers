@@ -57,9 +57,10 @@ public class TinkerNetwork extends NetworkWrapper {
    * 3: 3.11.2+ - lost track of how much changed but its a lot
    * 4: 3.12.0 - many internal changes with slimesuit and alike
    * 5: 3.12.1 - new recipe formats
+   * 6: Neo Tinkers' v38 - shaped material recipes send parts as indices into the grid ingredients
    */
   private TinkerNetwork() {
-    super(TConstruct.getResource("network"), "5");
+    super(TConstruct.getResource("network"), "6");
   }
 
   /** Gets the instance of the network */
