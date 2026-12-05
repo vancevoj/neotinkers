@@ -1,7 +1,12 @@
 package slimeknights.tconstruct.library.recipe.material;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.MapLike;
+import com.mojang.serialization.RecordBuilder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,16 +32,20 @@ import slimeknights.tconstruct.tables.TinkerTables;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Shaped recipe with a number of {@link slimeknights.tconstruct.library.recipe.ingredient.MaterialIngredient} and
  * {@link slimeknights.tconstruct.library.recipe.ingredient.MaterialValueIngredient} to set the materials of the result.
  */
 public class ShapedMaterialsRecipe extends ShapedRecipe implements MaterialsCraftingTableRecipe {
-  /** Map codec for the recipe, JSON matches vanilla shaped recipes with the added parts and extra materials */
-  public static final MapCodec<ShapedMaterialsRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
+  /** Codec for the recipe fields. Parts decode as separate copies of their key ingredients, {@link #MAP_CODEC} links them back. */
+  private static final MapCodec<ShapedMaterialsRecipe> FIELDS_CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
     Recipe.CommonInfo.MAP_CODEC.forGetter(r -> r.commonInfo),
     CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(r -> r.bookInfo),
     ShapedRecipePattern.MAP_CODEC.forGetter(r -> r.pattern),
@@ -44,15 +53,33 @@ public class ShapedMaterialsRecipe extends ShapedRecipe implements MaterialsCraf
     Ingredient.CODEC.listOf().fieldOf("parts").forGetter(r -> r.parts),
     Serializer.EXTRA_MATERIALS.optionalFieldOf(Serializer.EXTRA_MATERIALS_KEY, List.of()).forGetter(r -> r.extraMaterials)
   ).apply(inst, ShapedMaterialsRecipe::new));
-  /** Stream codec for the recipe */
-  public static final StreamCodec<RegistryFriendlyByteBuf,ShapedMaterialsRecipe> STREAM_CODEC = StreamCodec.composite(
-    Recipe.CommonInfo.STREAM_CODEC, r -> r.commonInfo,
-    CraftingRecipe.CraftingBookInfo.STREAM_CODEC, r -> r.bookInfo,
-    ShapedRecipePattern.STREAM_CODEC, r -> r.pattern,
-    ItemStackTemplate.STREAM_CODEC, r -> r.result,
-    Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), r -> r.parts,
-    Serializer.EXTRA_MATERIALS_STREAM, r -> r.extraMaterials,
-    ShapedMaterialsRecipe::new);
+  /**
+   * Map codec for the recipe, JSON matches vanilla shaped recipes with the added parts and extra materials.
+   * On 1.20.1 parts were named by key symbol, so each part was the same ingredient instance as its slots in the grid, and the
+   * JEI extension finds the part slots by that identity. This format writes each part in full, so after decoding, each part is
+   * swapped for the key ingredient it was written from.
+   */
+  public static final MapCodec<ShapedMaterialsRecipe> MAP_CODEC = new MapCodec<>() {
+    @Override
+    public <T> Stream<T> keys(DynamicOps<T> ops) {
+      return FIELDS_CODEC.keys(ops);
+    }
+
+    @Override
+    public <T> DataResult<ShapedMaterialsRecipe> decode(DynamicOps<T> ops, MapLike<T> input) {
+      return FIELDS_CODEC.decode(ops, input).map(recipe -> linkParts(ops, input, recipe));
+    }
+
+    @Override
+    public <T> RecordBuilder<T> encode(ShapedMaterialsRecipe recipe, DynamicOps<T> ops, RecordBuilder<T> prefix) {
+      return FIELDS_CODEC.encode(recipe, ops, prefix);
+    }
+  };
+  /**
+   * Stream codec for the recipe. Like 1.20.1, each distinct ingredient is sent once and the grid slots and parts refer to it by
+   * index, so parts keep sharing instances with the grid on the client.
+   */
+  public static final StreamCodec<RegistryFriendlyByteBuf,ShapedMaterialsRecipe> STREAM_CODEC = StreamCodec.of(ShapedMaterialsRecipe::toNetwork, ShapedMaterialsRecipe::fromNetwork);
 
   /** List of tool parts to search for in the final recipe */
   @Getter
@@ -120,6 +147,105 @@ public class ShapedMaterialsRecipe extends ShapedRecipe implements MaterialsCraf
       parts.add(ingredient);
     }
     return List.copyOf(parts);
+  }
+
+  /** Swaps each decoded part for the key ingredient written with the same JSON, so parts share instances with the grid */
+  private static <T> ShapedMaterialsRecipe linkParts(DynamicOps<T> ops, MapLike<T> input, ShapedMaterialsRecipe recipe) {
+    Map<Character,Ingredient> key = recipe.pattern.data.map(ShapedRecipePattern.Data::key).orElse(null);
+    T rawKey = input.get("key");
+    T rawPartList = input.get("parts");
+    if (key == null || rawKey == null || rawPartList == null) {
+      return recipe;
+    }
+    List<T> rawParts = ops.getStream(rawPartList).result().map(Stream::toList).orElse(List.of());
+    List<Pair<T,T>> rawEntries = ops.getMapValues(rawKey).result().map(Stream::toList).orElse(List.of());
+    if (rawParts.size() != recipe.parts.size()) {
+      return recipe;
+    }
+    List<Ingredient> parts = new ArrayList<>(rawParts.size());
+    boolean linked = false;
+    for (int i = 0; i < rawParts.size(); i++) {
+      Ingredient part = recipe.parts.get(i);
+      for (Pair<T,T> entry : rawEntries) {
+        if (rawParts.get(i).equals(entry.getSecond())) {
+          String symbol = ops.getStringValue(entry.getFirst()).result().orElse("");
+          Ingredient keyIngredient = symbol.length() == 1 ? key.get(symbol.charAt(0)) : null;
+          if (keyIngredient != null) {
+            part = keyIngredient;
+            linked = true;
+          }
+          break;
+        }
+      }
+      parts.add(part);
+    }
+    if (!linked) {
+      return recipe;
+    }
+    return new ShapedMaterialsRecipe(recipe.commonInfo, recipe.bookInfo, recipe.pattern, recipe.result, List.copyOf(parts), recipe.extraMaterials);
+  }
+
+  /** Writes the recipe to the network, see {@link #STREAM_CODEC} */
+  private static void toNetwork(RegistryFriendlyByteBuf buffer, ShapedMaterialsRecipe recipe) {
+    Recipe.CommonInfo.STREAM_CODEC.encode(buffer, recipe.commonInfo);
+    CraftingRecipe.CraftingBookInfo.STREAM_CODEC.encode(buffer, recipe.bookInfo);
+    ShapedRecipePattern pattern = recipe.pattern;
+    buffer.writeVarInt(pattern.width());
+    buffer.writeVarInt(pattern.height());
+    // index every distinct ingredient instance, grid first, then any part not in the grid
+    List<Ingredient> distinct = new ArrayList<>();
+    Map<Ingredient,Integer> indices = new IdentityHashMap<>();
+    Function<Ingredient,Integer> add = ingredient -> {
+      distinct.add(ingredient);
+      return distinct.size() - 1;
+    };
+    for (Optional<Ingredient> slot : pattern.ingredients()) {
+      slot.ifPresent(ingredient -> indices.computeIfAbsent(ingredient, add));
+    }
+    for (Ingredient part : recipe.parts) {
+      indices.computeIfAbsent(part, add);
+    }
+    buffer.writeVarInt(distinct.size());
+    for (Ingredient ingredient : distinct) {
+      Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, ingredient);
+    }
+    // grid slots are 0 when empty, otherwise one more than the ingredient index
+    for (Optional<Ingredient> slot : pattern.ingredients()) {
+      buffer.writeVarInt(slot.map(ingredient -> indices.get(ingredient) + 1).orElse(0));
+    }
+    ItemStackTemplate.STREAM_CODEC.encode(buffer, recipe.result);
+    buffer.writeVarInt(recipe.parts.size());
+    for (Ingredient part : recipe.parts) {
+      buffer.writeVarInt(indices.get(part));
+    }
+    Serializer.EXTRA_MATERIALS_STREAM.encode(buffer, recipe.extraMaterials);
+  }
+
+  /** Reads the recipe from the network, see {@link #STREAM_CODEC} */
+  private static ShapedMaterialsRecipe fromNetwork(RegistryFriendlyByteBuf buffer) {
+    Recipe.CommonInfo commonInfo = Recipe.CommonInfo.STREAM_CODEC.decode(buffer);
+    CraftingRecipe.CraftingBookInfo bookInfo = CraftingRecipe.CraftingBookInfo.STREAM_CODEC.decode(buffer);
+    int width = buffer.readVarInt();
+    int height = buffer.readVarInt();
+    int size = buffer.readVarInt();
+    List<Ingredient> distinct = new ArrayList<>(size);
+    for (int i = 0; i < size; i++) {
+      distinct.add(Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
+    }
+    List<Optional<Ingredient>> ingredients = new ArrayList<>(width * height);
+    for (int i = 0; i < width * height; i++) {
+      int index = buffer.readVarInt();
+      ingredients.add(index == 0 ? Optional.empty() : Optional.of(distinct.get(index - 1)));
+    }
+    ShapedRecipePattern pattern = new ShapedRecipePattern(width, height, ingredients, Optional.empty());
+    ItemStackTemplate result = ItemStackTemplate.STREAM_CODEC.decode(buffer);
+    int partCount = buffer.readVarInt();
+    List<Ingredient> parts = new ArrayList<>(partCount);
+    for (int i = 0; i < partCount; i++) {
+      parts.add(distinct.get(buffer.readVarInt()));
+    }
+    List<MaterialVariantId> extraMaterials = Serializer.EXTRA_MATERIALS_STREAM.decode(buffer);
+    return new ShapedMaterialsRecipe(commonInfo, bookInfo, pattern, result, List.copyOf(parts), extraMaterials);
   }
 
   @Override

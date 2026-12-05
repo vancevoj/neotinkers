@@ -17,9 +17,9 @@ public class ShapedMaterialsExtension extends MaterialsCraftingExtension<ShapedM
 
   @Override
   protected int[] getMaterialSlots(ShapedMaterialsRecipe recipe, Ingredient part) {
-    // parts are serialized separately from the pattern, so a decoded recipe has equal but not identical ingredients
+    // parts are the same instances as their grid ingredients, see ShapedMaterialsRecipe.MAP_CODEC
     List<Optional<Ingredient>> inputs = recipe.getIngredients();
-    return IntStream.range(0, inputs.size()).filter(i -> inputs.get(i).filter(part::equals).isPresent()).toArray();
+    return IntStream.range(0, inputs.size()).filter(i -> inputs.get(i).filter(ingredient -> ingredient == part).isPresent()).toArray();
   }
 
   @Override
