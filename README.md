@@ -52,7 +52,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Advanced-Materials | 3.0.0-beta.3 | needs Tinkers' Advanced and EtSTLib; its Mekanism, Thermal and Industrial Foregoing fluids register only with those mods, so their recipes and bucket models fail without them, as on Forge |
 | Tinkers' Analyzer | 0.1 alpha 1 | |
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
-| Tinkers' Better Combat | 0.14 | |
+| Tinker and Better Combat | 0.14 | |
 | Tinkers' Bounce Pad | 1.5.0 | |
 | Tinkers' Compatibility | 2.1.0 | works with Curios too; its parts for other mods need those mods, and some of its recipes for mods that are not installed fail, as on Forge. Uses the same mod id as TCompat, so only one of the two can be installed, as on Forge |
 | Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
