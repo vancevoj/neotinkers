@@ -148,7 +148,16 @@ public class MaterialsCraftingExtension<T extends CraftingRecipe & MaterialsCraf
         List<int[]> partSlots = getPartSlots(recipe);
         List<MaterialVariantId> variants = new ArrayList<>(partSlots.size());
         for (int[] partSlot : partSlots) {
-          ItemStack stack = recipeSlots.get(MantleJEIConstants.getCraftingIndex(partSlot[0], width, height)).getDisplayedItemStack().orElse(ItemStack.EMPTY);
+          // A part can be absent while JEI is updating, or if its ingredient cannot be mapped to the pattern.
+          // Leave the plain result alone instead of indexing an empty slot list or assigning materials out of order.
+          if (partSlot.length == 0) {
+            return;
+          }
+          int slot = MantleJEIConstants.getCraftingIndex(partSlot[0], width, height);
+          if (slot < 0 || slot >= recipeSlots.size()) {
+            return;
+          }
+          ItemStack stack = recipeSlots.get(slot).getDisplayedItemStack().orElse(ItemStack.EMPTY);
           variants.add(MaterialRecipeCache.getMaterial(stack));
         }
         variants.addAll(recipe.getExtraMaterials());
