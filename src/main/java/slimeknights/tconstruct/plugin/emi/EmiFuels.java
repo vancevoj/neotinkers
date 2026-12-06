@@ -8,6 +8,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.recipe.fuel.MeltingFuel;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -28,6 +34,7 @@ final class EmiFuels {
 
   /** Updates the fuel cache, called on EMI load */
   static void setFuels(List<MeltingFuel> fuels) {
+    allSolidFuels = null;
     List<MeltingFuel> sorted = fuels.stream().sorted(Comparator.comparingInt(MeltingFuel::getTemperature)).toList();
     fuelLookup = sorted.stream()
       .mapToInt(MeltingFuel::getTemperature)
@@ -37,6 +44,33 @@ final class EmiFuels {
         .flatMap(fuel -> fuel.getInputs().stream())
         .toList()))
       .toList();
+  }
+
+  /** Every item that burns in the melter, found on first use after a reload */
+  private static List<ItemStack> allSolidFuels = null;
+
+  /** Gets every item that burns as solid fuel, for fuel recipe lookup */
+  static List<ItemStack> getAllSolidFuels() {
+    if (allSolidFuels == null) {
+      List<ItemStack> fuels = new ArrayList<>();
+      for (Item item : BuiltInRegistries.ITEM) {
+        try {
+          ItemStack stack = new ItemStack(item);
+          if (!stack.isEmpty() && stack.getBurnTime(TinkerRecipeTypes.FUEL.get()) > 0) {
+            fuels.add(stack);
+          }
+        } catch (RuntimeException | LinkageError e) {
+          TConstruct.LOG.error("Failed to check if item is fuel {}.", item, e);
+        }
+      }
+      allSolidFuels = fuels.isEmpty() ? SOLID_FUELS.get() : List.copyOf(fuels);
+    }
+    return allSolidFuels;
+  }
+
+  /** Burn time of a solid fuel in ticks */
+  static int getFuelDuration(ItemStack stack) {
+    return stack.getBurnTime(TinkerRecipeTypes.FUEL.get());
   }
 
   /** Fluid fuels hot enough for the given recipe temperature */

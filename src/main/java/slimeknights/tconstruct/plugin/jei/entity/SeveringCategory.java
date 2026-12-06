@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.plugin.jei.MantleJEIConstants;
-import slimeknights.mantle.plugin.jei.entity.EntityIngredientRenderer;
 import slimeknights.mantle.recipe.ingredient.EntityIngredient;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.modifiers.severing.SeveringRecipe;
@@ -26,7 +25,7 @@ public class SeveringCategory extends AbstractRecipeCategory<SeveringRecipe> {
   private static final Component TITLE = TConstruct.makeTranslation("jei", "severing.title");
 
   /** Renderer instance to use in this category */
-  private final EntityIngredientRenderer entityRenderer = new EntityIngredientRenderer(32);
+  private final EntityRecipeIngredientRenderer entityRenderer = new EntityRecipeIngredientRenderer(32);
 
   public SeveringCategory(IGuiHelper helper) {
     super(TConstructJEIConstants.SEVERING, TITLE, helper.createDrawableItemStack(TinkerTools.cleaver.get().getRenderTool()), 100, 38);
