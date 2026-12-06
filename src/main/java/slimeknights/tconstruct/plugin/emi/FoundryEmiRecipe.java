@@ -3,10 +3,12 @@ package slimeknights.tconstruct.plugin.emi;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.library.recipe.FluidValues;
 import slimeknights.tconstruct.library.recipe.melting.IDisplayableMeltingRecipe;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,9 +18,30 @@ import java.util.List;
 public class FoundryEmiRecipe extends AbstractMeltingEmiRecipe {
   private final List<List<FluidStack>> outputLists;
 
-  public FoundryEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe) {
-    super(category, id, recipe);
-    this.outputLists = recipe.getOutputWithByproducts();
+  /**
+   * Creates the EMI recipes for a foundry recipe, one per material when the recipe lists the same melting for many
+   * materials, like {@link MeltingEmiRecipe#create(EmiRecipeCategory, ResourceLocation, IDisplayableMeltingRecipe)}.
+   */
+  public static List<FoundryEmiRecipe> create(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe) {
+    List<ItemStack> inputs = recipe.getInputs();
+    List<List<FluidStack>> outputs = recipe.getOutputWithByproducts();
+    int size = outputs.isEmpty() ? 0 : outputs.get(0).size();
+    if (size > 1 && inputs.size() == size) {
+      List<FoundryEmiRecipe> recipes = new ArrayList<>(size);
+      for (int i = 0; i < size; i++) {
+        int index = i;
+        // byproducts listed per material follow the material, others stay as they are
+        List<List<FluidStack>> variant = outputs.stream().map(list -> list.size() == size ? List.of(list.get(index)) : list).toList();
+        recipes.add(new FoundryEmiRecipe(category, TConstructEmiHelper.variantId(category.getId().getPath(), id, i, size), recipe, List.of(inputs.get(i)), variant));
+      }
+      return recipes;
+    }
+    return List.of(new FoundryEmiRecipe(category, id, recipe, inputs, outputs));
+  }
+
+  private FoundryEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe, List<ItemStack> inputs, List<List<FluidStack>> outputs) {
+    super(category, id, recipe, inputs);
+    this.outputLists = outputs;
     for (List<FluidStack> list : outputLists) {
       for (FluidStack output : list) {
         if (!output.isEmpty()) {

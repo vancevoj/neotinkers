@@ -2,6 +2,7 @@ package slimeknights.tconstruct.plugin.emi;
 
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.render.EmiRenderable;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +49,7 @@ public final class TConstructEmiCategories {
   public static final EmiRecipeCategory FOUNDRY = category("foundry", EmiStack.of(TinkerSmeltery.foundryController), "foundry.title");
   public static final EmiRecipeCategory ALLOY = category("alloy", EmiStack.of(TinkerSmeltery.smelteryController), "alloy.title");
   public static final EmiRecipeCategory FUEL = category("fuel", EmiStack.of(TinkerFluids.blazingBlood), "fuel.title");
-  public static final EmiRecipeCategory ENTITY_MELTING = category("entity_melting", EmiStack.of(TinkerSmeltery.smelteryController), "entity_melting.title");
+  public static final EmiRecipeCategory ENTITY_MELTING = category("entity_melting", new EmiTexture(TConstruct.getResource("textures/gui/jei/melting.png"), 174, 41, 16, 16), "entity_melting.title");
 
   // tinker station
   public static final EmiRecipeCategory MODIFIERS = category("modifiers", EmiStack.of(CreativeSlotItem.withSlot(new ItemStack(TinkerModifiers.creativeSlotItem), SlotType.UPGRADE)), "modifiers.title");

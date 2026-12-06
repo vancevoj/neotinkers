@@ -2,8 +2,11 @@ package slimeknights.tconstruct.plugin.emi;
 
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.render.EmiTooltipComponents;
+import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.TankWidget;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -24,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * Shared helpers used by the Tinkers' Construct EMI recipe classes.
@@ -104,6 +108,23 @@ public final class TConstructEmiHelper {
       path.append('/').append(index);
     }
     return TConstruct.getResource(path.toString());
+  }
+
+  /**
+   * ID for one of several EMI recipes made from one display recipe, such as one per material.
+   * @param prefix  Prefix for synthetic IDs, usually the category
+   * @param id      ID of the display recipe
+   * @param index   Variant index
+   * @param count   Number of variants, if 1 the ID is used as is
+   */
+  public static ResourceLocation variantId(String prefix, ResourceLocation id, int index, int count) {
+    if (count <= 1) {
+      return id;
+    }
+    if (id.getPath().startsWith("/")) {
+      return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "/" + index);
+    }
+    return syntheticId(prefix, id, index);
   }
 
   /**
@@ -188,7 +209,8 @@ public final class TConstructEmiHelper {
 
   /**
    * Creates a tank that shows the given fluids one at a time on the shared clock, filled to each fluid's amount.
-   * EMI's own tank always draws the first fluid of an ingredient, so the shown fluid is supplied here.
+   * EMI's own tank always draws the first fluid of an ingredient, so the shown fluid is supplied here. The position and
+   * size are the area the fluid fills, as in the JEI category.
    * @param fluids    Fluids in display order
    * @param capacity  Tank capacity in millibuckets
    * @param extra     Adds tooltip lines for the shown fluid, null for none
@@ -198,7 +220,8 @@ public final class TConstructEmiHelper {
     for (FluidStack fluid : fluids) {
       stacks.add(fluid(fluid));
     }
-    return new TankWidget(stacks.isEmpty() ? EmiStack.EMPTY : stacks.get(0), x, y, width, height, capacity) {
+    // EMI draws the fluid one pixel inside the tank bounds, JEI fills its whole area, so grow the bounds to match JEI
+    return new TankWidget(stacks.isEmpty() ? EmiStack.EMPTY : stacks.get(0), x - 1, y - 1, width + 2, height + 2, capacity) {
       @Override
       public EmiIngredient getStack() {
         return current(stacks, EmiStack.EMPTY);
@@ -207,6 +230,58 @@ public final class TConstructEmiHelper {
       @Override
       public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
         return withExtra(super.getTooltip(mouseX, mouseY), fluids, FluidStack.EMPTY, extra);
+      }
+    };
+  }
+
+  /** Draws a stack in a custom slot, at 0,0 of the slot */
+  @FunctionalInterface
+  public interface SlotDrawer<T extends EmiStack> {
+    void draw(GuiGraphics graphics, T stack);
+  }
+
+  /**
+   * Creates a slot with custom bounds and drawing, for ingredients JEI shows with a custom renderer (modifier names,
+   * slot costs). Hovering and lookups work like any slot, on the stack currently shown.
+   * @param stacks   Stacks in display order
+   * @param drawer   Draws the shown stack
+   * @param tooltip  Tooltip for the shown stack
+   */
+  public static <T extends EmiStack> SlotWidget customSlot(List<T> stacks, int x, int y, int width, int height, SlotDrawer<T> drawer, Function<T,List<Component>> tooltip) {
+    return new SlotWidget(stacks.isEmpty() ? EmiStack.EMPTY : stacks.get(0), x, y) {
+      @Override
+      public EmiIngredient getStack() {
+        return current(stacks, null) == null ? EmiStack.EMPTY : current(stacks, null);
+      }
+
+      @Override
+      public Bounds getBounds() {
+        return new Bounds(x, y, width, height);
+      }
+
+      @Override
+      public void drawBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {}
+
+      @Override
+      public void drawStack(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        T stack = current(stacks, null);
+        if (stack != null) {
+          graphics.pose().pushPose();
+          graphics.pose().translate(x, y, 0);
+          drawer.draw(graphics, stack);
+          graphics.pose().popPose();
+        }
+      }
+
+      @Override
+      public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+        T stack = current(stacks, null);
+        if (stack == null) {
+          return List.of();
+        }
+        List<ClientTooltipComponent> lines = new ArrayList<>(lines(tooltip.apply(stack)));
+        EmiTooltipComponents.appendModName(lines, stack.getId().getNamespace());
+        return lines;
       }
     };
   }

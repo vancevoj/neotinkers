@@ -17,6 +17,7 @@ import slimeknights.tconstruct.library.recipe.fuel.MeltingFuelLookup;
 import slimeknights.tconstruct.library.recipe.melting.IDisplayableMeltingRecipe;
 import slimeknights.tconstruct.library.recipe.melting.IMeltingContainer.OreRateType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
@@ -31,9 +32,27 @@ public class MeltingEmiRecipe extends AbstractMeltingEmiRecipe {
   private final List<FluidStack> outputList;
   private final boolean solidFuel;
 
-  public MeltingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe) {
-    super(category, id, recipe);
-    this.outputList = recipe.getOutputs();
+  /**
+   * Creates the EMI recipes for a melting recipe. A recipe listing the same melting for many materials (such as melting
+   * a part of any material) becomes one recipe per material, so looking one up shows it on its own like JEI does.
+   */
+  public static List<MeltingEmiRecipe> create(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe) {
+    List<ItemStack> inputs = recipe.getInputs();
+    List<FluidStack> outputs = recipe.getOutputs();
+    int size = outputs.size();
+    if (size > 1 && inputs.size() == size) {
+      List<MeltingEmiRecipe> recipes = new ArrayList<>(size);
+      for (int i = 0; i < size; i++) {
+        recipes.add(new MeltingEmiRecipe(category, TConstructEmiHelper.variantId(category.getId().getPath(), id, i, size), recipe, List.of(inputs.get(i)), List.of(outputs.get(i))));
+      }
+      return recipes;
+    }
+    return List.of(new MeltingEmiRecipe(category, id, recipe, inputs, outputs));
+  }
+
+  private MeltingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe, List<ItemStack> inputs, List<FluidStack> outputs) {
+    super(category, id, recipe, inputs);
+    this.outputList = outputs;
     this.solidFuel = recipe.getTemperature() <= MeltingFuelLookup.getSolid().getTemperature();
     for (FluidStack output : outputList) {
       if (!output.isEmpty()) {
