@@ -1,17 +1,17 @@
 package slimeknights.tconstruct.plugin.emi;
 
 import dev.emi.emi.api.recipe.BasicEmiRecipe;
-import dev.emi.emi.api.stack.EmiIngredient;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.client.GuiUtil;
 import slimeknights.tconstruct.library.client.materials.MaterialTooltipCache;
 import slimeknights.tconstruct.library.materials.definition.MaterialVariant;
@@ -19,94 +19,114 @@ import slimeknights.tconstruct.library.recipe.partbuilder.IDisplayPartBuilderRec
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.layout.Patterns;
 
-import java.awt.Color;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * EMI display for part builder recipes.
- * Mirrors {@link slimeknights.tconstruct.plugin.jei.partbuilder.PartBuilderCategory} (background 121x46).
+ * EMI recipe for the part builder, same as {@link slimeknights.tconstruct.plugin.jei.partbuilder.PartBuilderCategory}.
  */
 public class PartBuilderEmiRecipe extends BasicEmiRecipe {
-  private static final String KEY_COST = TConstruct.makeTranslationKey("jei", "part_builder.cost");
-  /** Background panel, matches the JEI part builder background (textures/gui/jei/tinker_station.png, 121x46 at 0,117). */
   private static final ResourceLocation BACKGROUND_LOC = TConstruct.getResource("textures/gui/jei/tinker_station.png");
+  private static final Component REUSABLE = TConstruct.makeTranslation("jei", "part_builder.reusable").withStyle(ChatFormatting.GRAY);
+  private static final Component CONSUMED = TConstruct.makeTranslation("jei", "part_builder.consumed").withStyle(ChatFormatting.GRAY);
+  private static final String KEY_COST = TConstruct.makeTranslationKey("jei", "part_builder.cost");
 
   private final IDisplayPartBuilderRecipe recipe;
-  /** Material variant for the title text, may be empty */
-  private final MaterialVariant material;
-  /** Cost to display */
-  private final int cost;
-  /** Pattern shown in the pattern-type slot */
-  private final Pattern pattern;
-  /** True if we should render the ingot pattern placeholder (no material, no items) */
-  private final boolean showPlaceholder;
+  private final List<ItemStack> materialItems, patternItems, resultItems;
+  private final List<Pattern> patterns;
+  private final List<MaterialVariant> materials;
+  private final boolean reusablePattern;
 
-  public PartBuilderEmiRecipe(RecipeHolder<IDisplayPartBuilderRecipe> holder) {
-    super(TConstructEmiCategories.PART_BUILDER, holder.id(), 121, 46);
-    IDisplayPartBuilderRecipe recipe = holder.value();
+  public PartBuilderEmiRecipe(ResourceLocation id, IDisplayPartBuilderRecipe recipe) {
+    super(TConstructEmiCategories.PART_BUILDER, id, 121, 36);
     this.recipe = recipe;
-    this.material = recipe.getMaterial();
-    this.cost = recipe.getCost();
-    this.pattern = recipe.getPattern();
+    this.materialItems = recipe.getMaterialItems(MaterialVariant.UNKNOWN, ItemStack.EMPTY, false);
+    this.patternItems = recipe.getPatternItems();
+    this.patterns = recipe.getPatterns();
+    this.materials = recipe.getMaterials(MaterialVariant.UNKNOWN, ItemStack.EMPTY, false);
+    this.resultItems = recipe.getResultItems(MaterialVariant.UNKNOWN, ItemStack.EMPTY, false);
+    this.reusablePattern = !patternItems.isEmpty() && patternItems.stream().allMatch(stack -> stack.is(TinkerTags.Items.REUSABLE_PATTERNS));
 
-    // pattern items (default patterns)
-    List<ItemStack> patternItems = recipe.getPatternItems();
-    this.inputs.add(EmiIngredient.of(patternItems.stream().map(EmiStack::of).toList()));
-    // material items
-    List<ItemStack> materialItems = recipe.getMaterialItems();
+    // lookup lists
     if (!materialItems.isEmpty()) {
-      this.inputs.add(EmiIngredient.of(materialItems.stream().map(EmiStack::of).toList()));
-    } else {
-      this.inputs.add(EmiStack.EMPTY);
+      this.inputs.add(TConstructEmiHelper.itemIngredient(materialItems));
     }
-
-    // output
-    List<ItemStack> resultItems = recipe.getResultItems();
-    for (ItemStack result : resultItems) {
-      if (!result.isEmpty()) {
-        this.outputs.add(EmiStack.of(result));
+    if (!patternItems.isEmpty()) {
+      (reusablePattern ? this.catalysts : this.inputs).add(TConstructEmiHelper.itemIngredient(patternItems));
+    }
+    List<ItemStack> hiddenInputs = recipe.getHiddenInputs();
+    if (!hiddenInputs.isEmpty()) {
+      this.inputs.add(TConstructEmiHelper.itemIngredient(hiddenInputs));
+    }
+    List<ItemStack> outputs = new ArrayList<>(resultItems);
+    outputs.addAll(recipe.getHiddenOutputs());
+    for (ItemStack output : outputs) {
+      if (!output.isEmpty()) {
+        this.outputs.add(EmiStack.of(output));
       }
     }
-
-    this.showPlaceholder = material.isEmpty() && materialItems.isEmpty();
   }
 
   @Override
   public void addWidgets(WidgetHolder widgets) {
-    // EMI does not auto-draw the JEI background; draw the Tinkers panel so the recipe isn't an empty floating set of
-    // slots (issue #6). The panel art already includes the slot insets, so the slots use drawBack(false).
-    widgets.addTexture(BACKGROUND_LOC, 0, 0, 121, 46, 0, 117);
-
-    // pattern slot (default patterns)
-    widgets.addSlot(this.inputs.get(0), 4, 16).drawBack(false);
-    // material slot
-    EmiIngredient materialInput = this.inputs.get(1);
-    if (this.showPlaceholder) {
-      // no material items: render the ingot pattern placeholder behind an empty slot
-      widgets.addSlot(materialInput, 25, 16).drawBack(false);
-      widgets.addDrawable(25, 16, 16, 16, (graphics, mouseX, mouseY, delta) ->
-        GuiUtil.renderPattern(graphics, Patterns.INGOT, 0, 0));
-    } else {
-      widgets.addSlot(materialInput, 25, 16).drawBack(false);
-    }
-
-    // pattern-type slot: draw the pattern texture defensively, falling back to an empty slot
-    widgets.addSlot(46, 16).drawBack(false);
-    if (this.pattern != null) {
-      widgets.addDrawable(46, 16, 16, 16, (graphics, mouseX, mouseY, delta) ->
-        GuiUtil.renderPattern(graphics, this.pattern, 0, 0));
-    }
-
-    // output slot
-    widgets.addSlot(this.outputs.isEmpty() ? EmiStack.EMPTY : this.outputs.get(0), 96, 15).recipeContext(this);
-
-    // text: material name + cost
     Font font = Minecraft.getInstance().font;
-    if (!this.material.isEmpty()) {
-      Component name = MaterialTooltipCache.getColoredDisplayName(this.material.getVariant());
-      widgets.addText(name, 3, 2, -1, true);
-      String costString = I18n.get(KEY_COST, this.cost);
-      widgets.addText(Component.literal(costString), 3, 35, Color.GRAY.getRGB(), false);
+
+    // title, or the material name cycling with the result
+    Component title = recipe.getDisplayTitle();
+    if (!materials.isEmpty()) {
+      widgets.addDrawable(3, 2, 118, 10, (graphics, mouseX, mouseY, delta) -> {
+        MaterialVariant material = TConstructEmiHelper.current(materials, MaterialVariant.UNKNOWN);
+        graphics.drawString(font, MaterialTooltipCache.getColoredDisplayName(material.getVariant()), 0, 1, -1, true);
+      });
+      widgets.addTooltip((mouseX, mouseY) -> {
+        MaterialVariant material = TConstructEmiHelper.current(materials, MaterialVariant.UNKNOWN);
+        List<Component> tooltip = new ArrayList<>(2);
+        tooltip.add(MaterialTooltipCache.getDisplayName(material.getVariant()));
+        if (Minecraft.getInstance().options.advancedItemTooltips) {
+          tooltip.add(Component.literal(material.getId().toString()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return TConstructEmiHelper.lines(tooltip);
+      }, 3, 2, 118, 10);
+    } else if (title != null) {
+      widgets.addText(title, 3, 2, -1, true);
+      List<Component> tooltip = recipe.getTooltip();
+      if (!tooltip.isEmpty()) {
+        widgets.addTooltipText(tooltip, 3, 2, 118, 9);
+      }
     }
+
+    // material item, with the ingot pattern as a placeholder when there is none
+    if (materialItems.isEmpty()) {
+      widgets.addSlot(EmiStack.EMPTY, 24, 15);
+      widgets.addDrawable(25, 16, 16, 16, (graphics, mouseX, mouseY, delta) -> GuiUtil.renderPattern(graphics, Patterns.INGOT, 0, 0));
+    } else {
+      widgets.add(TConstructEmiHelper.slot(materialItems, 24, 15));
+    }
+
+    // pattern items, reusable or consumed
+    widgets.add(TConstructEmiHelper.slot(patternItems, 3, 15, (stack, tooltip) -> tooltip.add(stack.is(TinkerTags.Items.REUSABLE_PATTERNS) ? REUSABLE : CONSUMED))).catalyst(reusablePattern);
+
+    // pattern button, cycling with the result
+    widgets.addTexture(BACKGROUND_LOC, 45, 15, 18, 18, 45, 132);
+    if (!patterns.isEmpty()) {
+      widgets.addDrawable(46, 16, 16, 16, (graphics, mouseX, mouseY, delta) ->
+        GuiUtil.renderPattern(graphics, TConstructEmiHelper.current(patterns, patterns.get(0)), 0, 0));
+      int cost = recipe.getCost();
+      widgets.addTooltip((mouseX, mouseY) -> {
+        Pattern pattern = TConstructEmiHelper.current(patterns, patterns.get(0));
+        List<Component> tooltip = new ArrayList<>(3);
+        tooltip.add(pattern.getDisplayName());
+        if (Minecraft.getInstance().options.advancedItemTooltips) {
+          tooltip.add(Component.literal(pattern.toString()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (cost > 0) {
+          tooltip.add(Component.translatable(KEY_COST, cost).withStyle(ChatFormatting.GRAY));
+        }
+        return TConstructEmiHelper.lines(tooltip);
+      }, 46, 16, 16, 16);
+    }
+
+    widgets.addTexture(EmiTexture.EMPTY_ARROW, 66, 15);
+    widgets.add(TConstructEmiHelper.slot(resultItems, 91, 10)).large(true).recipeContext(this);
   }
 }
