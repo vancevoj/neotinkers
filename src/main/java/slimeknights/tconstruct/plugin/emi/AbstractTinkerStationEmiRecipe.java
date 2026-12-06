@@ -2,6 +2,7 @@ package slimeknights.tconstruct.plugin.emi;
 
 import dev.emi.emi.api.recipe.BasicEmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.TextWidget.Alignment;
 import dev.emi.emi.api.widget.WidgetHolder;
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Shared layout for the modifier and tool tinkering categories, same as {@link slimeknights.tconstruct.plugin.jei.modifiers.AbstractTinkerStationCategory}.
  */
-public abstract class AbstractTinkerStationEmiRecipe<T extends IDisplayTinkerStationRecipe> extends BasicEmiRecipe {
+public abstract class AbstractTinkerStationEmiRecipe<T extends IDisplayTinkerStationRecipe> extends BasicEmiRecipe implements TinkerStationRecipeHandler.Transferable {
   protected static final ResourceLocation BACKGROUND_LOC = TConstruct.getResource("textures/gui/jei/tinker_station.png");
   /** Item positions of the 5 input slots */
   private static final int[][] INPUT_POS = {{3, 33}, {25, 15}, {47, 33}, {43, 58}, {7, 58}};
@@ -81,6 +82,17 @@ public abstract class AbstractTinkerStationEmiRecipe<T extends IDisplayTinkerSta
         }
       }
     }
+  }
+
+  @Override
+  public List<EmiIngredient> getStationInputs() {
+    // the 5 inputs in order, as the JEI transfer fills them
+    List<EmiIngredient> inputs = new ArrayList<>(5);
+    for (int i = 0; i < 5; i++) {
+      List<ItemStack> stacks = recipe.getDisplayItems(i);
+      inputs.add(stacks.isEmpty() ? EmiStack.EMPTY : TConstructEmiHelper.itemIngredient(stacks));
+    }
+    return inputs;
   }
 
   /** Clears the single part tool cache on reload */
