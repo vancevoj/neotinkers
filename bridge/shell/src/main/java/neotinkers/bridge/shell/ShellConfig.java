@@ -22,10 +22,11 @@ import java.util.Map;
  * @param codeAddons   "strict", "lenient" or "off" for addons that contain code (experimental)
  * @param crashGuard   true: an addon that crashed the game is switched off on the next start
  * @param backupWorlds true: a world is backed up before it opens without bridged addons it had
+ * @param officialMantle true: Slime Knights' Mantle, when installed, loads next to Neo Mantle for the mods that need it
  * @param problem      null when the file was read cleanly
  */
 public record ShellConfig(boolean enabled, List<String> disabled, String codeAddons, boolean crashGuard, boolean backupWorlds,
-                          String problem) {
+                          boolean officialMantle, String problem) {
     public static final String FILE_NAME = "neotinkers-bridge.toml";
     /** Code addons load only when every reference translates (the default). */
     public static final String CODE_STRICT = "strict";
@@ -41,7 +42,7 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
     }
 
     public static ShellConfig defaults() {
-        return new ShellConfig(true, List.of(), CODE_STRICT, true, true, null);
+        return new ShellConfig(true, List.of(), CODE_STRICT, true, true, true, null);
     }
 
     /** True when an addon is switched off by file name or by one of its mod ids (case insensitive). */
@@ -121,7 +122,8 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
         }
         boolean crashGuard = flag(t, "crash_guard", problems);
         boolean backupWorlds = flag(t, "backup_worlds", problems);
-        return new ShellConfig(enabled, disabled, code, crashGuard, backupWorlds,
+        boolean officialMantle = flag(t, "official_mantle", problems);
+        return new ShellConfig(enabled, disabled, code, crashGuard, backupWorlds, officialMantle,
                 problems.isEmpty() ? null : "has invalid values: " + String.join(", ", problems));
     }
 
@@ -138,7 +140,7 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
     }
 
     private static ShellConfig withProblem(ShellConfig c, String problem) {
-        return new ShellConfig(c.enabled(), c.disabled(), c.codeAddons(), c.crashGuard(), c.backupWorlds(), problem);
+        return new ShellConfig(c.enabled(), c.disabled(), c.codeAddons(), c.crashGuard(), c.backupWorlds(), c.officialMantle(), problem);
     }
 
     /** The commented file written on first run. */
@@ -168,6 +170,11 @@ public record ShellConfig(boolean enabled, List<String> disabled, String codeAdd
                 .comment("true: a world that has blocks or items of a bridged addon that is not loaded now is backed up first,")
                 .comment("to backups/neotinkers-bridge/, because opening it without the addon removes them.")
                 .kv("backup_worlds", true)
+                .blank()
+                .comment("true: when Slime Knights' Mantle is installed for a mod that needs it (such as Ceramics), it loads next to")
+                .comment("Neo Mantle under the mod ID mantle_official, together with the mods that use it. Neo Tinkers' keeps using Neo Mantle.")
+                .comment("This works even when enabled above is false. false: NeoForge keeps only one of the two Mantles, as before.")
+                .kv("official_mantle", true)
                 .toString();
     }
 }

@@ -15,6 +15,8 @@ import java.util.List;
  * Candidate phase. Runs before ModsFolderLocator (priority {@value #PRIORITY} against its default 0):
  * <ol>
  *   <li>adds the nested Neo Tinkers' mod first and unconditionally, whatever the config says;</li>
+ *   <li>when Slime Knights' Mantle and Neo Mantle are both installed, moves official Mantle and the mods that use it
+ *       aside ({@link OfficialMantle}), so both Mantles load;</li>
  *   <li>unless the bridge is switched off, claims legacy Tinkers addons in mods/ by marking them located, so
  *       ModsFolderLocator skips them instead of reporting them as Forge mods.</li>
  * </ol>
@@ -41,6 +43,10 @@ public final class ShellCandidateLocator implements IModFileCandidateLocator {
             ShellConfig config = ShellConfig.load(FMLPaths.CONFIGDIR.get());
             if (config.problem() != null) {
                 pipeline.addIssue(ModLoadingIssue.warning(ShellText.configProblem(config.problem())));
+            }
+            // official Mantle is not a legacy addon: it is moved aside whether the bridge is on or off
+            if (config.officialMantle()) {
+                OfficialMantle.run(context, pipeline, FMLPaths.MODSDIR.get(), FMLPaths.GAMEDIR.get());
             }
             if (!config.enabled() || ShellConfig.launchFlagOff(System.getProperty(ShellConfig.LAUNCH_FLAG))) {
                 LOG.info("Neo Tinkers' addon bridge is switched off ({}); legacy addons are left to NeoForge",

@@ -41,4 +41,15 @@ public final class ShellText {
     public static String configProblem(String problem) {
         return safe("config/" + ShellConfig.FILE_NAME + " " + problem + ". The Neo Tinkers' addon bridge used its default settings for it.");
     }
+
+    public static String officialMantleFailed(String jar, List<String> users, Throwable t) {
+        String who = users.isEmpty() ? "Mods that need it" : String.join(", ", users);
+        return safe("Neo Tinkers' could not load Slime Knights' Mantle (" + jar + ") next to Neo Mantle, so NeoForge keeps only Neo Mantle. "
+                + who + " may crash without it. The log has the details (" + t.getClass().getSimpleName() + ").");
+    }
+
+    public static String mantleDependentLeftOut(String name, String jar, Throwable t) {
+        return safe(name + " (" + jar + ") was not loaded: Neo Tinkers' could not move it next to Slime Knights' Mantle, and next to "
+                + "Neo Mantle it would crash. The log has the details (" + t.getClass().getSimpleName() + ").");
+    }
 }

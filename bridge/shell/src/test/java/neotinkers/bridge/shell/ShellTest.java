@@ -130,6 +130,14 @@ class ShellTest {
         ShellConfig off = ShellConfig.parse("crash_guard = false\nbackup_worlds = false\n");
         assertTrue(!off.crashGuard() && !off.backupWorlds());
         assertNotNull(ShellConfig.parse("crash_guard = \"no\"\n").problem());
+        // official Mantle: on by default (older files lack the key), off when asked, independent of enabled
+        assertTrue(old.officialMantle());
+        assertTrue(ShellConfig.defaults().officialMantle());
+        ShellConfig noMantle = ShellConfig.parse("official_mantle = false\n");
+        assertTrue(!noMantle.officialMantle() && noMantle.enabled() && noMantle.problem() == null);
+        assertTrue(ShellConfig.parse("enabled = false\n").officialMantle());
+        assertNotNull(ShellConfig.parse("official_mantle = 1\n").problem());
+        assertTrue(ShellConfig.defaultText().contains("official_mantle = true"));
         assertTrue(ShellConfig.launchFlagOff("false"));
         assertTrue(ShellConfig.launchFlagOff(" FALSE "));
         assertFalse(ShellConfig.launchFlagOff(null));
