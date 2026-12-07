@@ -41,6 +41,14 @@ public class ModifierWorktableEmiRecipe extends BasicEmiRecipe {
         this.inputs.add(TConstructEmiHelper.itemIngredient(stacks));
       }
     }
+    // the modifiers are the result, or what the recipe works on, as in JEI
+    for (ModifierEntry modifier : modifiers) {
+      if (recipe.isModifierOutput()) {
+        this.outputs.add(new ModifierEmiStack(modifier));
+      } else {
+        this.catalysts.add(new ModifierEmiStack(modifier));
+      }
+    }
   }
 
   /** Tooltip for a modifier option, same as the JEI modifier ingredient in lists */
@@ -81,11 +89,12 @@ public class ModifierWorktableEmiRecipe extends BasicEmiRecipe {
       }
     }
 
-    // modifier options, shown as their icons
+    // modifier options, shown as their icons, cycling with the tool when the recipe links them
     if (!modifiers.isEmpty()) {
-      widgets.addDrawable(82, 16, 16, 16, (graphics, mouseX, mouseY, delta) ->
-        ModifierIconManager.renderIcon(graphics, TConstructEmiHelper.current(modifiers, modifiers.get(0)).getModifier(), 0, 0, 100, 16));
-      widgets.addTooltip((mouseX, mouseY) -> TConstructEmiHelper.lines(optionTooltip(TConstructEmiHelper.current(modifiers, modifiers.get(0)))), 82, 16, 16, 16);
+      List<ModifierEmiStack> stacks = modifiers.stream().map(ModifierEmiStack::new).toList();
+      widgets.add(TConstructEmiHelper.customSlot(stacks, 82, 16, 16, 16,
+        (graphics, stack) -> ModifierIconManager.renderIcon(graphics, stack.getEntry().getModifier(), 0, 0, 100, 16),
+        stack -> optionTooltip(stack.getEntry()))).catalyst(!recipe.isModifierOutput());
     }
   }
 }

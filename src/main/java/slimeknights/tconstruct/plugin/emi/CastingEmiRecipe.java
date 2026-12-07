@@ -27,50 +27,63 @@ public class CastingEmiRecipe extends BasicEmiRecipe {
   private static final String KEY_COOLING_TIME = TConstruct.makeTranslationKey("jei", "casting.time");
   private static final Component CAST_KEPT = TConstruct.makeTranslation("jei", "casting.cast_kept");
   private static final Component CAST_CONSUMED = TConstruct.makeTranslation("jei", "casting.cast_consumed");
-  /** Largest number of combinations computed for recipes whose output depends on the cast and fluid */
+  /** Largest number of combinations made into recipes for a recipe whose output depends on the cast and fluid */
   private static final int MAX_DYNAMIC = 512;
 
   private final IDisplayableCastingRecipe recipe;
   private final boolean basin;
   private final boolean hasCast;
-  /** Displayed lists, aligned where the recipe links them so they cycle together */
+  /** Displayed lists, cycling together when they have the same size */
   private final List<ItemStack> castList, outputList;
   private final List<FluidStack> fluidList;
 
-  public CastingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableCastingRecipe recipe, boolean basin) {
-    super(category, id, 117, 54);
-    this.recipe = recipe;
-    this.basin = basin;
-    this.hasCast = recipe.hasCast();
-
-    List<ItemStack> casts = recipe.getCastItems();
+  /**
+   * Creates the EMI recipes for a casting recipe. A recipe that lists the same cast for many materials becomes one recipe
+   * per material, so looking up a part shows just its recipe without cycling, like JEI does when focused on it.
+   */
+  public static List<CastingEmiRecipe> create(EmiRecipeCategory category, ResourceLocation id, IDisplayableCastingRecipe recipe, boolean basin) {
+    boolean hasCast = recipe.hasCast();
+    List<ItemStack> casts = hasCast ? recipe.getCastItems() : List.of();
     List<FluidStack> fluids = recipe.getFluids();
     List<ItemStack> outputs = recipe.getOutputs();
+    String prefix = category.getId().getPath();
+    List<CastingEmiRecipe> recipes = new ArrayList<>();
     if (recipe.isSlotsDynamic()) {
-      // the output depends on the shown cast and fluid, so precompute the combinations in display order
+      // the output depends on the shown cast and fluid, so compute each combination as its own recipe
       int steps = Math.min(MAX_DYNAMIC, TConstructEmiHelper.steps(casts, fluids, outputs));
-      List<ItemStack> castSteps = new ArrayList<>(steps);
-      List<FluidStack> fluidSteps = new ArrayList<>(steps);
-      List<ItemStack> outputSteps = new ArrayList<>(steps);
       for (int i = 0; i < steps; i++) {
         SimpleSlot<ItemStack> cast = TConstructEmiHelper.itemSlot(TConstructEmiHelper.step(casts, i, ItemStack.EMPTY));
         SimpleSlot<FluidStack> fluid = TConstructEmiHelper.fluidSlot(TConstructEmiHelper.step(fluids, i, FluidStack.EMPTY));
         SimpleSlot<ItemStack> output = TConstructEmiHelper.itemSlot(TConstructEmiHelper.step(outputs, i, ItemStack.EMPTY));
         recipe.onDisplayUpdate(hasCast ? cast : TConstructEmiHelper.itemSlot(ItemStack.EMPTY), fluid, output);
-        castSteps.add(cast.get());
-        fluidSteps.add(fluid.get());
-        outputSteps.add(output.get());
+        recipes.add(new CastingEmiRecipe(category, TConstructEmiHelper.variantId(prefix, id, i, steps), recipe, basin,
+          hasCast ? List.of(cast.get()) : List.of(), List.of(fluid.get()), List.of(output.get())));
       }
-      this.castList = hasCast ? castSteps : List.of();
-      this.fluidList = fluidSteps;
-      this.outputList = outputSteps;
-    } else {
-      this.castList = casts;
-      this.fluidList = fluids;
-      this.outputList = outputs;
+      return recipes;
     }
+    int size = outputs.size();
+    boolean fluidsLinked = size > 1 && recipe.linkFluidsToOutput() && fluids.size() == size;
+    boolean castsLinked = size > 1 && hasCast && recipe.linkCastToOutput() && casts.size() == size;
+    if (fluidsLinked || castsLinked) {
+      for (int i = 0; i < size; i++) {
+        recipes.add(new CastingEmiRecipe(category, TConstructEmiHelper.variantId(prefix, id, i, size), recipe, basin,
+          castsLinked ? List.of(casts.get(i)) : casts, fluidsLinked ? List.of(fluids.get(i)) : fluids, List.of(outputs.get(i))));
+      }
+    } else {
+      recipes.add(new CastingEmiRecipe(category, id, recipe, basin, casts, fluids, outputs));
+    }
+    return recipes;
+  }
 
-    // lookup lists use every variant
+  private CastingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableCastingRecipe recipe, boolean basin, List<ItemStack> casts, List<FluidStack> fluids, List<ItemStack> outputs) {
+    super(category, id, 117, 54);
+    this.recipe = recipe;
+    this.basin = basin;
+    this.hasCast = recipe.hasCast();
+    this.castList = casts;
+    this.fluidList = fluids;
+    this.outputList = outputs;
+
     this.inputs.add(TConstructEmiHelper.fluidIngredient(fluids));
     if (hasCast) {
       EmiIngredient cast = TConstructEmiHelper.itemIngredient(casts);
@@ -80,7 +93,7 @@ public class CastingEmiRecipe extends BasicEmiRecipe {
         this.catalysts.add(cast);
       }
     }
-    for (ItemStack output : outputList) {
+    for (ItemStack output : outputs) {
       if (!output.isEmpty()) {
         this.outputs.add(EmiStack.of(output));
       }

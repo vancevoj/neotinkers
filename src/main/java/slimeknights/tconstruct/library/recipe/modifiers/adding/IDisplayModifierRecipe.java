@@ -216,8 +216,9 @@ public interface IDisplayModifierRecipe extends IModifierRecipe, IDisplayTinkerS
   /* Gets a copy of the stack with the given modifiers */
   static ItemStack withModifiers(ItemStack stack, int maxSize, List<ModifierEntry> modifierList, Consumer<ModDataNBT> persistentDataConsumer) {
     ItemStack output = stack.copyWithCount(Math.min(stack.getMaxStackSize(), maxSize));
-    // in 1.21 tool data lives in the TOOL_DATA data component rather than the item NBT tag
-    CompoundTag nbt = new CompoundTag();
+    // start from the tool data of the stack like 1.20.1 started from its tag, so display tools keep their materials
+    // copied, as stack copies share component values
+    CompoundTag nbt = ToolDataComponents.getOrEmpty(output).copy();
 
     // build modifiers list
     // go through the builder to ensure they are merged properly
