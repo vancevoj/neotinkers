@@ -197,3 +197,41 @@ The guard gate: `p3/tools/run_guard.py` (several server launches in one game dir
 (client launches driven with xdotool), with the deliberately broken test addons in `p3/guardtest/` (constructor throws,
 server tick throws, split package with Neo Tinkers', invalid mod id).
 
+
+## 8. Slime Knights' Mantle next to Neo Mantle (#40)
+
+Neo Mantle and Slime Knights' official Mantle are both the mod `mantle`, in the package `slimeknights.mantle`, with
+their content in the `mantle` namespace. NeoForge keeps only the one with the higher version (Neo Mantle), so a native
+1.21.1 mod built against official Mantle, such as Ceramics, crashed with a missing Mantle class. Neo Tinkers' only
+ever uses Neo Mantle.
+
+When the mods folder has both Mantles, the shell (`shell/OfficialMantle`, candidate phase, before the legacy addon scan)
+moves official Mantle out of the way:
+
+- **Which jars**: the official Mantle jar (mod id `mantle`, not Neo Mantle: Neo Mantle's display name is "Neo Mantle"
+  and its version carries the fork number `-vNN`), and every native mod whose `neoforge.mods.toml` names `mantle` as a
+  dependency, does not require `tconstruct` (Tinkers addons belong to Neo Mantle), and accepts the installed official
+  version (a mod built for Neo Mantle asks for a Neo Mantle version). Legacy 1.20.1 addons are never touched.
+- **What changes** (`shell/MantleRelocator`, pure): the package becomes `slimeknights.mantle_official` and the mod id
+  and namespace `mantle_official`. Class files are rewritten in the constant pool only, so class names, descriptors,
+  annotations (`@Mod`, `@EventBusSubscriber`) and string constants (`"mantle"`, `"mantle:x"`, `"mantle/fluid_texture"`)
+  move together and the rest of each class stays byte for byte. Resources follow: `assets/mantle` and `data/mantle`,
+  the `mantle/` loader folders in every namespace (`assets/ceramics/mantle/model/...`), `mantle:` IDs in JSON, and the
+  dependency in `neoforge.mods.toml`. Lang files keep every key and get a `.mantle_official.` copy of each `.mantle.`
+  key, for names made from registry IDs. Signature files are dropped.
+- **How it loads**: the rewritten jars are cached in `.cache/legacybridge/official-mantle/<hash>/` (key: jar SHA-256
+  and the relocator version), added as normal mod files, and the originals are marked located so ModsFolderLocator
+  skips them. Both Mantles then load side by side with separate classes, registries, payloads, configs
+  (`mantle_official-*.toml`), commands and data folders, so neither reads the other's files.
+- **Fallbacks**: if official Mantle cannot be rewritten nothing is taken over and NeoForge behaves as before, with a
+  warning. A mod that cannot be rewritten is left out with a warning instead of loading against Neo Mantle, where it
+  would crash. Without Neo Mantle in the mods folder nothing happens. `official_mantle = false` in
+  `config/neotinkers-bridge.toml` turns it off; it does not depend on `enabled`, because official Mantle is not a
+  legacy addon.
+
+Limits: worlds made with official Mantle before keep its content under `mantle:` and lose it (the IDs are now
+`mantle_official:`); a mod that uses official Mantle without declaring the dependency, or that bundles it as
+jar-in-jar, is not detected.
+
+Tests: `OfficialMantleTest` (add `-PofficialMantleJars=DIR` to also rewrite real jars and check every class), and the
+#40 runs: sandboxed server and client with Neo Tinkers', Neo Mantle v1.28, Mantle 1.12.35 and Ceramics 1.9.0.

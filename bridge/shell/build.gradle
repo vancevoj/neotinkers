@@ -21,6 +21,11 @@ dependencies {
     testImplementation 'cpw.mods:securejarhandler:3.0.8'
 }
 
+// -PofficialMantleJars=DIR also runs OfficialMantleTest.realJars against real Mantle and Ceramics jars
+tasks.named('test') {
+    systemProperty 'nt.officialMantleJars', project.findProperty('officialMantleJars') ?: ''
+}
+
 static String sha256(byte[] data) {
     MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString()
 }
