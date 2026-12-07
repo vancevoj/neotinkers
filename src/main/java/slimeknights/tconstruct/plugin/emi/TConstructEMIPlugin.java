@@ -226,7 +226,7 @@ public class TConstructEMIPlugin implements EmiPlugin {
     // tool tinkering, recipes JEI only shows for a focus are left out as EMI has no focus filtering
     for (Display<IDisplayToolTinkering> display : TConstructEmiHelper.getDisplays(access, manager, TinkerRecipeTypes.TINKER_STATION.get(), IDisplayToolTinkering.class, "tool_tinkering")) {
       if (display.recipe().showUnfocused()) {
-        registry.addRecipe(new ToolTinkeringEmiRecipe(display.id(), display.recipe()));
+        ToolTinkeringEmiRecipe.create(display.id(), display.recipe()).forEach(registry::addRecipe);
       }
     }
 
@@ -498,6 +498,13 @@ public class TConstructEMIPlugin implements EmiPlugin {
     registry.removeEmiStacks(stack -> {
       ItemStack item = stack.getItemStack();
       return item.is(TinkerModifiers.modifierCrystal.get()) || item.is(TinkerModifiers.creativeSlotItem.get());
+    });
+    // EMI copies JEI's modifier and slot ingredients into its index when our JEI plugin runs next to EMI (EMI normally
+    // skips it, but not in every setup). Those copies are keyed by the modifier or slot type, ours never are by a modifier,
+    // so without this every modifier showed twice
+    registry.removeEmiStacks(stack -> {
+      Object key = stack.getKey();
+      return (key instanceof Modifier && !(stack instanceof ModifierEmiStack)) || (key instanceof SlotType && !(stack instanceof SlotEmiStack));
     });
 
     // tool and part material filters from the client config

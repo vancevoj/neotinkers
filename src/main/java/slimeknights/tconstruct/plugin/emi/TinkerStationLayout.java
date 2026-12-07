@@ -80,4 +80,41 @@ record TinkerStationLayout(List<List<ItemStack>> inputs, List<ItemStack> without
     }
     return new TinkerStationLayout(inputSteps, without.isEmpty() ? List.of() : withoutSteps, with.isEmpty() ? List.of() : withSteps);
   }
+
+  /**
+   * Splits this layout into one layout per result when the recipe links inputs to the result, such as the part and
+   * the tool in part swapping. JEI links those slots and narrows them to the focus, so looking up a copper head shows
+   * just the copper swap. EMI has no focus, so each linked entry becomes its own recipe instead.
+   * The links follow {@link slimeknights.tconstruct.plugin.jei.modifiers.AbstractTinkerStationCategory}: inputs listed
+   * by the recipe with as many entries as the result, plus the tool when it has as many entries as the result.
+   * @param links  Input indices the recipe links to the result
+   * @return  One layout per result, or just this layout when nothing is linked
+   */
+  List<TinkerStationLayout> splitLinked(int[] links) {
+    int size = with.size();
+    if (size <= 1 || links.length == 0) {
+      return List.of(this);
+    }
+    boolean[] linked = new boolean[inputs.size()];
+    boolean any = false;
+    for (int link : links) {
+      if (link >= 0 && link < inputs.size() && inputs.get(link).size() == size) {
+        linked[link] = true;
+        any = true;
+      }
+    }
+    boolean toolLinked = without.size() == size;
+    if (!any && !toolLinked) {
+      return List.of(this);
+    }
+    List<TinkerStationLayout> split = new ArrayList<>(size);
+    for (int i = 0; i < size; i++) {
+      List<List<ItemStack>> stepInputs = new ArrayList<>(inputs.size());
+      for (int slot = 0; slot < inputs.size(); slot++) {
+        stepInputs.add(linked[slot] ? List.of(inputs.get(slot).get(i)) : inputs.get(slot));
+      }
+      split.add(new TinkerStationLayout(stepInputs, toolLinked ? List.of(without.get(i)) : without, List.of(with.get(i))));
+    }
+    return split;
+  }
 }
