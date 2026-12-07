@@ -38,24 +38,42 @@ public abstract class AbstractTinkerStationEmiRecipe<T extends IDisplayTinkerSta
   /** Displayed lists, aligned so slots linked in JEI cycle together */
   private final List<List<ItemStack>> inputLists;
   private final List<ItemStack> toolWithout, toolWith;
+  /** Inputs filled by the "+" button, in slot order */
+  private final List<List<ItemStack>> stationInputs;
 
   protected AbstractTinkerStationEmiRecipe(EmiRecipeCategory category, ResourceLocation id, T recipe, boolean toolCatalyst) {
+    this(category, id, recipe, toolCatalyst, null);
+  }
+
+  /**
+   * @param variant  Layout of one variant of the recipe, used for both display and lookups. Null shows the whole recipe.
+   */
+  protected AbstractTinkerStationEmiRecipe(EmiRecipeCategory category, ResourceLocation id, T recipe, boolean toolCatalyst, @Nullable TinkerStationLayout variant) {
     super(category, id, 128, 77);
     this.recipe = recipe;
     this.toolCatalyst = toolCatalyst;
 
-    TinkerStationLayout layout = TinkerStationLayout.of(recipe, 5);
+    TinkerStationLayout layout = variant != null ? variant : TinkerStationLayout.of(recipe, 5);
     this.inputLists = layout.inputs();
     this.toolWithout = layout.without();
     this.toolWith = layout.with();
-    List<ItemStack> without = recipe.getToolWithoutModifier();
-    List<ItemStack> with = recipe.getToolWithModifier();
-    List<List<ItemStack>> inputs = new ArrayList<>(5);
-    for (int i = 0; i < 5; i++) {
-      inputs.add(recipe.getDisplayItems(i));
+    List<ItemStack> without, with;
+    List<List<ItemStack>> inputs;
+    if (variant != null) {
+      without = variant.without();
+      with = variant.with();
+      inputs = variant.inputs();
+    } else {
+      without = recipe.getToolWithoutModifier();
+      with = recipe.getToolWithModifier();
+      inputs = new ArrayList<>(5);
+      for (int i = 0; i < 5; i++) {
+        inputs.add(recipe.getDisplayItems(i));
+      }
     }
+    this.stationInputs = inputs;
 
-    // lookup lists use every variant
+    // lookup lists use every entry of the recipe, or of the variant when split
     for (List<ItemStack> input : inputs) {
       if (!input.isEmpty()) {
         this.inputs.add(TConstructEmiHelper.itemIngredient(input));
@@ -88,8 +106,7 @@ public abstract class AbstractTinkerStationEmiRecipe<T extends IDisplayTinkerSta
   public List<EmiIngredient> getStationInputs() {
     // the 5 inputs in order, as the JEI transfer fills them
     List<EmiIngredient> inputs = new ArrayList<>(5);
-    for (int i = 0; i < 5; i++) {
-      List<ItemStack> stacks = recipe.getDisplayItems(i);
+    for (List<ItemStack> stacks : stationInputs) {
       inputs.add(stacks.isEmpty() ? EmiStack.EMPTY : TConstructEmiHelper.itemIngredient(stacks));
     }
     return inputs;
