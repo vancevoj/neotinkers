@@ -7,7 +7,6 @@ import slimeknights.tconstruct.library.recipe.tinkerstation.IDisplayToolTinkerin
 
 import javax.annotation.Nullable;
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,21 +15,11 @@ import java.util.List;
  */
 public class ToolTinkeringEmiRecipe extends AbstractTinkerStationEmiRecipe<IDisplayToolTinkering> {
   /**
-   * Creates the EMI recipes for a tool tinkering recipe. Recipes that link inputs to the result, such as part swapping,
-   * become one recipe per result, so looking up a part shows only the swap for that part like JEI does when focused on it.
+   * Creates the EMI recipes for a tool tinkering recipe. One recipe per tinkering recipe that cycles through its
+   * materials, like JEI lists it and like official Tinkers' Construct shows it in EMI through EMI's JEI support.
+   * Part swapping stays in step: each part shows next to the tool it makes.
    */
   public static List<ToolTinkeringEmiRecipe> create(ResourceLocation id, IDisplayToolTinkering recipe) {
-    if (!recipe.isSlotsDynamic()) {
-      List<TinkerStationLayout> variants = TinkerStationLayout.of(recipe, 5).splitLinked(recipe.linkToOutput());
-      int size = variants.size();
-      if (size > 1) {
-        List<ToolTinkeringEmiRecipe> recipes = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-          recipes.add(new ToolTinkeringEmiRecipe(TConstructEmiHelper.variantId("tool_tinkering", id, i, size), recipe, variants.get(i)));
-        }
-        return recipes;
-      }
-    }
     return List.of(new ToolTinkeringEmiRecipe(id, recipe, null));
   }
 
