@@ -32,10 +32,10 @@ public abstract class AbstractMeltingEmiRecipe extends BasicEmiRecipe {
   protected final List<ItemStack> inputList;
   protected final List<FluidStack> fuels;
 
-  protected AbstractMeltingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe) {
+  protected AbstractMeltingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, IDisplayableMeltingRecipe recipe, List<ItemStack> inputs) {
     super(category, id, 132, 40);
     this.recipe = recipe;
-    this.inputList = recipe.getInputs();
+    this.inputList = inputs;
     this.fuels = EmiFuels.getUsableFuels(recipe.getTemperature());
     this.inputs.add(TConstructEmiHelper.itemIngredient(inputList));
     if (!fuels.isEmpty()) {

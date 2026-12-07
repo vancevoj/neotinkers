@@ -9,14 +9,22 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import com.google.gson.JsonSyntaxException;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.netty.handler.codec.DecoderException;
 import lombok.RequiredArgsConstructor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import slimeknights.mantle.data.loadable.common.ItemStackLoadable;
 import slimeknights.mantle.util.JsonHelper;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
+import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
+import slimeknights.tconstruct.library.tools.nbt.ToolDataComponents;
+import slimeknights.tconstruct.library.utils.LegacyData;
 
 import javax.annotation.Nullable;
 
@@ -85,14 +93,30 @@ public abstract class LayoutIcon {
   @RequiredArgsConstructor @VisibleForTesting
   protected static class ItemStackIcon extends LayoutIcon {
     private final ItemStack stack;
+    /** Stack to draw, see {@link #displayStack(ItemStack)} */
+    @Nullable
+    private ItemStack display;
 
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getValue(Class<T> clazz) {
       if (clazz == ItemStack.class) {
-        return (T) stack;
+        // created lazily, the display tool needs loaded tool definitions
+        if (display == null) {
+          display = displayStack(stack);
+        }
+        return (T) display;
       }
       return null;
+    }
+
+    /** A tool without tool data draws as a bare outline, so it draws as its display tool instead, the same as 1.20.1 layouts with materials */
+    private static ItemStack displayStack(ItemStack stack) {
+      if (stack.getItem() instanceof IModifiableDisplay display && !stack.has(ToolDataComponents.TOOL_DATA)) {
+        ItemStack tool = display.getRenderTool();
+        return stack.getCount() > 1 ? tool.copyWithCount(stack.getCount()) : tool;
+      }
+      return stack;
     }
 
     @Override
@@ -103,9 +127,18 @@ public abstract class LayoutIcon {
 
     @Override
     public JsonObject toJson() {
-      // 1.21: item NBT is gone, serialize via Mantle's item-stack loadable which stores extra data in the custom data component
+      // Mantle's item stack loadable writes custom data as the NBT and nothing else, so tool data goes in the NBT
+      // the same as 1.20.1 layouts, the serializer moves it back to the tool data component
+      ItemStack legacy = stack;
+      CompoundTag tool = stack.get(ToolDataComponents.TOOL_DATA);
+      if (tool != null && !tool.isEmpty()) {
+        legacy = stack.copy();
+        CompoundTag nbt = legacy.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        nbt.merge(tool);
+        legacy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+      }
       JsonObject json = new JsonObject();
-      ItemStackLoadable.OPTIONAL_ITEM_NBT.serialize(stack, json);
+      ItemStackLoadable.OPTIONAL_ITEM_NBT.serialize(legacy, json);
       return json;
     }
   }
@@ -155,7 +188,25 @@ public abstract class LayoutIcon {
         return new PatternIcon(pattern);
       }
       if (object.has("item")) {
-        ItemStack stack = ItemStackLoadable.OPTIONAL_ITEM_NBT.deserialize(object);
+        ItemStack stack;
+        JsonElement nbt = object.get("nbt");
+        if (nbt != null && nbt.isJsonPrimitive()) {
+          // 1.20.1 layouts write the NBT as a string, which Forge's item parser read but Mantle's does not
+          JsonObject withoutNbt = object.deepCopy();
+          withoutNbt.remove("nbt");
+          stack = ItemStackLoadable.OPTIONAL_ITEM_NBT.deserialize(withoutNbt);
+          if (!stack.isEmpty()) {
+            try {
+              stack.set(DataComponents.CUSTOM_DATA, CustomData.of(TagParser.parseTag(nbt.getAsString())));
+            } catch (CommandSyntaxException e) {
+              throw new JsonSyntaxException("Invalid NBT in layout icon: " + e.getMessage(), e);
+            }
+          }
+        } else {
+          stack = ItemStackLoadable.OPTIONAL_ITEM_NBT.deserialize(object);
+        }
+        // tool data in the NBT (our layouts, layouts from 1.20.1) loads as custom data
+        LegacyData.migrateToolStack(stack);
         return new ItemStackIcon(stack);
       }
       // not sure why this would be needed, but might as well

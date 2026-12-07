@@ -42,7 +42,6 @@ public class MaterialEmiRecipe extends BasicEmiRecipe {
   private static final Component VALUE_TOOLTIP = TConstruct.makeTranslation("jei", "materials.value.tooltip");
   private static final String KEY_AMOUNT = TConstruct.makeTranslationKey("jei", "materials.amount");
   private static final Component AMOUNT_TOOLTIP = TConstruct.makeTranslation("jei", "materials.amount.tooltip");
-  private static final String KEY_MATERIAL = "jei.tconstruct.material_ingredient";
 
   /** Display tools and parts for each material, cleared on reload */
   private static final Map<MaterialVariant,List<ItemStack>> TOOLS = new ConcurrentHashMap<>();
@@ -69,21 +68,16 @@ public class MaterialEmiRecipe extends BasicEmiRecipe {
     }
     MaterialVariant input = recipe.getInput();
     if (input != null) {
-      this.inputs.add(EmiStack.of(materialIcon(input.getVariant())));
+      this.inputs.add(new MaterialEmiStack(input));
     }
-    // the material itself, shown as a repair kit like the JEI material ingredient
-    this.outputs.add(EmiStack.of(materialIcon(recipe.getMaterial().getVariant())));
+    // the material itself, like the JEI material ingredient
+    this.outputs.add(new MaterialEmiStack(recipe.getMaterial()));
   }
 
   /** Clears the tool and part caches on reload */
   static void clearCache() {
     TOOLS.clear();
     PARTS.clear();
-  }
-
-  /** Item standing in for a material, same as the JEI material icon */
-  private static ItemStack materialIcon(MaterialVariantId material) {
-    return TinkerToolParts.repairKit.get().withMaterialForDisplay(material);
   }
 
   private static List<ItemStack> tools(MaterialVariant material) {
@@ -127,15 +121,10 @@ public class MaterialEmiRecipe extends BasicEmiRecipe {
       widgets.add(TConstructEmiHelper.tank(fluids, 4, 2, 12, fluidHeight, 100, AbstractMeltingEmiRecipe::unitTooltip)).drawBack(false);
     }
 
-    // material name, hovering shows its name and ID
+    // material name, a slot so it can be looked up like the JEI material title
     MaterialVariant material = recipe.getMaterial();
-    widgets.addText(MaterialTooltipCache.getColoredDisplayName(material.getVariant()), 21, 1, -1, true);
-    List<Component> materialTooltip = new ArrayList<>(2);
-    materialTooltip.add(MaterialTooltipCache.getDisplayName(material.getVariant()));
-    if (Minecraft.getInstance().options.advancedItemTooltips) {
-      materialTooltip.add(Component.literal(material.getId().toString()).withStyle(ChatFormatting.DARK_GRAY));
-    }
-    widgets.addTooltipText(materialTooltip, 21, 0, 95, 10);
+    widgets.add(TConstructEmiHelper.customSlot(List.of(new MaterialEmiStack(material)), 21, 0, 95, 10, (graphics, stack) -> stack.renderTitle(graphics), MaterialEmiStack::getTitleTooltip))
+      .recipeContext(this);
 
     // value for items, or the amount for fluids
     int value = recipe.getValue();
@@ -159,9 +148,11 @@ public class MaterialEmiRecipe extends BasicEmiRecipe {
       if (!items.isEmpty()) {
         x += recipe.hasLeftover() ? 36 : 18;
       }
-      widgets.addSlot(EmiStack.of(materialIcon(input.getVariant())), x - 1, 19).drawBack(false)
-        .appendTooltip(Component.translatable(KEY_MATERIAL, MaterialTooltipCache.getDisplayName(input.getVariant())))
-        .appendTooltip(COMPOSITE);
+      widgets.add(TConstructEmiHelper.customSlot(List.of(new MaterialEmiStack(input)), x, 20, 16, 16, (graphics, stack) -> stack.render(graphics, 0, 0, 0), stack -> {
+        List<Component> tooltip = new ArrayList<>(stack.getTooltipText());
+        tooltip.add(COMPOSITE);
+        return tooltip;
+      }));
     }
 
     // parts and tools made from it

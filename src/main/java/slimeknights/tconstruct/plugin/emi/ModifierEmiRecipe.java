@@ -30,6 +30,15 @@ public class ModifierEmiRecipe extends AbstractTinkerStationEmiRecipe<IDisplayMo
 
   public ModifierEmiRecipe(ResourceLocation id, IDisplayModifierRecipe recipe) {
     super(TConstructEmiCategories.MODIFIERS, id, recipe, true);
+    // the modifier is the result, the slot it takes an input, and slots it grants also results, as in JEI
+    this.outputs.add(new ModifierEmiStack(recipe.getDisplayResult()));
+    SlotCount slots = recipe.getSlots();
+    if (slots != null) {
+      this.inputs.add(new SlotEmiStack(slots));
+    }
+    for (SlotCount result : recipe.getResultSlots()) {
+      this.outputs.add(new SlotEmiStack(result));
+    }
   }
 
   /** Tooltip for a modifier: its description, plus the ID with advanced tooltips. Same as the JEI modifier ingredient. */
@@ -70,14 +79,13 @@ public class ModifierEmiRecipe extends AbstractTinkerStationEmiRecipe<IDisplayMo
   public void addWidgets(WidgetHolder widgets) {
     super.addWidgets(widgets);
 
-    // modifier name across the top, hovering shows what it does
+    // modifier name across the top, a slot so hovering shows what it does and it can be looked up
     ModifierEntry result = recipe.getDisplayResult();
-    Component name = result.getDisplayName();
-    widgets.addDrawable(3, 3, 124, 10, (graphics, mouseX, mouseY, delta) -> {
+    widgets.add(TConstructEmiHelper.customSlot(List.of(new ModifierEmiStack(result)), 3, 3, 124, 10, (graphics, stack) -> {
       Font font = Minecraft.getInstance().font;
+      Component name = stack.getEntry().getDisplayName();
       graphics.drawString(font, name, (124 - font.width(name)) / 2, 1, -1, true);
-    });
-    widgets.addTooltip((mouseX, mouseY) -> TConstructEmiHelper.lines(modifierTooltip(result)), 3, 3, 124, 10);
+    }, stack -> modifierTooltip(stack.getEntry()))).recipeContext(this);
 
     // requirements and incremental info
     Component requirementsError = result.getHook(ModifierHooks.REQUIREMENTS).requirementsError(result);
@@ -90,10 +98,15 @@ public class ModifierEmiRecipe extends AbstractTinkerStationEmiRecipe<IDisplayMo
       widgets.addTooltipText(List.of(TEXT_INCREMENTAL), 83, 59, 16, 16);
     }
 
-    // slot cost, or slotless
+    // slot cost as a slot that can be looked up, or slotless
     SlotCount slots = recipe.getSlots();
-    widgets.addDrawable(102, 58, 24, 16, (graphics, mouseX, mouseY, delta) -> EmiSlotRenderer.render(graphics, slots));
-    widgets.addTooltip((mouseX, mouseY) -> TConstructEmiHelper.lines(EmiSlotRenderer.getTooltip(slots,
-      Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)), 102, 58, 24, 16);
+    TooltipFlag flag = Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL;
+    if (slots != null) {
+      widgets.add(TConstructEmiHelper.customSlot(List.of(new SlotEmiStack(slots)), 102, 58, 24, 16,
+        (graphics, stack) -> EmiSlotRenderer.render(graphics, slots), stack -> EmiSlotRenderer.getTooltip(slots, flag)));
+    } else {
+      widgets.addDrawable(102, 58, 24, 16, (graphics, mouseX, mouseY, delta) -> EmiSlotRenderer.render(graphics, null));
+      widgets.addTooltipText(EmiSlotRenderer.getTooltip(null, flag), 102, 58, 24, 16);
+    }
   }
 }

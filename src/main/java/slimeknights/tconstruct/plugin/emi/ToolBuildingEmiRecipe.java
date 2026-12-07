@@ -31,7 +31,7 @@ import static slimeknights.tconstruct.library.recipe.tinkerstation.building.Tool
  * EMI display for tool building recipes, same as {@link slimeknights.tconstruct.plugin.jei.ToolBuildingCategory}:
  * the result follows the materials of the parts shown.
  */
-public class ToolBuildingEmiRecipe extends BasicEmiRecipe {
+public class ToolBuildingEmiRecipe extends BasicEmiRecipe implements TinkerStationRecipeHandler.Transferable {
   private static final ResourceLocation BACKGROUND_LOC = TConstruct.getResource("textures/gui/jei/tinker_station.png");
   private static final Component ANVIL = TConstruct.makeTranslation("jei", "tinkering.tool_building.anvil");
   private static final int WIDTH = 134;
@@ -114,6 +114,24 @@ public class ToolBuildingEmiRecipe extends BasicEmiRecipe {
     }
 
     this.previewStack = recipe.getOutput() instanceof IModifiableDisplay modifiable ? modifiable.getRenderTool() : recipe.getOutput().asItem().getDefaultInstance();
+  }
+
+  @Override
+  public List<EmiIngredient> getStationInputs() {
+    // one input per layout slot, parts accept any material, as the JEI transfer fills them
+    List<List<ItemStack>> toolParts = recipe.getAllToolParts();
+    List<Ingredient> extras = recipe.getExtraRequirements();
+    List<EmiIngredient> inputs = new ArrayList<>(layoutSlots.size());
+    for (int i = 0; i < layoutSlots.size(); i++) {
+      if (i < toolParts.size()) {
+        inputs.add(toolParts.get(i).isEmpty() ? EmiStack.EMPTY : TConstructEmiHelper.itemIngredient(toolParts.get(i)));
+      } else if (i - toolParts.size() < extras.size()) {
+        inputs.add(EmiIngredient.of(extras.get(i - toolParts.size())));
+      } else {
+        inputs.add(EmiStack.EMPTY);
+      }
+    }
+    return inputs;
   }
 
   @Override

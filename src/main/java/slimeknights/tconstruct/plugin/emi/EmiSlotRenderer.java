@@ -80,6 +80,22 @@ final class EmiSlotRenderer {
   }
 
   /** Clears the sprite cache on EMI reload */
+  private static final String KEY_INGREDIENT = TConstruct.makeTranslationKey("jei", "modifier_slot.ingredient");
+
+  /** Draws just the slot type icon, used for slot stacks in the index */
+  static void renderSprite(GuiGraphics graphics, @Nullable SlotType type, int x, int y) {
+    graphics.blit(x, y, 0, 16, 16, SLOT_SPRITES.computeIfAbsent(type, SLOT_LOOKUP));
+  }
+
+  /** Tooltip for a slot type in the index, same as the JEI slot ingredient */
+  static List<Component> getIngredientTooltip(SlotType type, TooltipFlag tooltipFlag) {
+    Component text = Component.translatable(KEY_INGREDIENT, type.getDisplayName());
+    if (tooltipFlag.isAdvanced()) {
+      return List.of(text, Component.translatable(KEY_ID, type.getName()).withStyle(ChatFormatting.DARK_GRAY));
+    }
+    return List.of(text);
+  }
+
   static void clearCache() {
     SLOT_SPRITES.clear();
   }

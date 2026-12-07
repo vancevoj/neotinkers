@@ -5,6 +5,7 @@ import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.resources.ResourceLocation;
 import slimeknights.tconstruct.library.recipe.tinkerstation.IDisplayToolTinkering;
 
+import javax.annotation.Nullable;
 import java.awt.Color;
 import java.util.List;
 
@@ -13,8 +14,17 @@ import java.util.List;
  * {@link slimeknights.tconstruct.plugin.jei.modifiers.ToolTinkeringCategory}.
  */
 public class ToolTinkeringEmiRecipe extends AbstractTinkerStationEmiRecipe<IDisplayToolTinkering> {
-  public ToolTinkeringEmiRecipe(ResourceLocation id, IDisplayToolTinkering recipe) {
-    super(TConstructEmiCategories.TOOL_TINKERING, id, recipe, recipe.isToolCatalyst());
+  /**
+   * Creates the EMI recipes for a tool tinkering recipe. One recipe per tinkering recipe that cycles through its
+   * materials, like JEI lists it and like official Tinkers' Construct shows it in EMI through EMI's JEI support.
+   * Part swapping stays in step: each part shows next to the tool it makes.
+   */
+  public static List<ToolTinkeringEmiRecipe> create(ResourceLocation id, IDisplayToolTinkering recipe) {
+    return List.of(new ToolTinkeringEmiRecipe(id, recipe, null));
+  }
+
+  private ToolTinkeringEmiRecipe(ResourceLocation id, IDisplayToolTinkering recipe, @Nullable TinkerStationLayout variant) {
+    super(TConstructEmiCategories.TOOL_TINKERING, id, recipe, recipe.isToolCatalyst(), variant);
   }
 
   @Override

@@ -2,15 +2,20 @@ package slimeknights.tconstruct.library.utils;
 
 import com.mojang.serialization.Dynamic;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.TConstruct;
@@ -18,6 +23,8 @@ import slimeknights.tconstruct.library.tools.nbt.ToolDataComponents;
 import slimeknights.tconstruct.library.tools.nbt.ToolStack;
 
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads data saved by Tinkers' Construct on Minecraft 1.20.1 (Forge).
@@ -282,6 +289,129 @@ public final class LegacyData {
       components.remove(customKey);
     }
     components.put(toolKey, tool);
+  }
+
+  /* Recipe outputs */
+
+  private static final String POTION = "Potion";
+  private static final String POTION_COLOR = "CustomPotionColor";
+
+  /** Takes a potion stored the 1.20.1 way out of the NBT, or returns null if the NBT has none */
+  @Nullable
+  private static PotionContents takePotion(CompoundTag nbt) {
+    if (!nbt.contains(POTION, Tag.TAG_STRING) && !nbt.contains(POTION_COLOR, Tag.TAG_ANY_NUMERIC)) {
+      return null;
+    }
+    Optional<Holder<Potion>> potion = Optional.empty();
+    if (nbt.contains(POTION, Tag.TAG_STRING)) {
+      ResourceLocation id = ResourceLocation.tryParse(nbt.getString(POTION));
+      if (id != null) {
+        potion = BuiltInRegistries.POTION.getHolder(id).map(holder -> holder);
+      }
+    }
+    Optional<Integer> color = nbt.contains(POTION_COLOR, Tag.TAG_ANY_NUMERIC) ? Optional.of(nbt.getInt(POTION_COLOR)) : Optional.empty();
+    nbt.remove(POTION);
+    nbt.remove(POTION_COLOR);
+    return new PotionContents(potion, color, List.of());
+  }
+
+  /** Puts a potion into the NBT the 1.20.1 way. Custom effects are left out, no recipe output uses them. */
+  private static void putPotion(CompoundTag nbt, PotionContents contents) {
+    contents.potion().flatMap(Holder::unwrapKey).ifPresent(key -> nbt.putString(POTION, key.location().toString()));
+    contents.customColor().ifPresent(color -> nbt.putInt(POTION_COLOR, color));
+  }
+
+  /**
+   * Neo Mantle's recipe loaders on 1.21.1 keep all NBT of an item output as custom data, so a potion written the 1.20.1 way
+   * ({@code "nbt": {"Potion": "minecraft:water"}}) never became a potion. This moves it into the potion contents component.
+   * @param stack  Stack loaded from recipe JSON or a recipe packet
+   * @return  Stack with the potion moved, or the same stack if there is nothing to move
+   */
+  public static ItemStack potionFromRecipeNbt(ItemStack stack) {
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data == null || !stack.has(DataComponents.POTION_CONTENTS)) {
+      return stack;
+    }
+    CompoundTag nbt = data.copyTag();
+    PotionContents contents = takePotion(nbt);
+    if (contents == null) {
+      return stack;
+    }
+    ItemStack copy = stack.copy();
+    copy.set(DataComponents.POTION_CONTENTS, contents);
+    if (nbt.isEmpty()) {
+      copy.remove(DataComponents.CUSTOM_DATA);
+    } else {
+      copy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+    }
+    return copy;
+  }
+
+  /**
+   * Reverse of {@link #potionFromRecipeNbt(ItemStack)}: puts a set potion into the custom data NBT, for Neo Mantle to write it to JSON
+   * and recipe packets in the 1.20.1 format.
+   * @param stack  Stack with potion contents
+   * @return  Stack with the potion in custom data, or the same stack if it has no potion set
+   */
+  public static ItemStack potionToRecipeNbt(ItemStack stack) {
+    Optional<? extends PotionContents> patched = stack.getComponentsPatch().get(DataComponents.POTION_CONTENTS);
+    // null means the patch does not touch the component
+    if (patched == null || patched.isEmpty()) {
+      return stack;
+    }
+    CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    putPotion(nbt, patched.get());
+    ItemStack copy = new ItemStack(stack.getItemHolder(), stack.getCount(), stack.getComponentsPatch().forget(type -> type == DataComponents.POTION_CONTENTS));
+    copy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+    return copy;
+  }
+
+  /** Same as {@link #potionFromRecipeNbt(ItemStack)} for a fluid stack */
+  public static FluidStack potionFromRecipeNbt(FluidStack stack) {
+    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+    if (data == null) {
+      return stack;
+    }
+    CompoundTag nbt = data.copyTag();
+    PotionContents contents = takePotion(nbt);
+    if (contents == null) {
+      return stack;
+    }
+    FluidStack copy = stack.copy();
+    copy.set(DataComponents.POTION_CONTENTS, contents);
+    if (nbt.isEmpty()) {
+      copy.remove(DataComponents.CUSTOM_DATA);
+    } else {
+      copy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+    }
+    return copy;
+  }
+
+  /**
+   * Applies recipe NBT to a fluid stack the way 1.20.1 did: a potion becomes potion contents, anything else custom data.
+   * Used for fluid tag outputs, whose NBT Neo Mantle drops.
+   */
+  public static FluidStack withRecipeNbt(FluidStack stack, CompoundTag nbt) {
+    if (stack.isEmpty() || nbt.isEmpty()) {
+      return stack;
+    }
+    FluidStack copy = stack.copy();
+    copy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt.copy()));
+    return potionFromRecipeNbt(copy);
+  }
+
+  /** Same as {@link #potionToRecipeNbt(ItemStack)} for a fluid stack */
+  public static FluidStack potionToRecipeNbt(FluidStack stack) {
+    PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+    if (contents == null) {
+      return stack;
+    }
+    CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    putPotion(nbt, contents);
+    FluidStack copy = stack.copy();
+    copy.remove(DataComponents.POTION_CONTENTS);
+    copy.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+    return copy;
   }
 
   /** Upgrades item and fluid stacks nested in tool data (inventory modifiers, tanks, loaded ammo...). Returns the same tag, changed in place, or a replacement. */

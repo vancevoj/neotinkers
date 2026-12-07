@@ -1,8 +1,8 @@
 package slimeknights.tconstruct.plugin.emi;
 
-import dev.emi.emi.api.recipe.BasicEmiRecipe;
-import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
+import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.render.EmiTexture;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.network.chat.Component;
@@ -16,16 +16,17 @@ import java.util.List;
 /**
  * Crafting table display for tool tinkering in the crafting table (such as repairing with a repair kit), same as
  * {@link slimeknights.tconstruct.plugin.jei.modifiers.ToolTinkeringExtension}: shapeless, tool first, the result
- * following the shown inputs.
+ * following the shown inputs. A shapeless EMI crafting recipe, so the "+" button fills crafting grids.
  */
-public class CraftingTinkeringEmiRecipe extends BasicEmiRecipe {
+public class CraftingTinkeringEmiRecipe extends EmiCraftingRecipe {
   private final IDisplayCraftingTinkering recipe;
   /** Grid contents in shapeless order, tool first */
   private final List<List<ItemStack>> grid;
   private final List<ItemStack> result;
+  private final List<EmiStack> outputList;
 
   public CraftingTinkeringEmiRecipe(ResourceLocation id, IDisplayCraftingTinkering recipe) {
-    super(VanillaEmiRecipeCategories.CRAFTING, id, 118, 54);
+    super(inputs(recipe), EmiStack.EMPTY, id, true);
     this.recipe = recipe;
     TinkerStationLayout layout = TinkerStationLayout.of(recipe, recipe.getInputCount());
     this.grid = new ArrayList<>(layout.inputs().size() + 1);
@@ -33,21 +34,33 @@ public class CraftingTinkeringEmiRecipe extends BasicEmiRecipe {
     grid.addAll(layout.inputs());
     this.result = layout.with();
 
-    // lookup lists use every variant
-    this.inputs.add(TConstructEmiHelper.itemIngredient(recipe.getToolWithoutModifier()));
-    for (int i = 0; i < recipe.getInputCount(); i++) {
-      List<ItemStack> stacks = recipe.getDisplayItems(i);
-      if (!stacks.isEmpty()) {
-        this.inputs.add(TConstructEmiHelper.itemIngredient(stacks));
-      }
-    }
+    List<EmiStack> outputList = new ArrayList<>();
     if (!recipe.isToolCatalyst()) {
       for (ItemStack stack : recipe.getToolWithModifier()) {
         if (!stack.isEmpty()) {
-          this.outputs.add(EmiStack.of(stack));
+          outputList.add(EmiStack.of(stack));
         }
       }
     }
+    this.outputList = outputList;
+  }
+
+  /** Inputs in shapeless order, tool first, every variant for lookup */
+  private static List<EmiIngredient> inputs(IDisplayCraftingTinkering recipe) {
+    List<EmiIngredient> inputs = new ArrayList<>();
+    inputs.add(TConstructEmiHelper.itemIngredient(recipe.getToolWithoutModifier()));
+    for (int i = 0; i < recipe.getInputCount(); i++) {
+      List<ItemStack> stacks = recipe.getDisplayItems(i);
+      if (!stacks.isEmpty()) {
+        inputs.add(TConstructEmiHelper.itemIngredient(stacks));
+      }
+    }
+    return inputs;
+  }
+
+  @Override
+  public List<EmiStack> getOutputs() {
+    return outputList;
   }
 
   @Override
