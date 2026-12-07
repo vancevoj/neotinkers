@@ -1,6 +1,16 @@
 {
   "icon": {
-    "item": "tconstruct:arrow"
+    "item": "tconstruct:arrow",
+    "nbt": {
+      "tic_display": 1,
+      "tic_materials": [
+        "tconstruct:ui_render#head",
+        "tconstruct:ui_render#handle",
+        "tconstruct:ui_render#extra",
+        "tconstruct:ui_render#large",
+        "tconstruct:ui_render#extra_large"
+      ]
+    }
   },
   "input_slots": [
     {
