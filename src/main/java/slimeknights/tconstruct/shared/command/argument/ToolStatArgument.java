@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.shared.command.argument;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import com.mojang.serialization.MapCodec;
 import lombok.AccessLevel;
@@ -31,8 +32,12 @@ import java.util.concurrent.CompletableFuture;
 public class ToolStatArgument<T extends IToolStat> implements SerializableArgument.ContextFree<T> {
   /** Unfiltered argument, used by clients for suggestions. The server still checks the filter when running the command. */
   private static final ToolStatArgument<IToolStat> ANY = new ToolStatArgument<>(IToolStat.class);
-  /** Argument type, since 26.4 every argument type sent to clients is serializable. The filter is not sent, same as before. */
-  public static final SerializableArgument.Type<ToolStatArgument<?>> TYPE = new SerializableArgument.Type<>(MapCodec.unit(ANY), StreamCodec.unit(ANY));
+  /**
+   * Argument type, since 26.4 every argument type sent to clients is serializable. The filter is not sent, same as before:
+   * every instance writes nothing and reads back as {@link #ANY}. {@code StreamCodec.unit} would refuse filtered instances.
+   */
+  public static final SerializableArgument.Type<ToolStatArgument<?>> TYPE = new SerializableArgument.Type<>(
+    MapCodec.unit(ANY), StreamCodec.<ByteBuf, ToolStatArgument<?>>of((buf, argument) -> {}, buf -> ANY));
   private static final Collection<String> EXAMPLES = Arrays.asList("tconstruct:mining_speed", "tconstruct:durability");
   // 26.3 dev only allows strings, numbers and components as translation arguments
   private static final DynamicCommandExceptionType NOT_FOUND = new DynamicCommandExceptionType(name -> TConstruct.makeTranslation("command", "stat_type.not_found", String.valueOf(name)));
