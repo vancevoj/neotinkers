@@ -395,7 +395,10 @@ public class ToolStack implements IToolStackView {
   public ItemStack createStack(int size) {
     ItemStack stack = new ItemStack(item, size);
     // store the tool data onto the component to avoid going through verifyTagAfterLoad and rebuilding stats again
-    ToolDataComponents.setTag(stack, nbt);
+    // the new stack gets its own copy: in 1.20.1 it shared the tag, but ItemStack#copy copied the tag, so callers that build
+    // several stacks from one tool stack (such as part swapping displays) got separate stacks. Item stack copies now share
+    // component values, so a shared tag made every such stack show the last change made to the tool stack.
+    ToolDataComponents.setTag(stack, nbt.copy());
     updateStackComponents(stack);
     // damage value is already enforced via the stack creation above
     return stack;
