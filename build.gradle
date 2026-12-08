@@ -8,7 +8,7 @@ plugins {
     id 'idea'
     id 'eclipse'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.149'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'io.freefair.lombok' version '8.11'
 }
 
@@ -39,12 +39,6 @@ repositories {
         name = 'CurseMaven'
         url = 'https://www.cursemaven.com'
         content { includeGroup 'curse.maven' }
-    }
-    // NeoForge for 26.4 is not released yet: its port PR publishes builds here
-    maven {
-        name = 'NeoForge PR 3748 (26.4 port)'
-        url = 'https://prmaven.neoforged.net/NeoForge/pr3748'
-        content { includeModule('net.neoforged', 'neoforge') ; includeModule('net.neoforged', 'testframework') }
     }
 }
 
