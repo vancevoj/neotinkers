@@ -173,6 +173,6 @@ public class PlatformBlock extends Block implements SimpleWaterloggedBlock {
 
   @Override
   public FluidState getFluidState(BlockState pState) {
-    return pState.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(pState);
+    return pState.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(pState);
   }
 }

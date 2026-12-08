@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.world.logic;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -60,6 +61,9 @@ public record AncientToolItemListing(int index) implements LootItemFunction {
   public MapCodec<AncientToolItemListing> codec() {
     return CODEC;
   }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public ItemStack apply(ItemStack stack, LootContext context) {

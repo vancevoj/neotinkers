@@ -19,7 +19,7 @@ public interface ProjectileWithPower {
 
   /** Scales the given power by the current projectile velocity. */
   static float velocityScale(Projectile projectile, double power) {
-    return Mth.ceil(Mth.clamp(power * projectile.getDeltaMovement().length(), 0, Integer.MAX_VALUE));
+    return Mth.ceil(Math.clamp(power * projectile.getDeltaMovement().length(), 0, Integer.MAX_VALUE));
   }
   
   /** Gets the power for the given projectile */

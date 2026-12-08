@@ -47,7 +47,7 @@ public class PotionCastingRecipe implements ICastingRecipe, IMultiRecipe<IDispla
     COOLING_TIME_FIELD,
     PotionCastingRecipe::new);
 
-  /** Tag key written by the molten potion fluid, see {@code PotionFluidType}. TODO(neoport): migrate potion fluid storage to the {@code PotionContents} data component. */
+  /** Tag key written by the molten potion fluid, see {@code PotionFluid}. TODO(neoport): migrate potion fluid storage to the {@code PotionContents} data component. */
   protected static final String TAG_POTION = "Potion";
 
   /** Since 26.1 the type aware serializer is not a serializer, see {@link #getSerializer()} */

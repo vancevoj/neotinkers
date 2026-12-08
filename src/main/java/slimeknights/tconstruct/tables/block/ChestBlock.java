@@ -106,7 +106,7 @@ public class ChestBlock extends TabbedTableBlock {
     // so like a shulker box, drop the same item as the loot table when a creative player breaks a non-empty chest
     if (!dropsItems && !level.isClientSide() && player.preventsBlockDrops() && level instanceof ServerLevel serverLevel
         && level.getBlockEntity(pos) instanceof AbstractChestBlockEntity chest && !ResourceHandlerUtil.isEmpty(chest.getItemHandler())) {
-      for (ItemStack stack : Block.getDrops(state, serverLevel, pos, chest)) {
+      for (ItemStack stack : Block.getDrops(state, serverLevel, pos, chest, player, ItemStack.EMPTY)) {
         ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
         itemEntity.setDefaultPickUpDelay();
         level.addFreshEntity(itemEntity);

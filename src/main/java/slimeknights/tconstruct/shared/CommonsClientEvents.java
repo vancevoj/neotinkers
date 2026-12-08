@@ -1,10 +1,11 @@
 package slimeknights.tconstruct.shared;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.minecraft.client.gui.Font;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent.RegisterLoaders;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -24,7 +25,8 @@ public class CommonsClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerModelLoaders(RegisterLoaders event) {
+  static void registerModelLoaders(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
     event.register(TConstruct.getResource("gui"), UniqueGuiModel.LOADER);
   }
 
@@ -40,7 +42,8 @@ public class CommonsClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerParticleFactories(RegisterParticleProvidersEvent event) {
+  static void registerParticleFactories(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Particles(registerEvent);
     event.registerSpecial(TinkerCommons.fluidParticle.get(), new FluidParticle.Factory());
   }
 

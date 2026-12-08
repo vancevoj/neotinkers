@@ -1,7 +1,7 @@
 package slimeknights.tconstruct.fluids.data;
 
 import net.minecraft.data.PackOutput;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.fluid.tooltip.AbstractFluidTooltipProvider;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.FluidValues;
@@ -57,7 +57,7 @@ public class FluidTooltipProvider extends AbstractFluidTooltipProvider {
       .addUnit("pane", FluidValues.GLASS_PANE);
 
     add("bottle", BOTTLE_TOOLTIPS)
-      .addUnit("bucket", "mantle", FluidType.BUCKET_VOLUME)
+      .addUnit("bucket", "mantle", FluidInstance.BUCKET_VOLUME)
       .addUnit("bottle", "mantle", FluidValues.BOTTLE)
       .addUnit("drop",   "mantle", FluidValues.SIP);
   }

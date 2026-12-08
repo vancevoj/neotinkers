@@ -236,7 +236,7 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
   /** Filtered slot instance, used on both sides to prevent placing non-fluid containers in the bucket slot */
   public static class BucketSlot extends Slot {
     public BucketSlot(Container pContainer, int pSlot, int pX, int pY) {
-      super(pContainer, pSlot, pX, pY);
+      super(pContainer, pSlot, pX, pY, Slot.Section.CONTAINER);
     }
 
     @Override
@@ -273,7 +273,7 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
   /** Result slot - used both sides to disallow placing items in the result */
   public static class ResultSlot extends Slot {
     public ResultSlot(Container pContainer, int pSlot, int pX, int pY) {
-      super(pContainer, pSlot, pX, pY);
+      super(pContainer, pSlot, pX, pY, Slot.Section.CONTAINER);
     }
 
     @Override

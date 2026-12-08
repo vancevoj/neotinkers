@@ -1,9 +1,9 @@
 package slimeknights.tconstruct.tables.client.inventory;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -117,7 +117,7 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
     this.drawBackground(graphics, BACKGROUND);
 
     // draw scrollbar
-    graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, this.cornerX + SLIDER_LEFT, this.cornerY + SLIDER_TOP + (int) (SROLLABLE_AREA * this.sliderProgress), canScroll() ? HANDLE_U : HANDLE_U_DISABLE, 0, SLIDER_WIDTH, HANDLE_HEIGHT, 256, 256);
+    graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, this.cornerX + SLIDER_LEFT, this.cornerY + SLIDER_TOP + (int) (SROLLABLE_AREA * this.sliderProgress), canScroll() ? HANDLE_U : HANDLE_U_DISABLE, 0, SLIDER_WIDTH, HANDLE_HEIGHT, 256, 256);
     this.drawModifierBackgrounds(graphics, mouseX, mouseY, this.cornerX + MODIFIER_LEFT, this.cornerY + MODIFIER_TOP);
 
     // draw slot icons
@@ -190,7 +190,7 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
         } else if (mouseX >= x && mouseY >= y && mouseX < x + MODIFIER_SIZE && mouseY < y + MODIFIER_SIZE) {
           v += 2 * MODIFIER_SIZE;
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, MODIFIER_U, v, MODIFIER_SIZE, MODIFIER_SIZE, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, x, y, MODIFIER_U, v, MODIFIER_SIZE, MODIFIER_SIZE, 256, 256);
       }
     }
   }
@@ -287,7 +287,7 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
       int index = getButtonAt((int)mouseX, (int)mouseY);
       assert this.minecraft != null && this.minecraft.player != null;
       if (index >= 0 && this.getMenu().clickMenuButton(this.minecraft.player, index)) {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F, 0.25F));
         assert this.minecraft.gameMode != null;
         this.minecraft.gameMode.handleInventoryButtonClick(this.getMenu().containerId, index);
         return true;
@@ -318,7 +318,7 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
       int barStart = this.cornerY + SLIDER_TOP;
       int barEnd = barStart + BAR_HEIGHT;
       this.sliderProgress = ((float) mouseY - barStart - 7.5F) / (barEnd - barStart - SLIDER_TOP);
-      this.sliderProgress = Mth.clamp(this.sliderProgress, 0.0F, 1.0F);
+      this.sliderProgress = Math.clamp(this.sliderProgress, 0.0F, 1.0F);
       this.modifierIndexOffset = Math.round(this.sliderProgress * this.getHiddenRows()) * 4;
       return true;
     }
@@ -338,7 +338,7 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
 
     if (this.canScroll()) {
       int hidden = this.getHiddenRows();
-      this.sliderProgress = Mth.clamp((float) (this.sliderProgress - scrollY / hidden), 0, 1);
+      this.sliderProgress = Math.clamp((float) (this.sliderProgress - scrollY / hidden), 0, 1);
       this.modifierIndexOffset = Math.round(this.sliderProgress * hidden) * 4;
       return true;
     }

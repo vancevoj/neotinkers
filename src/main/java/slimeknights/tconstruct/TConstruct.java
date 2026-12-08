@@ -1,5 +1,7 @@
 package slimeknights.tconstruct;
 
+import slimeknights.tconstruct.common.TinkerDispenseBehaviors;
+import slimeknights.tconstruct.common.Sounds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -113,6 +115,7 @@ public class TConstruct {
 
     // initialize modules, done this way rather than with annotations to give us control over the order
     // base
+    TinkerDispenseBehaviors.register(bus);
     bus.register(new TinkerCommons());
     bus.register(new TinkerMaterials());
     new TinkerEffects(); // self-registers POTIONS on the mod bus + brewing on the game bus; no @SubscribeEvent methods to register
@@ -157,6 +160,9 @@ public class TConstruct {
     DamageTypeProvider.register(event);
     WorldgenProvider.register(event);
     event.add(Registries.TRIM_MATERIAL, TrimMaterialProvider::bootstrap);
+    // since 26.4 dispenser behaviors and block sounds are data pack entries
+    event.add(Registries.DISPENSE_BEHAVIOR, TinkerDispenseBehaviors::bootstrap);
+    event.add(Registries.BLOCK_SOUND_SET, Sounds::bootstrapSoundSets);
     // loot tables
     TConstructLootTableProvider.register(event);
     // tool advancements (data component predicate type registered by TinkerTools, see ToolStackItemPredicate)

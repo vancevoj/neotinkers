@@ -1,9 +1,9 @@
 package slimeknights.tconstruct.tables.client.inventory;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -112,7 +112,7 @@ public abstract class ToolTableScreen<T extends BlockEntity, C extends TabbedCon
     if (this.armorStandPreview != null) {
       // 26.3: drawn first as entities are drawn into a separate texture layered by draw order. Before, the entity used depth
       // to render in front of the platform icon drawn after it.
-      graphics.blit(RenderPipelines.GUI_TEXTURED, ICON_TEXTURE, armorStandX - 16, armorStandY - 16, 0, 184, 32, 32, 256, 256);
+      graphics.blit(GuiPipeline.TEXTURED, ICON_TEXTURE, armorStandX - 16, armorStandY - 16, 0, 184, 32, 32, 256, 256);
 
       // 26.3: entities render as picture in picture, centered in the given area instead of at a point.
       // The area is centered one block above the feet (offset by the translation), and is large enough to hold the stand

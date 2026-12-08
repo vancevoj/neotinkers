@@ -1,9 +1,6 @@
 package slimeknights.tconstruct.fluids;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +17,6 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters;
 import net.minecraft.world.item.CreativeModeTab.Output;
-import net.minecraft.world.item.DispensibleContainerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -41,11 +37,11 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import slimeknights.mantle.fluid.FluidProperties;
 import slimeknights.mantle.datagen.MantleTags;
 import slimeknights.mantle.fluid.InvertedFluid;
 import slimeknights.mantle.fluid.UnplaceableFluid;
@@ -63,9 +59,8 @@ import slimeknights.tconstruct.fluids.data.FluidBlockstateModelProvider;
 import slimeknights.tconstruct.fluids.data.FluidBucketModelProvider;
 import slimeknights.tconstruct.fluids.data.FluidTextureProvider;
 import slimeknights.tconstruct.fluids.data.FluidTooltipProvider;
-import slimeknights.tconstruct.fluids.fluids.PotionFluidType;
+import slimeknights.tconstruct.fluids.fluids.PotionFluid;
 import slimeknights.tconstruct.fluids.fluids.SlimeFluid;
-import slimeknights.tconstruct.fluids.fluids.SlimeFluidType;
 import slimeknights.tconstruct.fluids.item.BottleItem;
 import slimeknights.tconstruct.fluids.item.MagmaBottleItem;
 import slimeknights.tconstruct.fluids.item.PotionBucketItem;
@@ -110,11 +105,11 @@ public final class TinkerFluids extends TinkerModule {
   public static final FluidObject<UnplaceableFluid> powderedSnow = FLUIDS.register("powdered_snow").bucket(() -> Items.POWDER_SNOW_BUCKET).type(powder("powdered_snow").temperature(270)).commonTag().unplacable();
 
   // slime -  note second name parameter is forge tag name
-  public static final FlowingFluidObject<SlimeFluid> earthSlime = FLUIDS.registerSlime("earth_slime", slime("earth_slime").temperature(350)).bucket().mobEffectBlock(MapColor.GRASS, 0, () -> effect(TinkerEffects.bouncy, 5*20)).commonTag("slime").flowing(SlimeFluid.Source::new, SlimeFluid.Flowing::new);
-  public static final FlowingFluidObject<SlimeFluid> skySlime   = FLUIDS.registerSlime("sky_slime",   slime("sky_slime"  ).temperature(310)).bucket().mobEffectBlock(MapColor.DIAMOND, 0, () -> effect(TinkerEffects.ricochet, 5*20)).flowing(SlimeFluid.Source::new, SlimeFluid.Flowing::new);
-  public static final FlowingFluidObject<SlimeFluid> enderSlime = FLUIDS.registerSlime("ender_slime", slime("ender_slime").temperature(370)).bucket().mobEffectBlock(MapColor.COLOR_PURPLE, 0, () -> effect(TinkerEffects.enderference, 5 * 20)).flowing(SlimeFluid.Source::new, SlimeFluid.Flowing::new);
-  public static final FlowingFluidObject<SlimeFluid> magma      = FLUIDS.registerSlime("magma",       slime("magma").temperature(600).lightLevel(3)).bucket().commonTag().burningBlock(MapColor.NETHER, 3, 8, 3f).flowing(SlimeFluid.Source::new, SlimeFluid.Flowing::new);
-  public static final FlowingFluidObject<InvertedFluid> ichor   = FLUIDS.registerSlime("ichor").type(() -> new SlimeFluidType.Inverted(slime("ichor").temperature(1000).density(-1600))).bucket().block(MapColor.COLOR_ORANGE, 0).invertedFlowing();
+  public static final FlowingFluidObject<SlimeFluid> earthSlime = FLUIDS.registerSlime("earth_slime", slime("earth_slime").temperature(350)).bucket().mobEffectBlock(MapColor.GRASS, 0, () -> effect(TinkerEffects.bouncy, 5*20)).commonTag("slime").flowing(SlimeFluid::new);
+  public static final FlowingFluidObject<SlimeFluid> skySlime   = FLUIDS.registerSlime("sky_slime",   slime("sky_slime"  ).temperature(310)).bucket().mobEffectBlock(MapColor.DIAMOND, 0, () -> effect(TinkerEffects.ricochet, 5*20)).flowing(SlimeFluid::new);
+  public static final FlowingFluidObject<SlimeFluid> enderSlime = FLUIDS.registerSlime("ender_slime", slime("ender_slime").temperature(370)).bucket().mobEffectBlock(MapColor.COLOR_PURPLE, 0, () -> effect(TinkerEffects.enderference, 5 * 20)).flowing(SlimeFluid::new);
+  public static final FlowingFluidObject<SlimeFluid> magma      = FLUIDS.registerSlime("magma",       slime("magma").temperature(600).lightLevel(3)).bucket().commonTag().burningBlock(MapColor.NETHER, 3, 8, 3f).flowing(SlimeFluid::new);
+  public static final FlowingFluidObject<InvertedFluid> ichor   = FLUIDS.registerSlime("ichor").invertedType(slime("ichor").temperature(1000).density(-1600)).bucket().block(MapColor.COLOR_ORANGE, 0).flowing(SlimeFluid.Inverted::new);
   public static final EnumObject<SlimeType, Fluid> slime = new EnumObject.Builder<SlimeType, Fluid>(SlimeType.class).put(SlimeType.EARTH, earthSlime).put(SlimeType.SKY, skySlime).put(SlimeType.ENDER, enderSlime).put(SlimeType.ICHOR, ichor).build();
   // bottles of slime
   public static final EnumObject<SlimeType, Item> slimeBottle = ITEMS.registerEnum(SlimeType.values(), "slime_bottle", (type, props) -> new FluidContainerFoodItem(
@@ -130,7 +125,7 @@ public final class TinkerFluids extends TinkerModule {
   public static final ItemObject<Item> meatSoupBowl = ITEMS.register("meat_soup", ContainerFoodItem::new, props -> props.food(TinkerFood.MEAT_SOUP, TinkerFood.MEAT_SOUP_USE).stacksTo(1).craftRemainder(Items.BOWL));
 
   // potion
-  public static final FluidObject<UnplaceableFluid> potion = FLUIDS.register("potion").type(() -> new PotionFluidType(cool().descriptionId("item.minecraft.potion.effect.empty").density(1100).viscosity(1100).temperature(315).sound(SoundActions.BUCKET_FILL, SoundEvents.BOTTLE_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BOTTLE_EMPTY))).bucket(PotionBucketItem::new).commonTag().unplacable();
+  public static final FluidObject<PotionFluid> potion = FLUIDS.register("potion").type(cool().descriptionId("item.minecraft.potion.effect.empty").density(1100).viscosity(1100).temperature(315).fillSound(SoundEvents.BOTTLE_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BOTTLE_EMPTY)).bucket(PotionBucketItem::new).commonTag().unplacable(PotionFluid::new);
   public static final ItemObject<Item> splashBottle = ITEMS.register("splash_bottle", props -> new BottleItem(Items.SPLASH_POTION, props), ITEM_PROPS);
   public static final ItemObject<Item> lingeringBottle = ITEMS.register("lingering_bottle", props -> new BottleItem(Items.LINGERING_POTION, props), ITEM_PROPS);
 
@@ -218,9 +213,9 @@ public final class TinkerFluids extends TinkerModule {
   public static final DeferredHolder<EntityDataSerializer<?>, FluidDataSerializer> FLUID_DATA_SERIALIZER_REGISTRY = DATA_SERIALIZERS.register("fluid", () -> FLUID_DATA_SERIALIZER);
 
   /** Creates a builder for a cool fluid with sounds */
-  private static FluidType.Properties cool() {
-    return FluidType.Properties.create()
-                               .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+  private static FluidProperties cool() {
+    return FluidProperties.create()
+                               .fillSound(SoundEvents.BUCKET_FILL)
                                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
                                .motionScale(0.0023333333333333335D)
                                .canExtinguish(true);
@@ -228,34 +223,32 @@ public final class TinkerFluids extends TinkerModule {
   }
 
   /** Creates a builder for a cool fluid with sounds and description */
-  private static FluidType.Properties cool(String name) {
-    return cool().descriptionId(TConstruct.makeDescriptionId("fluid", name))
-                 .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
-                 .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY);
+  private static FluidProperties cool(String name) {
+    return cool().descriptionId(TConstruct.makeDescriptionId("fluid", name));
   }
 
   /** Creates a builder for a cool fluid with sounds and description */
-  private static FluidType.Properties slime(String name) {
+  private static FluidProperties slime(String name) {
     return cool(name).density(1600).viscosity(1600);
   }
 
   /** Creates a builder for a cool fluid with sounds and description */
   @SuppressWarnings("SameParameterValue")
-  private static FluidType.Properties powder(String name) {
-    return FluidType.Properties.create().descriptionId(TConstruct.makeDescriptionId("fluid", name))
-                               .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_POWDER_SNOW)
-                               .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_POWDER_SNOW);
+  private static FluidProperties powder(String name) {
+    return FluidProperties.create().descriptionId(TConstruct.makeDescriptionId("fluid", name))
+                               .fillSound(SoundEvents.BUCKET_FILL_POWDER_SNOW)
+                               .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_POWDER_SNOW.value());
   }
 
   /** Creates a builder for a hot with sounds and description */
-  private static FluidType.Properties hot(String name) {
-    return FluidType.Properties.create().density(2000).viscosity(10000).temperature(1000)
+  private static FluidProperties hot(String name) {
+    return FluidProperties.create().density(2000).viscosity(10000).temperature(1000)
       .descriptionId(TConstruct.makeDescriptionId("fluid", name))
-      .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA)
+      .fillSound(SoundEvents.BUCKET_FILL_LAVA)
       .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)
       // from forge lava type
       .motionScale(0.0023333333333333335D)
-      .canSwim(false).canDrown(false)
+      .drag(0.5f).canDrown(false)
       .pathType(PathType.LAVA).adjacentPathType(null);
   }
 
@@ -304,101 +297,7 @@ public final class TinkerFluids extends TinkerModule {
   void commonSetup(final FMLCommonSetupEvent event) {
     // cauldron interactions for splash and lingering bottles are registered in FluidEvents
 
-    // dispense buckets
-    DispenseItemBehavior dispenseBucket = new DefaultDispenseItemBehavior() {
-      private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
-
-      @Override
-      public ItemStack execute(BlockSource source, ItemStack stack) {
-        DispensibleContainerItem container = (DispensibleContainerItem)stack.getItem();
-        BlockPos blockpos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-        Level level = source.level();
-        if (container.emptyContents(null, level, blockpos, null, stack)) {
-          container.checkExtraContent(null, level, stack, blockpos);
-          return new ItemStack(Items.BUCKET);
-        } else {
-          return this.defaultDispenseItemBehavior.dispense(source, stack);
-        }
-      }
-    };
-    event.enqueueWork(() -> {
-      // slime
-      DispenserBlock.registerBehavior(venom, dispenseBucket);
-      DispenserBlock.registerBehavior(earthSlime, dispenseBucket);
-      DispenserBlock.registerBehavior(skySlime, dispenseBucket);
-      DispenserBlock.registerBehavior(enderSlime, dispenseBucket);
-      DispenserBlock.registerBehavior(magma, dispenseBucket);
-      // foods
-      DispenserBlock.registerBehavior(honey, dispenseBucket);
-      DispenserBlock.registerBehavior(beetrootSoup, dispenseBucket);
-      DispenserBlock.registerBehavior(mushroomStew, dispenseBucket);
-      DispenserBlock.registerBehavior(rabbitStew, dispenseBucket);
-      DispenserBlock.registerBehavior(meatSoup, dispenseBucket);
-      // base molten fluids
-      DispenserBlock.registerBehavior(searedStone, dispenseBucket);
-      DispenserBlock.registerBehavior(scorchedStone, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenClay, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenGlass, dispenseBucket);
-      DispenserBlock.registerBehavior(liquidSoul, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenPorcelain, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenObsidian, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenEnder, dispenseBucket);
-      DispenserBlock.registerBehavior(blazingBlood, dispenseBucket);
-      // ores
-      DispenserBlock.registerBehavior(moltenEmerald, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenQuartz, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenAmethyst, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenDiamond, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenDebris, dispenseBucket);
-      // metal ores
-      DispenserBlock.registerBehavior(moltenIron, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenGold, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenCopper, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenCobalt, dispenseBucket);
-      // alloys
-      DispenserBlock.registerBehavior(moltenSlimesteel, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenAmethystBronze, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenRoseGold, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenPigIron, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenManyullyn, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenHepatizon, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenQueensSlime, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenSoulsteel, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenNetherite, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenKnightslime, dispenseBucket);
-      // compat ores
-      DispenserBlock.registerBehavior(moltenTin, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenAluminum, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenLead, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenSilver, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenNickel, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenZinc, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenPlatinum, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenTungsten, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenOsmium, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenUranium, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenChromium, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenCadmium, dispenseBucket);
-      // compat alloys
-      DispenserBlock.registerBehavior(moltenBronze, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenBrass, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenElectrum, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenInvar, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenConstantan, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenPewter, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenSteel, dispenseBucket);
-      // mod-specific compat alloys
-      DispenserBlock.registerBehavior(moltenEnderium, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenLumium, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenSignalum, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenRefinedGlowstone, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenRefinedObsidian, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenNicrosil, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenDuralumin, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenBendalloy, dispenseBucket);
-      DispenserBlock.registerBehavior(moltenSteeleaf, dispenseBucket);
-      DispenserBlock.registerBehavior(fieryLiquid, dispenseBucket);
-    });
+    // buckets use the vanilla filled bucket dispenser behavior since 26.4, set by Mantle
   }
 
   /** Adds all relevant items to the creative tab, called by smeltery */
@@ -500,7 +399,7 @@ public final class TinkerFluids extends TinkerModule {
     // potion buckets
     BuiltInRegistries.POTION.listElements()
       .filter(holder -> holder != Potions.WATER)
-      .forEachOrdered(holder -> output.accept(PotionFluidType.potionBucket(holder.key())));
+      .forEachOrdered(holder -> output.accept(PotionFluid.potionBucket(holder.key())));
   }
 
   /** Adds all filled containers to the fluids tab. */

@@ -1,5 +1,7 @@
 package slimeknights.tconstruct.library.modifiers;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.HolderGetter;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import io.netty.handler.codec.DecoderException;
@@ -112,14 +114,14 @@ public class UpdateModifiersPacket implements IThreadsafePacket {
     this.tags = GenericTagUtil.decodeTags(buffer, ModifierManager.REGISTRY_KEY, id -> getModifier(modifiers, new ModifierId(id)));
 
     // read in enchantment to modifier mapping. enchantments are a datapack registry in 1.21, so resolve holders from the buffer's registry access
-    RegistryAccess registryAccess = ((RegistryFriendlyByteBuf)buffer).registryAccess();
-    this.registries = registryAccess;
+    // since 26.4 the buffer only has holder getters, the manager uses the client registry access when handling
+    HolderGetter.Provider registryAccess = ((RegistryFriendlyByteBuf)buffer).registries();
     var enchantmentRegistry = registryAccess.lookupOrThrow(Registries.ENCHANTMENT);
     ImmutableMap.Builder<Holder<Enchantment>,Modifier> enchantmentBuilder = ImmutableMap.builder();
     size = buffer.readVarInt();
     for (int i = 0; i < size; i++) {
       Identifier enchantmentId = buffer.readIdentifier();
-      Holder<Enchantment> holder = enchantmentRegistry.get(enchantmentId)
+      Holder<Enchantment> holder = enchantmentRegistry.get(ResourceKey.create(Registries.ENCHANTMENT, enchantmentId))
         .orElseThrow(() -> new DecoderException("Unknown enchantment " + enchantmentId));
       enchantmentBuilder.put(holder, getModifier(modifiers, new ModifierId(buffer.readIdentifier())));
     }

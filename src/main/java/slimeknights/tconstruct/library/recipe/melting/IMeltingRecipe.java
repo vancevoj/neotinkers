@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.recipe.melting;
 
 import net.minecraft.world.item.crafting.Recipe;
+import slimeknights.mantle.fluid.FluidAttributes;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -88,17 +89,17 @@ public interface IMeltingRecipe extends ICustomOutputRecipe<IMeltingContainer> {
 
   /** Gets the temperature for a fluid */
   static int getTemperature(Fluid fluid) {
-    return fluid.getFluidType().getTemperature() - 300;
+    return FluidAttributes.getTemperature(fluid) - 300;
   }
 
   /** Gets the temperature for a fluid */
   static int getTemperature(FluidStack fluid) {
-    return fluid.getFluid().getFluidType().getTemperature(fluid) - 300;
+    return FluidAttributes.getTemperature(fluid) - 300;
   }
 
   /** Gets the temperature for a fluid */
   static int getTemperature(FluidObject<?> fluid) {
-    return fluid.getType().getTemperature() - 300;
+    return FluidAttributes.getTemperature(fluid.get()) - 300;
   }
 
   /**

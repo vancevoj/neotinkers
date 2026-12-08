@@ -67,9 +67,9 @@ public record CraftingNBTWrapper(RecipeOutput base, DataComponentPatch component
 
   /** Adds our components to the result of the given recipe through a codec round trip */
   private Recipe<?> applyComponents(ResourceKey<Recipe<?>> id, Recipe<?> recipe) {
-    RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, new RegistryOps.RegistryInfoLookup() {
+    RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, new HolderGetter.Provider() {
       @Override
-      public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
+      public <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
         return Optional.of(base.lookup(registryKey));
       }
     });

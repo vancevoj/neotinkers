@@ -1,10 +1,10 @@
 package slimeknights.tconstruct.library.client;
 
+import net.minecraft.client.gui.GuiPipeline;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
@@ -24,7 +24,7 @@ public final class GuiUtil {
    */
   public static void drawBackground(GuiGraphicsExtractor graphics, AbstractContainerScreen<?> screen, Identifier background) {
     // 26.3: the GUI has no shader color state any more, so a fluid tint drawn earlier can no longer make the background transparent
-    graphics.blit(RenderPipelines.GUI_TEXTURED, background, screen.getLeftPos(), screen.getTopPos(), 0, 0, screen.getImageWidth(), screen.getImageHeight(), 256, 256);
+    graphics.blit(GuiPipeline.TEXTURED, background, screen.getLeftPos(), screen.getTopPos(), 0, 0, screen.getImageWidth(), screen.getImageHeight(), 256, 256);
   }
 
   /**
@@ -129,7 +129,7 @@ public final class GuiUtil {
     graphics.enableScissor(startX, startY, startX + width, startY + height);
     for (int dx = 0; dx < width; dx += spriteW) {
       for (int dy = 0; dy < height; dy += spriteH) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, startX + dx, startY + dy, spriteW, spriteH, color);
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, startX + dx, startY + dy, spriteW, spriteH, color);
       }
     }
     graphics.disableScissor();
@@ -203,7 +203,7 @@ public final class GuiUtil {
     }
     // amount to offset element by for the height
     int deltaY = element.h - height;
-    graphics.blit(RenderPipelines.GUI_TEXTURED, element.texture, x, y + deltaY, element.x, element.y + deltaY, element.w, height, element.texW, element.texH);
+    graphics.blit(GuiPipeline.TEXTURED, element.texture, x, y + deltaY, element.x, element.y + deltaY, element.w, height, element.texW, element.texH);
   }
 
   /**
@@ -223,6 +223,6 @@ public final class GuiUtil {
   public static void renderPattern(GuiGraphicsExtractor graphics, Pattern pattern, int x, int y) {
     // patterns stay on the block atlas, see TinkerSpriteSourceProvider
     TextureAtlasSprite sprite = graphics.getSprite(new SpriteId(TextureAtlas.LOCATION_BLOCKS, pattern.getTexture()));
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 16, 16);
+    graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16);
   }
 }

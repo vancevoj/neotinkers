@@ -58,7 +58,7 @@ public class DwarvenModifier extends Modifier implements ConditionalStatModifier
     // grants 0 bonus at 64, 1x at -BOOST_DISTANCE, 2x at -2*BOOST_DISTANCE
     // prevents the modifier from getting too explosive in tall worlds, clamp between -6 and 12
     if (y < BOOST_DISTANCE) {
-      float scale = Mth.clamp((BOOST_DISTANCE - y) / BOOST_DISTANCE, 0, 2);
+      float scale = Math.clamp((BOOST_DISTANCE - y) / BOOST_DISTANCE, 0, 2);
       return baseSpeed + (entry.getEffectiveLevel() * scale * bonus);
     }
 

@@ -46,7 +46,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.mantle.recipe.helper.RecipeHelper;
 import slimeknights.mantle.registration.object.FluidObject;
@@ -55,7 +55,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.fluids.TinkerFluids;
-import slimeknights.tconstruct.fluids.fluids.PotionFluidType;
+import slimeknights.tconstruct.fluids.fluids.PotionFluid;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
@@ -623,7 +623,7 @@ public class JEIPlugin implements IModPlugin {
    * @param fluid   Fluid to remove
    */
   private static void removeFluid(List<FluidStack> remove, Fluid fluid) {
-    remove.add(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
+    remove.add(new FluidStack(fluid, FluidInstance.BUCKET_VOLUME));
   }
 
   @SuppressWarnings("deprecation")
@@ -727,7 +727,7 @@ public class JEIPlugin implements IModPlugin {
       manager.addIngredientsAtRuntime(NeoForgeTypes.FLUID_STACK,
                                       BuiltInRegistries.POTION.listElements().filter(holder -> {
                                         return !holder.is(Potions.WATER) && !holder.is(TinkerTags.Potions.HIDDEN_FLUID);
-                                      }).map(holder -> PotionFluidType.potionFluid(holder.key(), FluidType.BUCKET_VOLUME)).toList());
+                                      }).map(holder -> PotionFluid.potionFluid(holder.key(), FluidInstance.BUCKET_VOLUME)).toList());
     }
     // remove variantless potion fluid
     removeFluid(removeFluids, TinkerFluids.potion.get());

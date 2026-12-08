@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.json.condition;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Registry;
@@ -49,6 +50,15 @@ public class TagNotEmptyCondition<T> implements LootItemCondition, ICondition {
   public MapCodec<TagNotEmptyCondition<?>> codec() {
     return CODEC;
   }
+
+  /** Never constant, the result depends on the game state */
+  @Override
+  public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+    return null;
+  }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public boolean test(IContext context) {

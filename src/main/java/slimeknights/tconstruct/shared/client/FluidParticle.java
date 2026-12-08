@@ -65,7 +65,7 @@ public class FluidParticle extends SingleQuadParticle {
 
   @Override
   public int getLightCoords(float partialTick) {
-    return FluidRenderer.withBlockLight(super.getLightCoords(partialTick), fluid.getFluid().getFluidType().getLightLevel(fluid));
+    return FluidRenderer.withBlockLight(super.getLightCoords(partialTick), fluid.getFluid().getLightEmission());
   }
 
   /** Factory to create a fluid particle */

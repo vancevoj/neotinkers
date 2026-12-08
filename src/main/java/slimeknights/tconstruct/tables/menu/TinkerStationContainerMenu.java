@@ -68,7 +68,7 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
       if (slotType == ArmorType.BODY) continue; // players have no BODY (animal armor) slot; skip 1.21's 5th type
       this.addSlot(new ArmorSlot(inv, slotType.getSlot(), 152, 20 + slotType.ordinal() * 18));
     }
-    this.addSlot(new Slot(inv, 40, 132, 74).setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
+    this.addSlot(new Slot(inv, 40, 132, 74, Slot.Section.EQUIPMENT).setBackground(InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
 
     this.addInventorySlots();
   }

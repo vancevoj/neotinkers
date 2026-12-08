@@ -82,7 +82,7 @@ public record FireballModule(List<FireballType> options, DamageTypePair damageTy
     FloatLoadable.FROM_ZERO.defaultField("damage_multiplier", 1f, false, FireballModule::damageMultiplier),
     ModifierEntry.LOADABLE.list(0).defaultField("ammo_modifiers", List.of(), false, FireballModule::ammoModifiers),
     LevelingInt.LOADABLE.requiredField("durability", FireballModule::durability),
-    Loadables.SOUND_EVENT.defaultField("sound", SoundEvents.BLAZE_SHOOT, true, FireballModule::sound),
+    Loadables.SOUND_EVENT.defaultField("sound", SoundEvents.BLAZE_SHOOT.value(), true, FireballModule::sound),
     ModifierCondition.TOOL_FIELD,
     FireballModule::new);
 
@@ -240,7 +240,7 @@ public record FireballModule(List<FireballType> options, DamageTypePair damageTy
     private DamageTypePair damageType = TinkerDamageTypes.FLUID_FIRE;
     private float damageMultiplier = 1.5f;
     private LevelingInt durability = LevelingInt.ONE;
-    private SoundEvent sound = SoundEvents.BLAZE_SHOOT;
+    private SoundEvent sound = SoundEvents.BLAZE_SHOOT.value();
 
     /** Adds the given modifiers */
     public Builder modifier(ModifierEntry... modifiers) {

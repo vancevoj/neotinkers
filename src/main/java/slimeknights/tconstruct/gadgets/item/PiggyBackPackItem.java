@@ -1,9 +1,9 @@
 package slimeknights.tconstruct.gadgets.item;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.resources.Identifier;
@@ -199,7 +199,7 @@ public class PiggyBackPackItem extends TooltipItem {
           if (amplifier > 2) {
             amplifier = 2;
           }
-          graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ICONS[amplifier], x, y, width, height, color);
+          graphics.blitSprite(GuiPipeline.TEXTURED, ICONS[amplifier], x, y, width, height, color);
         }
 
         // positions are already aligned to the icon by NeoForge, unlike the old render hooks

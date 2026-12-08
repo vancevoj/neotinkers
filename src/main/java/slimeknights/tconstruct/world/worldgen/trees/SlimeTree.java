@@ -14,11 +14,10 @@ public final class SlimeTree {
   private SlimeTree() {}
 
   /** Tree grower for each foliage type, keyed by name so the vanilla codec can resolve it */
-  public static final TreeGrower EARTH = new TreeGrower("tconstruct:earth_slime", WeightedList.of(TinkerStructures.earthSlimeTree), WeightedList.of(), WeightedList.of(), TinkerStructures.earthSlimeTree);
-  public static final TreeGrower SKY = new TreeGrower("tconstruct:sky_slime", WeightedList.of(TinkerStructures.skySlimeTree), WeightedList.of(), WeightedList.of(), TinkerStructures.skySlimeTree);
+  public static final TreeGrower EARTH = new TreeGrower(WeightedList.of(TinkerStructures.earthSlimeTree), WeightedList.of(), WeightedList.of(), TinkerStructures.earthSlimeTree);
+  public static final TreeGrower SKY = new TreeGrower(WeightedList.of(TinkerStructures.skySlimeTree), WeightedList.of(), WeightedList.of(), TinkerStructures.skySlimeTree);
   // ender picks the tall variant 85% of the time, same weights as vanilla mangroves
-  public static final TreeGrower ENDER = new TreeGrower("tconstruct:ender_slime",
-    WeightedList.of(new Weighted<>(TinkerStructures.enderSlimeTree, 15), new Weighted<>(TinkerStructures.enderSlimeTreeTall, 85)),
+  public static final TreeGrower ENDER = new TreeGrower(WeightedList.of(new Weighted<>(TinkerStructures.enderSlimeTree, 15), new Weighted<>(TinkerStructures.enderSlimeTreeTall, 85)),
     WeightedList.of(), WeightedList.of(), TinkerStructures.enderSlimeTree);
 
   /** Gets the tree grower for the given foliage type */

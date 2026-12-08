@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.tools.entity;
 
 import lombok.Getter;
+import slimeknights.mantle.fluid.FluidAttributes;
 import lombok.Setter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -211,7 +212,7 @@ public class FluidEffectProjectile extends Projectile implements ProjectileWithK
       // TODO: reduce when underwater without fins
       if (!this.isNoGravity()) {
         FluidStack fluid = getFluid();
-        velocity = velocity.add(0, fluid.getFluid().getFluidType().isLighterThanAir() ? 0.06 : -0.06, 0);
+        velocity = velocity.add(0, FluidAttributes.isLighterThanAir(fluid) ? 0.06 : -0.06, 0);
       }
       this.setDeltaMovement(velocity);
       this.setPos(newLocation);

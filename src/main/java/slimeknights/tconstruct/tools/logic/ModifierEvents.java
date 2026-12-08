@@ -504,7 +504,7 @@ public class ModifierEvents {
 
         // calculate damage, bonus on crit
         // getBaseDamage() was removed, the field is made public by the access transformer
-        int damage = Mth.ceil(Mth.clamp(arrow.getDeltaMovement().length() * arrow.baseDamage, 0.0D, Integer.MAX_VALUE));
+        int damage = Mth.ceil(Math.clamp(arrow.getDeltaMovement().length() * arrow.baseDamage, 0.0D, Integer.MAX_VALUE));
         if (arrow.isCritArrow()) {
           damage = (int) Math.min(target.getRandom().nextInt(damage / 2 + 2) + (long) damage, Integer.MAX_VALUE);
         }

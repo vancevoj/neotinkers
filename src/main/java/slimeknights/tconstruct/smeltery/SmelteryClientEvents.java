@@ -1,12 +1,12 @@
 package slimeknights.tconstruct.smeltery;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent.RegisterLoaders;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -44,12 +44,8 @@ public class SmelteryClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerPipelines(RegisterRenderPipelinesEvent event) {
-    TinkerRenderTypes.registerPipelines(event);
-  }
-
-  @SubscribeEvent
-  static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+  static void registerRenderers(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Renderers(registerEvent);
     event.registerBlockEntityRenderer(TinkerSmeltery.tank.get(), TankBlockEntityRenderer::new);
     event.registerBlockEntityRenderer(TinkerSmeltery.fluidCannon.get(), context -> new TankInventoryBlockEntityRenderer<>(BlockStateProperties.FACING, context));
     event.registerBlockEntityRenderer(TinkerSmeltery.faucet.get(), FaucetBlockEntityRenderer::new);
@@ -66,7 +62,8 @@ public class SmelteryClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerScreens(RegisterMenuScreensEvent event) {
+  static void registerScreens(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Screens(registerEvent);
     event.register(TinkerSmeltery.melterContainer.get(), MelterScreen::new);
     event.register(TinkerSmeltery.smelteryContainer.get(), HeatingStructureScreen::new);
     event.register(TinkerSmeltery.singleItemContainer.get(), new SingleItemScreenFactory());
@@ -81,7 +78,8 @@ public class SmelteryClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerModelLoaders(RegisterLoaders event) {
+  static void registerModelLoaders(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
     event.register(getResource("tank"), TankModel.LOADER);
     event.register(getResource("fluid_texture"), FluidTextureModel.LOADER);
   }

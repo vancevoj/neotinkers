@@ -11,12 +11,12 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import static net.minecraft.commands.SharedSuggestionProvider.matchesSubStr;
+import static net.minecraft.commands.suggestions.SuggestionContext.matchesSubStr;
 
 /** Suggestion helpers for Tinkers' Construct commands */
 public interface TinkerSuggestionProvider {
   /**
-   * Reimplementation of {@link net.minecraft.commands.SharedSuggestionProvider#filterResources(Iterable, String, Function, Consumer)} with an argument to change the default namespace.
+   * Reimplementation of {@link net.minecraft.commands.suggestions.SuggestionContext#filterResources(Iterable, String, Function, Consumer)} with an argument to change the default namespace.
    * @param defaultDomain   Default domain to use if the domain is unset
    * @param resources       List of resources to filter
    * @param input           Current input string
@@ -42,7 +42,7 @@ public interface TinkerSuggestionProvider {
   }
 
   /**
-   * Reimplementation of {@link net.minecraft.commands.SharedSuggestionProvider#suggestResource(Iterable, SuggestionsBuilder)} with an argument to change the default namespace.
+   * Reimplementation of {@link net.minecraft.commands.suggestions.SuggestionContext#suggestResource(Iterable, SuggestionsBuilder)} with an argument to change the default namespace.
    * @param defaultDomain   Default domain to use if the domain is unset
    * @param resources       List of resources to filter
    * @param builder         Builder for suggestion options
@@ -54,7 +54,7 @@ public interface TinkerSuggestionProvider {
   }
 
   /**
-   * Reimplementation of {@link net.minecraft.commands.SharedSuggestionProvider#suggestResource(Stream, SuggestionsBuilder)} with an argument to change the default namespace.
+   * Reimplementation of {@link net.minecraft.commands.suggestions.SuggestionContext#suggestResource(Stream, SuggestionsBuilder)} with an argument to change the default namespace.
    * @param defaultDomain   Default domain to use if the domain is unset
    * @param resources       List of resources to filter
    * @param builder         Builder for suggestion options
@@ -64,7 +64,7 @@ public interface TinkerSuggestionProvider {
   }
 
   /**
-   * Reimplementation of {@link net.minecraft.commands.SharedSuggestionProvider#suggestResource(Iterable, SuggestionsBuilder, Function, Function)} with an argument to change the default namespace.
+   * Reimplementation of {@link net.minecraft.commands.suggestions.SuggestionContext#suggestResource(Iterable, SuggestionsBuilder, Function, Function)} with an argument to change the default namespace.
    * @param defaultDomain   Default domain to use if the domain is unset
    * @param resources       List of resources to filter
    * @param builder         Builder for suggestion options
@@ -78,7 +78,7 @@ public interface TinkerSuggestionProvider {
   }
 
   /**
-   * Reimplementation of {@link net.minecraft.commands.SharedSuggestionProvider#suggestResource(Stream, SuggestionsBuilder, Function, Function)} with an argument to change the default namespace.
+   * Reimplementation of {@link net.minecraft.commands.suggestions.SuggestionContext#suggestResource(Stream, SuggestionsBuilder, Function, Function)} with an argument to change the default namespace.
    * @param defaultDomain   Default domain to use if the domain is unset
    * @param resources       List of resources to filter
    * @param builder         Builder for suggestion options

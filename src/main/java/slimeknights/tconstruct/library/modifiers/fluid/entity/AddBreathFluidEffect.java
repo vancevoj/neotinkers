@@ -35,7 +35,7 @@ public record AddBreathFluidEffect(int amount) implements FluidEffect<FluidEffec
       int max = target.getMaxAirSupply();
       int current = target.getAirSupply();
       if (action.execute()) {
-        target.setAirSupply(Mth.clamp(current + Math.round(amount * level.value()), -20, max));
+        target.setAirSupply(Math.clamp(current + Math.round(amount * level.value()), -20, max));
       }
       // based on whether we are increasing or decreasing breath, the max change varies
       // only consume fluid based on the air we got/lost

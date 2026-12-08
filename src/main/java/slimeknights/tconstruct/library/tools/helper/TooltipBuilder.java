@@ -132,7 +132,7 @@ public class TooltipBuilder {
     // 0.0 -> 0 = red
     // 1.0 -> 1/3 = green
     // 1.5 -> 1/2 = aqua
-    float hue = Mth.clamp(((value / max) / 3), 0.01f, 0.5f);
+    float hue = Math.clamp(((value / max) / 3), 0.01f, 0.5f);
     return TextColor.fromRgb(HSBtoRGB(hue, 0.65f, 0.8f));
   }
 

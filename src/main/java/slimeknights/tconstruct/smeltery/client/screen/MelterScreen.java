@@ -41,14 +41,16 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
     }
   }
 
-  // 26.3: no extractRenderState override. The base method already draws the tooltip, and vanilla draws the background
-  // (dim overlay + extractBackground with our tank fluids) once before it. Drawing either again double-rendered them
-  // (dark background panel + duplicated fluid band, fixed in the 1.21 port).
+  // vanilla draws the background (dim overlay + extractBackground with our tank fluids) once before extractRenderState.
+  // Drawing it again double-rendered it (dark background panel + duplicated fluid band, fixed in the 1.21 port).
 
   @Override
-  public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+  public void extractBackground(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    float partialTicks = graphics.partialTicks();
     // dims the world behind the screen
-    super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+    super.extractBackground(graphics);
     GuiUtil.drawBackground(graphics, this, BACKGROUND);
 
     // fuel
@@ -67,8 +69,10 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractLabels(graphics, mouseX, mouseY);
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    super.extractLabels(graphics);
     int checkX = mouseX - this.leftPos;
     int checkY = mouseY - this.topPos;
 
@@ -86,10 +90,15 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
     }
   }
 
+  /** Since 26.4 slot tooltips come from slot widgets, so the screen tooltips are drawn after the rest of the screen */
   @Override
-  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractTooltip(graphics, mouseX, mouseY);
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    super.extractRenderState(graphics);
+    this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+  }
 
+  /** Draws the tank and other screen tooltips */
+  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     // tank tooltip
     if (tank != null) tank.renderTooltip(graphics, mouseX, mouseY);
 

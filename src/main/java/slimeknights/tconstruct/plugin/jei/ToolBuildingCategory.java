@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.plugin.jei;
 
+import net.minecraft.client.gui.GuiPipeline;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -11,7 +12,6 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.AbstractRecipeCategory;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -173,17 +173,17 @@ public class ToolBuildingCategory extends AbstractRecipeCategory<ToolBuildingRec
 
     // next, overlay the item with transparent grey, makes it appear transparent
     // no depth in the 26.3 GUI, later draws are on top of the item
-    graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOC, 5, 6, 122, 77, 70, 60, TEXTURE_SIZE, TEXTURE_SIZE, ITEM_COVER_COLOR);
+    graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_LOC, 5, 6, 122, 77, 70, 60, TEXTURE_SIZE, TEXTURE_SIZE, ITEM_COVER_COLOR);
 
     // next, draw slot backgrounds very transparent
     for (LayoutSlot layoutSlot : recipe.getLayoutSlots()) {
       // need to offset by 1 because the inventory slot icons are 18x18
-      graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOC, layoutSlot.getX() + X_OFFSET - 1, layoutSlot.getY() + Y_OFFSET - 1, 144, 59, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, SLOT_BACKGROUND_COLOR);
+      graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_LOC, layoutSlot.getX() + X_OFFSET - 1, layoutSlot.getY() + Y_OFFSET - 1, 144, 59, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, SLOT_BACKGROUND_COLOR);
     }
     // finally, draw slot borders opaque
     for (LayoutSlot layoutSlot : recipe.getLayoutSlots()) {
       // need to offset by 1 because the inventory slot icons are 18x18
-      graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOC, layoutSlot.getX() + X_OFFSET - 1, layoutSlot.getY() + Y_OFFSET - 1, 162, 59, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
+      graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_LOC, layoutSlot.getX() + X_OFFSET - 1, layoutSlot.getY() + Y_OFFSET - 1, 162, 59, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
     }
   }
 

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.gadgets.item;
 
+import lombok.Getter;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,7 @@ import java.util.function.Consumer;
 
 /** Item to place {@link FancyArmorStandEntity} */
 public class FancyArmorStandItem extends Item {
+  @Getter
   private final StandType type;
   public FancyArmorStandItem(Properties pProperties, StandType type) {
     super(pProperties);

@@ -94,7 +94,7 @@ public class SearedTankBlock extends SearedBlock implements ITankBlock, EntityBl
     ItemStack stack = context.getItemInHand();
     FluidStack fluid = TankItem.getTank(stack, 1).getFluid();
     if (!fluid.isEmpty()) {
-      state = state.setValue(LIGHT, fluid.getFluid().getFluidType().getLightLevel(fluid));
+      state = state.setValue(LIGHT, fluid.getFluid().getLightEmission());
     }
     return state;
   }

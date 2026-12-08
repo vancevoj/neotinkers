@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.client.modifiers;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -8,7 +9,6 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.resources.Identifier;
@@ -121,11 +121,11 @@ public class ModifierIconManager implements IEarlySafeManagerReloadListener {
     List<Identifier> icons = modifierIcons.getOrDefault(modifier.getId(), Collections.emptyList());
     if (!icons.isEmpty()) {
       for (Identifier icon : icons) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, graphics.getSprite(getSprite(icon)), x, y, size, size);
+        graphics.blitSprite(GuiPipeline.TEXTURED, graphics.getSprite(getSprite(icon)), x, y, size, size);
       }
     } else {
-      graphics.blitSprite(RenderPipelines.GUI_TEXTURED, graphics.getSprite(getSprite(DEFAULT_PAGES)), x, y, size, size);
-      graphics.blitSprite(RenderPipelines.GUI_TEXTURED, graphics.getSprite(getSprite(DEFAULT_COVER)), x, y, size, size, 0xFF000000 | modifier.getColor());
+      graphics.blitSprite(GuiPipeline.TEXTURED, graphics.getSprite(getSprite(DEFAULT_PAGES)), x, y, size, size);
+      graphics.blitSprite(GuiPipeline.TEXTURED, graphics.getSprite(getSprite(DEFAULT_COVER)), x, y, size, size, 0xFF000000 | modifier.getColor());
     }
   }
 

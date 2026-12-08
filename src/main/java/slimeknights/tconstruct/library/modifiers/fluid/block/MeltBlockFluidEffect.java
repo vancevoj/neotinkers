@@ -75,7 +75,7 @@ public record MeltBlockFluidEffect(IJsonPredicate<BlockState> validBlocks, int m
         // place a block that will disappear in a few ticks
         int fluidLevel = result.getAmount() * 8 / minAmount;
         if (fluidLevel > 0) {
-          toPlace = flowing.getFlowing(fluidLevel, false).createLegacyBlock();
+          toPlace = flowing.getFlowing(fluidLevel).createLegacyBlock();
         }
       }
       // update block and send particles

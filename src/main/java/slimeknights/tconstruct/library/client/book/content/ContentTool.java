@@ -180,8 +180,8 @@ public class ContentTool extends PageContent {
 
         // if we have a shaped recipe, display slots in order
         if (craftingDisplay instanceof ShapedCraftingRecipeDisplay shaped) {
-          int width = Mth.clamp(shaped.width() - 1, 0, 2);
-          this.imgSlots = IMG_SLOTS_SHAPED[Mth.clamp(shaped.height() - 1, 0, 2)][width];
+          int width = Math.clamp(shaped.width() - 1, 0, 2);
+          this.imgSlots = IMG_SLOTS_SHAPED[Math.clamp(shaped.height() - 1, 0, 2)][width];
           this.slotPos = SLOTS_WIDTH[width];
         }
       } else {

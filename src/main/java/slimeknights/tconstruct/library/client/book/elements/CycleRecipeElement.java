@@ -31,7 +31,7 @@ public class CycleRecipeElement extends ArrowElement {
   }
 
   public void playDownSound(SoundManager handler) {
-    handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
   }
 
   @Override

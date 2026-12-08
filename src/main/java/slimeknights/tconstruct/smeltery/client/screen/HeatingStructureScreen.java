@@ -113,8 +113,10 @@ public class HeatingStructureScreen extends MultiModuleScreen<HeatingStructureCo
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractLabels(graphics, mouseX, mouseY);
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    super.extractLabels(graphics);
 
     // scala, drawn after the fluids so it renders above them
     SCALA.draw(graphics, 8, 16);
@@ -180,7 +182,7 @@ public class HeatingStructureScreen extends MultiModuleScreen<HeatingStructureCo
       // clicking the bucket button toggles its mode
       if (button == 0 && bucketButtonHovered(checkX, checkY) && this.menu.clickMenuButton(minecraft.player, 0)) {
         minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
         return true;
       }
 

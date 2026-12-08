@@ -10,7 +10,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.RegisterCauldronInteractionEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.item.ConstantFluidContainerWrapper;
 import slimeknights.mantle.item.ContainerFoodItem.FluidContainerFoodItem;
 import slimeknights.tconstruct.TConstruct;
@@ -71,7 +71,7 @@ public class FluidEvents {
         (stack, access) -> ((PotionBucketItem)stack.getItem()).getFluidHandler(access), TinkerFluids.potion.asItem());
       // vanilla powder snow bucket gets a constant powdered snow fluid handler
       event.registerItem(Capabilities.Fluid.ITEM,
-        (stack, access) -> new ConstantFluidContainerWrapper(new FluidStack(TinkerFluids.powderedSnow.get(), FluidType.BUCKET_VOLUME), access, Items.BUCKET.getDefaultInstance()),
+        (stack, access) -> new ConstantFluidContainerWrapper(new FluidStack(TinkerFluids.powderedSnow.get(), FluidInstance.BUCKET_VOLUME), access, Items.BUCKET.getDefaultInstance()),
         Items.POWDER_SNOW_BUCKET);
       // copper can, holds a single ingot of fluid
       event.registerItem(Capabilities.Fluid.ITEM,

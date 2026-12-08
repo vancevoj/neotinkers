@@ -150,7 +150,7 @@ public class FluidTextureModel extends ColoredBlockModel {
       if (!fluid.isEmpty()) {
         FluidSprites sprites = FluidSprites.of(fluid);
         color = sprites.color();
-        luminosity = fluid.getFluid().getFluidType().getLightLevel(fluid);
+        luminosity = fluid.getFluid().getLightEmission();
         textured = new RetexturedContext(textured, fluids, new Material.Baked(sprites.still(), false));
       }
 

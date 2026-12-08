@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.smeltery.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import slimeknights.mantle.fluid.FluidAttributes;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -92,7 +93,7 @@ public class SmelteryTankRenderer {
       FluidStack fluid = fluids.get(i);
       if (h > 0 && !fluid.isEmpty()) {
         FluidSprites sprites = FluidSprites.of(fluid);
-        layers.add(new FluidLayer(sprites.still(), sprites.color(), FluidRenderer.getFluidLight(brightness, fluid), fluid.getFluid().getFluidType().isLighterThanAir(), curY, curY + h));
+        layers.add(new FluidLayer(sprites.still(), sprites.color(), FluidRenderer.getFluidLight(brightness, fluid), FluidAttributes.isLighterThanAir(fluid), curY, curY + h));
       }
       curY += h;
     }

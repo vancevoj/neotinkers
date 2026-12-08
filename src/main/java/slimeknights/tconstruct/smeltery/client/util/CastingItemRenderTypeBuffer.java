@@ -24,9 +24,9 @@ public class CastingItemRenderTypeBuffer extends TintedSubmitNodeCollector {
   /** Computes the tint for the given alpha and temperature */
   private static int getTint(int alpha, int temperature) {
     // alpha is a direct fade from 0 to 255
-    alpha = Mth.clamp(alpha, 0, 0xFF);
+    alpha = Math.clamp(alpha, 0, 0xFF);
     // RGB based on temperature, fades from 0xB06020 tint to 0xFFFFFF
-    temperature = Mth.clamp(temperature, 0, 0xFF);
+    temperature = Math.clamp(temperature, 0, 0xFF);
     int red   = 0xFF - (temperature * (0xFF - 0xB0) / 0xFF);
     int green = 0xFF - (temperature * (0xFF - 0x60) / 0xFF);
     int blue  = 0xFF - (temperature * (0xFF - 0x20) / 0xFF);

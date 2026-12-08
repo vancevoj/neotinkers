@@ -1,5 +1,10 @@
 package slimeknights.tconstruct.shared.command.argument;
 
+import net.minecraft.network.codec.StreamCodec;
+import com.mojang.serialization.MapCodec;
+import lombok.AccessLevel;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.SerializableArgument;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -22,8 +27,12 @@ import java.util.concurrent.CompletableFuture;
 
 /** Argument for a tool stat type */
 @SuppressWarnings("rawtypes")
-@RequiredArgsConstructor(staticName = "stat")
-public class ToolStatArgument<T extends IToolStat> implements ArgumentType<T> {
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public class ToolStatArgument<T extends IToolStat> implements SerializableArgument.ContextFree<T> {
+  /** Unfiltered argument, used by clients for suggestions. The server still checks the filter when running the command. */
+  private static final ToolStatArgument<IToolStat> ANY = new ToolStatArgument<>(IToolStat.class);
+  /** Argument type, since 26.4 every argument type sent to clients is serializable. The filter is not sent, same as before. */
+  public static final SerializableArgument.Type<ToolStatArgument<?>> TYPE = new SerializableArgument.Type<>(MapCodec.unit(ANY), StreamCodec.unit(ANY));
   private static final Collection<String> EXAMPLES = Arrays.asList("tconstruct:mining_speed", "tconstruct:durability");
   // 26.3 dev only allows strings, numbers and components as translation arguments
   private static final DynamicCommandExceptionType NOT_FOUND = new DynamicCommandExceptionType(name -> TConstruct.makeTranslation("command", "stat_type.not_found", String.valueOf(name)));
@@ -33,8 +42,19 @@ public class ToolStatArgument<T extends IToolStat> implements ArgumentType<T> {
   private final Class<T> filter;
 
   /** Creates a stat type argument for any tool stat */
-  public static ToolStatArgument<IToolStat> stat() {
+  public static ArgumentType<IToolStat> stat() {
     return stat(IToolStat.class);
+  }
+
+  /** Creates a stat type argument for tool stats of the given class */
+  public static <T extends IToolStat> ArgumentType<T> stat(Class<T> filter) {
+    return new ToolStatArgument<>(filter).toBrigadier();
+  }
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  @Override
+  public SerializableArgument.Type<? extends SerializableArgument.ContextFree<T>> type() {
+    return (SerializableArgument.Type) TYPE;
   }
 
   /** Gets the tool stat from the context */
@@ -56,7 +76,7 @@ public class ToolStatArgument<T extends IToolStat> implements ArgumentType<T> {
   }
 
   @Override
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+  public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
     return TinkerSuggestionProvider.suggestResource(TConstruct.MOD_ID, ToolStats.getAllStats().stream().filter(filter::isInstance), builder, IToolStat::getName, IToolStat::getPrefix);
   }
 

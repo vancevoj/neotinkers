@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tables.block.entity.chest;
 
+import net.minecraft.core.HolderGetter;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -92,8 +93,8 @@ public abstract class AbstractChestBlockEntity extends NameableBlockEntity {
   }
 
   /** Parses each stack from the list of slot compounds, skipping any slot that fails to parse */
-  private void readInventory(Iterable<CompoundTag> items, HolderLookup.Provider registries) {
-    RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+  private void readInventory(Iterable<CompoundTag> items, HolderGetter.Provider registries) {
+    RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
     int slots = itemHandler.size();
     for (CompoundTag itemTags : items) {
       try {

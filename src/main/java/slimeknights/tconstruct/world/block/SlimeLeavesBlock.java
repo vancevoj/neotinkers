@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.world.block;
 
+import java.util.Optional;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,7 +20,7 @@ public class SlimeLeavesBlock extends LeavesBlock {
   private final FoliageType foliageType;
   public SlimeLeavesBlock(Properties properties, FoliageType foliageType) {
     // slime leaves have no ambient sounds and no falling leaf particles, matching the leaves they were based on
-    super(AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties);
+    super(Optional.empty(), properties);
     this.foliageType = foliageType;
   }
 

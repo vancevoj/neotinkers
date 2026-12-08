@@ -1,22 +1,22 @@
 package slimeknights.tconstruct.fluids;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import slimeknights.mantle.fluid.texture.ClientInvertedFluidType;
-import slimeknights.mantle.fluid.texture.ClientTextureFluidType;
 import slimeknights.mantle.fluid.texture.FluidTextureManager;
 import slimeknights.mantle.registration.object.FlowingFluidObject;
 import slimeknights.tconstruct.TConstruct;
@@ -45,39 +45,28 @@ public class FluidClientEvents extends ClientEventBase {
     registerTranslucent(event, TinkerFluids.moltenSoulsteel);
     registerTranslucent(event, TinkerFluids.moltenAmethyst);
 
-    // potion is not a Mantle fluid type, so Mantle does not register it; tint it from the potion contents
-    FluidType potion = TinkerFluids.potion.getType();
-    event.register(FluidTextureManager.createModel(TinkerFluids.potion.get(), new PotionTint(potion)), TinkerFluids.potion.get());
+    // potion is tinted from the potion contents, registered before Mantle registers its default model
+    event.register(TinkerFluids.potion.get(), FluidTextureManager.createModel(TinkerFluids.potion.get(), new PotionTint(TinkerFluids.potion.get())));
   }
 
-  /**
-   * Registers client fluid extensions, used for the camera overlay and fog, as {@code initializeClient} no longer exists on fluid types.
-   * Mantle handles the remaining Tinkers fluids at the lowest priority.
-   */
-  @SubscribeEvent
-  static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-    FluidType potion = TinkerFluids.potion.getType();
-    event.registerFluidType(new ClientTextureFluidType(potion), potion);
-    // ichor uses a slime fluid type, which Mantle would give the non-inverted extension
-    FluidType ichor = TinkerFluids.ichor.getType();
-    event.registerFluidType(new ClientInvertedFluidType(ichor), ichor);
-  }
+  // client extensions (camera overlay and fog) for potion and ichor come from Mantle: both are Mantle fluids, and ichor is inverted
 
   @SubscribeEvent
-  static void registerModelLoaders(ModelEvent.RegisterLoaders event) {
+  static void registerModelLoaders(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
     event.register(TConstruct.getResource("fluid_container"), FluidContainerModel.LOADER);
   }
 
   @SubscribeEvent
-  static void registerItemModels(RegisterItemModelsEvent event) {
+  static void registerItemModels(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_MODEL_TYPE);
     event.register(FluidContainerModel.Unbaked.ID, FluidContainerModel.Unbaked.MAP_CODEC);
   }
 
   /** Registers a fluid model for the given fluid that renders in the translucent layer */
   private static void registerTranslucent(RegisterFluidModelsEvent event, FlowingFluidObject<?> fluid) {
-    // inverted fluids get their own flowing texture, so create the model per fluid like Mantle
-    event.register(translucent(FluidTextureManager.createModel(fluid.getStill())), fluid.getStill());
-    event.register(translucent(FluidTextureManager.createModel(fluid.getFlowing())), fluid.getFlowing());
+    // since 26.4 still and flowing are one fluid
+    event.register(fluid.get(), translucent(FluidTextureManager.createModel(fluid.get())));
   }
 
   /** Copies the given model, forcing all materials to be translucent */
@@ -92,12 +81,12 @@ public class FluidClientEvents extends ClientEventBase {
 
   /**
    * Tint for the potion fluid, using the color from {@link PotionContents#getColor()} on fluid stacks.
-   * @param type  Potion fluid type, used for the fallback color from its fluid texture
+   * @param fluid  Potion fluid, used for the fallback color from its fluid texture
    */
-  private record PotionTint(FluidType type) implements FluidTintSource {
+  private record PotionTint(Fluid fluid) implements FluidTintSource {
     @Override
     public int color(FluidState state) {
-      return FluidTextureManager.getColor(type);
+      return FluidTextureManager.getColor(fluid);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.client.book.elements;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.Item;
@@ -39,7 +40,7 @@ public class FluidItemElement extends ItemElement {
   public static List<ItemStack> createItemList(List<FluidStack> fluids) {
     return fluids.stream().map(fluidStack -> {
       // if it has a bucket, use the bucket
-      Item bucket = fluidStack.getFluid().getBucket();
+      Item bucket = BuiltInRegistries.ITEM.getValue(fluidStack.getFluid().getBucket());
       if (bucket != Items.AIR) {
         return bucket.getDefaultInstance();
       }

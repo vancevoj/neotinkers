@@ -157,7 +157,8 @@ public class ToolRenderEvents {
   /** Submits a single outline */
   private static void submitOutline(PoseStack matrices, SubmitNodeCollector collector, ExtraOutline outline, RenderType renderType, int color, float width, boolean highContrast) {
     if (highContrast) {
-      collector.submitShapeOutline(matrices, outline.shape(), RenderTypes.secondaryBlockOutline(), 0xFF000000, 7.0F, outline.isTranslucent());
+      // same high contrast backing line as vanilla 26.4
+      collector.submitShapeOutline(matrices, outline.shape(), RenderTypes.lines(), 0xFF000000, 7.0F, outline.isTranslucent());
     }
     collector.submitShapeOutline(matrices, outline.shape(), renderType, color, width, outline.isTranslucent());
   }

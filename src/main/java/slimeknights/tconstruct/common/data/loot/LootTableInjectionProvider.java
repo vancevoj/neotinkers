@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFlo
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.loot.AbstractLootTableInjectionProvider;
 import slimeknights.mantle.loot.LootTableInjection;
@@ -166,7 +166,7 @@ public class LootTableInjectionProvider extends AbstractLootTableInjectionProvid
     }
 
     // swashers are found in the ocean in all sorts of places, maybe there were pirates once
-    LootItemConditionalFunction.Builder<?> setFluid = SetFluidLootFunction.builder(Fluids.LAVA, FluidType.BUCKET_VOLUME);
+    LootItemConditionalFunction.Builder<?> setFluid = SetFluidLootFunction.builder(Fluids.LAVA, FluidInstance.BUCKET_VOLUME);
     injectChest("buried_treasure")
       .addToPool("pool3", LootItem.lootTableItem(TinkerTools.swasher.get())
                                   .setWeight(2) // 50% chance because the vanilla stuff in that table is trash anyways

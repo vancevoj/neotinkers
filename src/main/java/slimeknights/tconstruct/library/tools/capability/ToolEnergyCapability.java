@@ -65,7 +65,7 @@ public class ToolEnergyCapability implements EnergyHandler {
 
   /** Sets the energy on the tool */
   public static void setEnergy(IToolStackView tool, int energy) {
-    setEnergyRaw(tool, Mth.clamp(energy, 0, getMaxEnergy(tool)));
+    setEnergyRaw(tool, Math.clamp(energy, 0, getMaxEnergy(tool)));
   }
 
   /** Adds the given amount of energy to the tool. Can use negative to subtract energy. */
