@@ -82,8 +82,8 @@ public class StructureUpdater extends GenericNBTProvider {
   @SuppressWarnings("deprecation")  // I'd like to see Forge try this
   private static CompoundTag updateNBT(CompoundTag nbt) {
     final CompoundTag updatedNBT = DataFixTypes.STRUCTURE.updateToCurrentVersion(DataFixers.getDataFixer(), nbt, nbt.getIntOr("DataVersion", 0));
-    StructureTemplate template = new StructureTemplate();
-    template.load(BuiltInRegistries.BLOCK, updatedNBT);
+    // since 26.4 loading creates a new template
+    StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, updatedNBT);
     return template.save(new CompoundTag());
   }
 

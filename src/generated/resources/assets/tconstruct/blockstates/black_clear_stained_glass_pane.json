@@ -46,6 +46,25 @@
     {
       "apply": {
         "type": "mantle:connected",
+        "model": "tconstruct:block/clear_glass/black/pane_side",
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/clear_glass/black/pane_noside_alt"
+      },
+      "when": {
+        "east": "false"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
         "model": "tconstruct:block/clear_glass/black/pane_side_alt",
         "y": 90
       },
@@ -61,25 +80,6 @@
       },
       "when": {
         "west": "false"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/clear_glass/black/pane_side",
-        "y": 90
-      },
-      "when": {
-        "east": "true"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/clear_glass/black/pane_noside_alt"
-      },
-      "when": {
-        "east": "false"
       }
     }
   ]

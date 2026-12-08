@@ -246,7 +246,8 @@ public class FluidTagProvider extends IntrinsicTagsProvider<Fluid> {
 
   /** Adds tags for a placable fluid */
   private void fluidTag(FlowingFluidObject<?> fluid) {
-    tag(fluid.getLocalTag()).add(fluid.getStill(), fluid.getFlowing());
+    // since 26.4 still and flowing are one fluid
+    tag(fluid.getLocalTag()).add(fluid.get());
     TagKey<Fluid> tag = fluid.getCommonTag();
     if (tag != null) {
       tag(tag).addTag(fluid.getLocalTag());

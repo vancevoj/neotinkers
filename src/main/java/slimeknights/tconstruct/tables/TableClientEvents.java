@@ -49,7 +49,8 @@ public class TableClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerRenderers(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Renderers(registerEvent);
+    var event = ClientRegistration.renderers(registerEvent);
+    if (event == null) return;
     BlockEntityRendererProvider<TableBlockEntity, InventoryBlockEntityRenderer.State> tableRenderer = InventoryBlockEntityRenderer::new;
     event.registerBlockEntityRenderer(TinkerTables.craftingStationTile.get(), tableRenderer);
     event.registerBlockEntityRenderer(TinkerTables.tinkerStationTile.get(), tableRenderer);
@@ -59,7 +60,8 @@ public class TableClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerScreens(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Screens(registerEvent);
+    var event = ClientRegistration.screens(registerEvent);
+    if (event == null) return;
     event.register(TinkerTables.craftingStationContainer.get(), CraftingStationScreen::new);
     event.register(TinkerTables.tinkerStationContainer.get(), TinkerStationScreen::new);
     event.register(TinkerTables.partBuilderContainer.get(), PartBuilderScreen::new);

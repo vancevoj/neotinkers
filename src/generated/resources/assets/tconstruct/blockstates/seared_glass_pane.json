@@ -67,6 +67,36 @@
     {
       "apply": {
         "type": "mantle:connected",
+        "model": "tconstruct:block/smeltery/glass/pane_side",
+        "y": 90
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/smeltery/glass/pane_noside_alt"
+      },
+      "when": {
+        "east": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "tconstruct:block/smeltery/glass/pane_noside_edge",
+        "y": 90
+      },
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
         "model": "tconstruct:block/smeltery/glass/pane_side_alt",
         "y": 90
       },
@@ -93,36 +123,6 @@
         "north": "false",
         "south": "false",
         "west": "false"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/smeltery/glass/pane_side",
-        "y": 90
-      },
-      "when": {
-        "east": "true"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/smeltery/glass/pane_noside_alt"
-      },
-      "when": {
-        "east": "false"
-      }
-    },
-    {
-      "apply": {
-        "model": "tconstruct:block/smeltery/glass/pane_noside_edge",
-        "y": 90
-      },
-      "when": {
-        "east": "false",
-        "north": "false",
-        "south": "false"
       }
     }
   ]
