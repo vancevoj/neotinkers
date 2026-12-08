@@ -8,7 +8,7 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 **Requires [Neo Mantle](https://github.com/vancevoj/neomantle)**: the port of Mantle, a dependency mod. Install it alongside this one.
 
-## 26.3 Developer Build (beta)
+## 26.4 Developer Build (beta)
 
 Under development: the newest fixes and changes, which can make it less stable.
 
