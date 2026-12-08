@@ -16,6 +16,7 @@ import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.recipe.ICustomOutputRecipe;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 import slimeknights.mantle.recipe.ingredient.EntityIngredient;
+import slimeknights.tconstruct.library.recipe.PotionOutputs;
 import slimeknights.tconstruct.library.recipe.TinkerRecipeTypes;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 
@@ -29,7 +30,7 @@ public class EntityMeltingRecipe implements ICustomOutputRecipe<IEntityMeltingCo
   public static final RecordLoadable<EntityMeltingRecipe> LOADER = RecordLoadable.create(
     ContextKey.ID.requiredField(),
     EntityIngredient.LOADABLE.requiredField("entity", r -> r.ingredient),
-    FluidOutput.Loadable.REQUIRED.requiredField("result", r -> r.output),
+    PotionOutputs.FLUID.requiredField("result", r -> r.output),
     IntLoadable.FROM_ONE.defaultField("damage", 2, true, r -> r.damage),
     EntityMeltingRecipe::new);
 
