@@ -24,7 +24,8 @@ public class GeneratePartTexturesCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> source.getEntity() instanceof ServerPlayer)
+    // since 26.4 command requirements can only check permissions, running it without a player fails in run through getPlayerOrException
+    subCommand
               // generate_part_textures all|missing [<mod_id>|<material>]
               .then(Commands.literal("all")
                             .executes(context -> run(context, Operation.ALL, "", ""))
@@ -50,8 +51,9 @@ public class GeneratePartTexturesCommand {
   /** Runs the command */
   private static int run(CommandContext<CommandSourceStack> context, Operation filter, String modId, String materialName) throws CommandSyntaxException {
     CommandSourceStack source = context.getSource();
+    ServerPlayer player = source.getPlayerOrException();
     source.sendSuccess(() -> SUCCESS, true);
-    TinkerNetwork.getInstance().sendTo(new GeneratePartTexturesPacket(filter, modId, materialName), source.getPlayerOrException());
+    TinkerNetwork.getInstance().sendTo(new GeneratePartTexturesPacket(filter, modId, materialName), player);
     return 0;
   }
 }

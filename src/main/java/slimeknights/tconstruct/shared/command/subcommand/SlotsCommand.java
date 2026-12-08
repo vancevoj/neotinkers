@@ -1,6 +1,6 @@
 package slimeknights.tconstruct.shared.command.subcommand;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -42,18 +42,18 @@ public class SlotsCommand {
                             .then(Commands.literal("add")
                                           .then(Commands.argument("slot_type", SlotTypeArgument.slotType(false))
                                                         .executes(context -> run(context, Operation.ADD, 1))
-                                                        .then(Commands.argument("count", IntegerArgumentType.integer())
+                                                        .then(Commands.argument("count", IntegerArgument.integer())
                                                                       .executes(context -> run(context, Operation.ADD)))))
                             // slots <target> set <slot_type> <count>
                             .then(Commands.literal("set")
                                           .then(Commands.argument("slot_type", SlotTypeArgument.slotType(false))
-                                                        .then(Commands.argument("count", IntegerArgumentType.integer(0))
+                                                        .then(Commands.argument("count", IntegerArgument.integer(0))
                                                                       .executes(context -> run(context, Operation.SET))))));
   }
 
   /** Runs the command with a count argument */
   private static int run(CommandContext<CommandSourceStack> context, Operation op) throws CommandSyntaxException {
-    return run(context, op, IntegerArgumentType.getInteger(context, "count"));
+    return run(context, op, IntegerArgument.getInteger(context, "count"));
   }
 
   /** Runs the command */
