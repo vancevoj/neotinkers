@@ -8,9 +8,9 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 **Requires [Neo Mantle](https://github.com/vancevoj/neomantle)**: the port of Mantle, a dependency mod. Install it alongside this one.
 
-## 1.21.1 Release
+## Minecraft 1.21.1
 
-This is the most stable version of Neo Tinkers'. Select this to avoid bugs and to expect reliable support: every release is tested before it goes out, and reported bugs are fixed first.
+Neo Tinkers' for Minecraft 1.21.1. Download a release for the most stable version: every release is tested before it goes out, and reported bugs are fixed first. This branch always has the newest work, which can be ahead of the latest release.
 
 Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
 
