@@ -28,7 +28,8 @@ public class GadgetClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerRenderers(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Renderers(registerEvent);
+    var event = ClientRegistration.renderers(registerEvent);
+    if (event == null) return;
     event.registerEntityRenderer(TinkerGadgets.itemFrameEntity.get(), FancyItemFrameRenderer::new);
     event.registerEntityRenderer(TinkerGadgets.armorStandEntity.get(), FancyArmorStandRenderer::new);
     EntityRendererProvider<ThrowableItemProjectile> throwable = ThrownItemRenderer::new;

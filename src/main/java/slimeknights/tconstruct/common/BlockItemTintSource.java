@@ -61,6 +61,7 @@ public record BlockItemTintSource(int layer) implements ItemTintSource {
   @SubscribeEvent
   static void registerTintSources(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_TINT_SOURCE_TYPE);
+    if (event == null) return;
     event.register(ID, MAP_CODEC);
   }
 }

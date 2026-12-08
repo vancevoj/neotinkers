@@ -137,12 +137,14 @@ public class ToolClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerSpriteSources(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.SPRITE_SOURCE_TYPE);
+    if (event == null) return;
     ShieldBannerModifierSpriteSource.register(event);
   }
 
   @SubscribeEvent
   static void registerModelLoaders(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
+    if (event == null) return;
     event.register(getResource("material"), MaterialModel.LOADER);
     event.register(getResource("tool"), ToolModel.LOADER);
     event.register(getResource("material_block"), MaterialBlockModel.LOADER);
@@ -151,6 +153,7 @@ public class ToolClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerItemModels(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_MODEL_TYPE);
+    if (event == null) return;
     // tconstruct:fluid_container is registered by FluidClientEvents
     event.register(ToolModel.Unbaked.ID, ToolModel.Unbaked.MAP_CODEC);
     event.register(MaterialModel.Unbaked.ID, MaterialModel.Unbaked.MAP_CODEC);
@@ -163,6 +166,7 @@ public class ToolClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerBlockStateModels(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE);
+    if (event == null) return;
     event.registerModel(MaterialBlockModel.ID, MaterialBlockModel.BLOCK_STATE_MODEL);
     event.registerModel(TankModel.BLOCK_STATE_ID, TankModel.BLOCK_STATE_MODEL);
     event.registerModel(FluidTextureModel.ID, FluidTextureModel.BLOCK_STATE_MODEL);
@@ -171,18 +175,21 @@ public class ToolClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerConditionalProperties(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE);
+    if (event == null) return;
     TinkerItemProperties.registerConditionalProperties(event);
   }
 
   @SubscribeEvent
   static void registerRangeProperties(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE);
+    if (event == null) return;
     TinkerItemProperties.registerRangeProperties(event);
   }
 
   @SubscribeEvent
   static void registerTintSources(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_TINT_SOURCE_TYPE);
+    if (event == null) return;
     event.register(ModifierCrystalTint.ID, ModifierCrystalTint.MAP_CODEC);
   }
 
@@ -213,7 +220,8 @@ public class ToolClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerRenderers(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Renderers(registerEvent);
+    var event = ClientRegistration.renderers(registerEvent);
+    if (event == null) return;
     event.registerEntityRenderer(TinkerTools.indestructibleItem.get(), ItemEntityRenderer::new);
     event.registerEntityRenderer(TinkerTools.crystalshotEntity.get(), CrystalshotRenderer::new);
     event.registerEntityRenderer(TinkerTools.fishingHook.get(), CombatFishingHookRenderer::new);
@@ -237,7 +245,8 @@ public class ToolClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerScreens(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Screens(registerEvent);
+    var event = ClientRegistration.screens(registerEvent);
+    if (event == null) return;
     event.register(TinkerTools.toolContainer.get(), ToolContainerScreen::new);
   }
 
@@ -257,7 +266,8 @@ public class ToolClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerParticleFactories(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Particles(registerEvent);
+    var event = ClientRegistration.particles(registerEvent);
+    if (event == null) return;
     ParticleResources.SpriteParticleRegistration<SimpleParticleType> factory = AttackParticle.Factory::new;
     event.registerSpriteSet(TinkerTools.hammerAttackParticle.get(), factory);
     event.registerSpriteSet(TinkerTools.axeAttackParticle.get(), factory);

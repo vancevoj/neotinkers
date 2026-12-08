@@ -69,7 +69,8 @@ public class WorldClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerParticleFactories(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Particles(registerEvent);
+    var event = ClientRegistration.particles(registerEvent);
+    if (event == null) return;
     event.registerSpecial(TinkerWorld.skySlimeParticle.get(), new SlimeParticle.Factory(SlimeType.SKY));
     event.registerSpecial(TinkerWorld.enderSlimeParticle.get(), new SlimeParticle.Factory(SlimeType.ENDER));
     event.registerSpecial(TinkerWorld.terracubeParticle.get(), new SlimeParticle.Factory(Items.CLAY_BALL));
@@ -117,7 +118,8 @@ public class WorldClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerRenderers(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Renderers(registerEvent);
+    var event = ClientRegistration.renderers(registerEvent);
+    if (event == null) return;
     event.registerEntityRenderer(TinkerWorld.skySlimeEntity.get(), TinkerSlimeRenderer.SKY_SLIME_FACTORY);
     event.registerEntityRenderer(TinkerWorld.enderSlimeEntity.get(), TinkerSlimeRenderer.ENDER_SLIME_FACTORY);
     event.registerEntityRenderer(TinkerWorld.terracubeEntity.get(), TerracubeRenderer::new);

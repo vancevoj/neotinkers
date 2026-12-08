@@ -1,0 +1,6 @@
+[
+  {
+    "type": "tconstruct:shoot_projectile",
+    "entity": "tconstruct:flint_shuriken"
+  }
+]

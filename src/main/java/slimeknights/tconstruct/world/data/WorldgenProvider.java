@@ -1,5 +1,8 @@
 package slimeknights.tconstruct.world.data;
 
+import net.neoforged.neoforge.registries.holdersets.AnyHolderSet;
+import net.minecraft.core.HolderLookup;
+import java.lang.reflect.Proxy;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -387,13 +390,26 @@ public class WorldgenProvider {
 
   /** Nots the set */
   private static <T> NotHolderSet<T> not(HolderSet<T> set) {
-    // passing in null as its impossible to create the object Forge demands of us during datagen, and seems it work without it
     return new SerializableNotHolderSet<>(set);
+  }
+
+  /**
+   * Registry lookup that only knows its complete holder set. Since 26.4 the not holder set takes the complete set from a
+   * registry lookup, which datagen bootstraps do not have, so this hands it the unbound complete set. Only used to serialize.
+   */
+  @SuppressWarnings("unchecked")
+  private static <T> HolderLookup.RegistryLookup<T> completeSetOnly() {
+    return (HolderLookup.RegistryLookup<T>) Proxy.newProxyInstance(HolderLookup.RegistryLookup.class.getClassLoader(), new Class<?>[] { HolderLookup.RegistryLookup.class }, (proxy, method, args) -> {
+      if ("getCompleteHolderSetOrThrow".equals(method.getName()) && method.getParameterCount() == 0) {
+        return AnyHolderSet.unbound().orElseThrow();
+      }
+      throw new UnsupportedOperationException("Datagen not holder set lookup only has the complete set, called " + method.getName());
+    });
   }
 
   private static class SerializableNotHolderSet<T> extends NotHolderSet<T> {
     public SerializableNotHolderSet(HolderSet<T> value) {
-      super(null, value);
+      super(completeSetOnly(), value);
     }
 
     @Override

@@ -89,8 +89,8 @@ public abstract class AbstractStructureRepalleter extends GenericNBTProvider {
           }
           // if requested, run it through the structure template to cleanup NBT (e.g. compact palettes)
           if (task.reprocess) {
-            StructureTemplate template = new StructureTemplate();
-            template.load(BuiltInRegistries.BLOCK, newStructure);
+            // since 26.4 loading creates a new template
+            StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, newStructure);
             newStructure = template.save(new CompoundTag());
           }
           tasks.add(saveNBT(cache, Identifier.fromNamespaceAndPath(modId, task.location), newStructure));

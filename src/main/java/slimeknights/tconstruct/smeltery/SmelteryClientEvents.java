@@ -45,7 +45,8 @@ public class SmelteryClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerRenderers(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Renderers(registerEvent);
+    var event = ClientRegistration.renderers(registerEvent);
+    if (event == null) return;
     event.registerBlockEntityRenderer(TinkerSmeltery.tank.get(), TankBlockEntityRenderer::new);
     event.registerBlockEntityRenderer(TinkerSmeltery.fluidCannon.get(), context -> new TankInventoryBlockEntityRenderer<>(BlockStateProperties.FACING, context));
     event.registerBlockEntityRenderer(TinkerSmeltery.faucet.get(), FaucetBlockEntityRenderer::new);
@@ -63,7 +64,8 @@ public class SmelteryClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerScreens(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Screens(registerEvent);
+    var event = ClientRegistration.screens(registerEvent);
+    if (event == null) return;
     event.register(TinkerSmeltery.melterContainer.get(), MelterScreen::new);
     event.register(TinkerSmeltery.smelteryContainer.get(), HeatingStructureScreen::new);
     event.register(TinkerSmeltery.singleItemContainer.get(), new SingleItemScreenFactory());
@@ -80,6 +82,7 @@ public class SmelteryClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerModelLoaders(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
+    if (event == null) return;
     event.register(getResource("tank"), TankModel.LOADER);
     event.register(getResource("fluid_texture"), FluidTextureModel.LOADER);
   }

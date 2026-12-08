@@ -27,6 +27,7 @@ public class CommonsClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerModelLoaders(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
+    if (event == null) return;
     event.register(TConstruct.getResource("gui"), UniqueGuiModel.LOADER);
   }
 
@@ -43,7 +44,8 @@ public class CommonsClientEvents extends ClientEventBase {
 
   @SubscribeEvent
   static void registerParticleFactories(RegisterEvent registerEvent) {
-    var event = new ClientRegistration.Particles(registerEvent);
+    var event = ClientRegistration.particles(registerEvent);
+    if (event == null) return;
     event.registerSpecial(TinkerCommons.fluidParticle.get(), new FluidParticle.Factory());
   }
 

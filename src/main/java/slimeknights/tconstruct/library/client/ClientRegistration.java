@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
+import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -30,8 +31,9 @@ import java.util.Objects;
  * item model types, tint sources, sprite sources, item model properties...) with client registries. Client registries fire
  * {@link RegisterEvent} after all common registries, so common objects such as menu and entity types are available.
  * <p>
- * These adapters keep the method names of the old events, so a handler only changes its parameter. Each call only registers
- * when the event is for the matching registry, so one {@link RegisterEvent} listener can use any of them.
+ * These adapters keep the method names of the old events, so a handler only changes its parameter. {@link RegisterEvent}
+ * fires once per registry, including the common registries before their objects exist, so the factories return null unless
+ * the event is for a matching registry, and handlers return early on null.
  */
 public final class ClientRegistration {
   private ClientRegistration() {}
@@ -49,16 +51,38 @@ public final class ClientRegistration {
     }
   }
 
-  /** Creates an adapter registering by ID in the given client registry */
+  /** Creates an adapter registering by ID in the given client registry, or null if the event is for another registry */
+  @Nullable
   public static <T> ById<T> byId(RegisterEvent event, ResourceKey<? extends Registry<T>> key) {
-    return new ById<>(event, key);
+    return event.getRegistryKey().equals(key) ? new ById<>(event, key) : null;
+  }
+
+  /** Creates an adapter for menu screens, or null if the event is for another registry */
+  @Nullable
+  public static Screens screens(RegisterEvent event) {
+    return event.getRegistryKey().equals(ClientRegistries.MENU_SCREEN) ? new Screens(event) : null;
+  }
+
+  /** Creates an adapter for entity and block entity renderers, or null if the event is for another registry */
+  @Nullable
+  public static Renderers renderers(RegisterEvent event) {
+    ResourceKey<? extends Registry<?>> key = event.getRegistryKey();
+    return key.equals(ClientRegistries.ENTITY_RENDERER) || key.equals(ClientRegistries.BLOCK_ENTITY_RENDERER) ? new Renderers(event) : null;
+  }
+
+  /** Creates an adapter for particle providers, or null if the event is for another registry */
+  @Nullable
+  public static Particles particles(RegisterEvent event) {
+    return event.getRegistryKey().equals(ClientRegistries.PARTICLE_PROVIDER) ? new Particles(event) : null;
   }
 
   /** Replaces {@code RegisterMenuScreensEvent} */
   public record Screens(RegisterEvent event) {
     /** Registers the screen for the menu type, under the ID of the menu type */
     public <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void register(MenuType<? extends M> type, MenuScreens.ScreenConstructor<M,U> constructor) {
-      event.register(ClientRegistries.MENU_SCREEN, Objects.requireNonNull(BuiltInRegistries.MENU.getKey(type)), () -> constructor);
+      // registries need a distinct value per entry, while one constructor is often shared by several menus
+      MenuScreens.ScreenConstructor<M,U> unique = constructor::create;
+      event.register(ClientRegistries.MENU_SCREEN, Objects.requireNonNull(BuiltInRegistries.MENU.getKey(type)), () -> unique);
     }
   }
 
@@ -66,12 +90,16 @@ public final class ClientRegistration {
   public record Renderers(RegisterEvent event) {
     /** Registers the renderer for the entity type, under the ID of the entity type */
     public <E extends Entity> void registerEntityRenderer(EntityType<? extends E> type, EntityRendererProvider<E> provider) {
-      event.register(ClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type), () -> provider);
+      // registries need a distinct value per entry, while one provider is often shared by several entity types
+      EntityRendererProvider<E> unique = provider::create;
+      event.register(ClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type), () -> unique);
     }
 
     /** Registers the renderer for the block entity type, under the ID of the block entity type */
     public <B extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(BlockEntityType<? extends B> type, BlockEntityRendererProvider<B,S> provider) {
-      event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, Objects.requireNonNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)), () -> provider);
+      // registries need a distinct value per entry, while one provider is often shared by several block entity types
+      BlockEntityRendererProvider<B,S> unique = provider::create;
+      event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, Objects.requireNonNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)), () -> unique);
     }
   }
 
@@ -84,7 +112,9 @@ public final class ClientRegistration {
 
     /** Registers a particle provider without sprites */
     public <T extends ParticleOptions> void registerSpecial(ParticleType<T> type, ParticleProvider<T> provider) {
-      event.register(ClientRegistries.PARTICLE_PROVIDER, Objects.requireNonNull(BuiltInRegistries.PARTICLE_TYPE.getKey(type)), () -> provider);
+      // registries need a distinct value per entry, while one provider is often shared by several particle types
+      ParticleProvider<T> unique = provider::createParticle;
+      event.register(ClientRegistries.PARTICLE_PROVIDER, Objects.requireNonNull(BuiltInRegistries.PARTICLE_TYPE.getKey(type)), () -> unique);
     }
   }
 }

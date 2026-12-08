@@ -54,12 +54,14 @@ public class FluidClientEvents extends ClientEventBase {
   @SubscribeEvent
   static void registerModelLoaders(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
+    if (event == null) return;
     event.register(TConstruct.getResource("fluid_container"), FluidContainerModel.LOADER);
   }
 
   @SubscribeEvent
   static void registerItemModels(RegisterEvent registerEvent) {
     var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_MODEL_TYPE);
+    if (event == null) return;
     event.register(FluidContainerModel.Unbaked.ID, FluidContainerModel.Unbaked.MAP_CODEC);
   }
 
