@@ -1,6 +1,6 @@
 package slimeknights.tconstruct.shared.command.subcommand;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -56,7 +56,7 @@ public class StatsCommand {
                                           .then(Commands.literal("add")
                                                         // TODO: is there a way we can use this to set max stats? would require a way to parse the stat (we have)
                                                         .then(Commands.argument("stat_type", ToolStatArgument.stat(INumericToolStat.class))
-                                                                      .then(Commands.argument("value", FloatArgumentType.floatArg())
+                                                                      .then(Commands.argument("value", FloatArgument.floatArg())
                                                                                     .executes(context -> update(context, Type.BONUS, Operation.MODIFY)))))
                                           .then(Commands.literal("set")
                                                         .then(Commands.argument("stat_type", ToolStatArgument.stat())
@@ -66,11 +66,11 @@ public class StatsCommand {
                             .then(Commands.literal("multiplier")
                                           .then(Commands.literal("multiply")
                                                         .then(Commands.argument("float_stat", ToolStatArgument.stat(INumericToolStat.class))
-                                                                      .then(Commands.argument("value", FloatArgumentType.floatArg(0))
+                                                                      .then(Commands.argument("value", FloatArgument.floatArg(0))
                                                                                     .executes(context -> update(context, Type.MULTIPLY, Operation.MODIFY)))))
                                           .then(Commands.literal("set")
                                                         .then(Commands.argument("float_stat", ToolStatArgument.stat(INumericToolStat.class))
-                                                                      .then(Commands.argument("value", FloatArgumentType.floatArg(0))
+                                                                      .then(Commands.argument("value", FloatArgument.floatArg(0))
                                                                                     .executes(context -> update(context, Type.MULTIPLY, Operation.SET))))))
                             // stats <target> reset [<stat_type>]
                             .then(Commands.literal("reset")
@@ -133,7 +133,7 @@ public class StatsCommand {
       // 26.3 dev only allows strings, numbers and components as translation arguments
       display = tag.toString();
     } else {
-      float value = FloatArgumentType.getFloat(context, "value");
+      float value = FloatArgument.getFloat(context, "value");
       if (op == Operation.MODIFY) {
         if (value == 0 && type == Type.BONUS) {
           throw INVALID_ADD.create();

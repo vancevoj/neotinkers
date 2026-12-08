@@ -1,6 +1,6 @@
 package slimeknights.tconstruct.shared.command.subcommand;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -43,14 +43,14 @@ public class ModifiersCommand {
                             .then(Commands.literal("add")
                                           .then(Commands.argument("modifier", ModifierArgument.modifier())
                                                         .executes(context -> add(context, 1))
-                                                        .then(Commands.argument("level", IntegerArgumentType.integer(1))
-                                                                      .executes(context -> add(context, IntegerArgumentType.getInteger(context, "level"))))))
+                                                        .then(Commands.argument("level", IntegerArgument.integer(1))
+                                                                      .executes(context -> add(context, IntegerArgument.getInteger(context, "level"))))))
                             // modifiers <target> remove <modifier> [<level>]
                             .then(Commands.literal("remove")
                                           .then(Commands.argument("modifier", ModifierArgument.modifier())
                                                         .executes(context -> remove(context, -1))
-                                                        .then(Commands.argument("level", IntegerArgumentType.integer(1))
-                                                                      .executes(context -> remove(context, IntegerArgumentType.getInteger(context, "level")))))));
+                                                        .then(Commands.argument("level", IntegerArgument.integer(1))
+                                                                      .executes(context -> remove(context, IntegerArgument.getInteger(context, "level")))))));
   }
 
   /** Runs the command */
