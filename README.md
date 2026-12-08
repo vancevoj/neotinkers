@@ -54,7 +54,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
 | Tinker and Better Combat | 0.14 | |
 | Tinkers' Bounce Pad | 1.5.0 | |
-| Tinkers' Compatibility | 2.1.0 | works with Curios too; its parts for other mods need those mods, and some of its recipes for mods that are not installed fail, as on Forge. Uses the same mod id as TCompat, so only one of the two can be installed, as on Forge |
+| Tinkers' Compatibility | 2.1.0 | works with Curios, L_Ender's Cataclysm and Quark too; with Malum installed it is skipped, Malum's 1.21.1 version changed too much. Its parts for other mods need those mods, and some of its recipes for mods that are not installed fail, as on Forge. Uses the same mod id as TCompat, so only one of the two can be installed, as on Forge |
 | Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
 | Tinkers' Delight (Cxxxxxlt) | 2.0.3 | needs Farmer's Delight for 1.21.1; Create adds its filling recipes; three recipes name items the addon never adds, as on Forge |
 | Tinkers' Delight (NoCube) | 1.2.0 | Farmer's Delight for 1.21.1 adds its cooking and cutting recipes |
