@@ -9,34 +9,6 @@
     {
       "apply": {
         "type": "mantle:connected",
-        "model": "tconstruct:block/foundry/soul_glass/pane_side"
-      },
-      "when": {
-        "north": "true"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/foundry/soul_glass/pane_noside"
-      },
-      "when": {
-        "north": "false"
-      }
-    },
-    {
-      "apply": {
-        "model": "tconstruct:block/foundry/soul_glass/pane_noside_edge"
-      },
-      "when": {
-        "east": "false",
-        "north": "false",
-        "west": "false"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
         "model": "tconstruct:block/foundry/soul_glass/pane_side_alt"
       },
       "when": {
@@ -122,6 +94,34 @@
       "when": {
         "north": "false",
         "south": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/foundry/soul_glass/pane_side"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/foundry/soul_glass/pane_noside"
+      },
+      "when": {
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "tconstruct:block/foundry/soul_glass/pane_noside_edge"
+      },
+      "when": {
+        "east": "false",
+        "north": "false",
         "west": "false"
       }
     }

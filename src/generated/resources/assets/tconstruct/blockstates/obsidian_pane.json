@@ -7,22 +7,6 @@
     },
     {
       "apply": {
-        "model": "tconstruct:block/obsidian_pane/side"
-      },
-      "when": {
-        "north": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "tconstruct:block/obsidian_pane/noside"
-      },
-      "when": {
-        "north": "false"
-      }
-    },
-    {
-      "apply": {
         "model": "tconstruct:block/obsidian_pane/side_alt"
       },
       "when": {
@@ -71,6 +55,22 @@
       },
       "when": {
         "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "tconstruct:block/obsidian_pane/side"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "tconstruct:block/obsidian_pane/noside"
+      },
+      "when": {
+        "north": "false"
       }
     }
   ]

@@ -9,24 +9,6 @@
     {
       "apply": {
         "type": "mantle:connected",
-        "model": "tconstruct:block/clear_glass/purple/pane_side"
-      },
-      "when": {
-        "north": "true"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
-        "model": "tconstruct:block/clear_glass/purple/pane_noside"
-      },
-      "when": {
-        "north": "false"
-      }
-    },
-    {
-      "apply": {
-        "type": "mantle:connected",
         "model": "tconstruct:block/clear_glass/purple/pane_side_alt"
       },
       "when": {
@@ -80,6 +62,24 @@
       },
       "when": {
         "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/clear_glass/purple/pane_side"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "type": "mantle:connected",
+        "model": "tconstruct:block/clear_glass/purple/pane_noside"
+      },
+      "when": {
+        "north": "false"
       }
     }
   ]
