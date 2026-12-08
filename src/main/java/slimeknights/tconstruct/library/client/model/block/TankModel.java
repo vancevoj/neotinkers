@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.client.model.block;
 
+import slimeknights.mantle.fluid.FluidAttributes;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.gson.JsonDeserializationContext;
@@ -46,7 +47,6 @@ import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.model.data.ModelData;
 import org.joml.Matrix4fc;
 import slimeknights.mantle.client.model.RetexturedModel.RetexturedContext;
@@ -155,7 +155,7 @@ public class TankModel extends SimpleBlockModel {
   /** Gets the cache key for the given fluid */
   private static CacheKey cacheKey(IncrementalFluidCuboid cuboid, FluidStack fluid, int capacity) {
     int increments = cuboid.getIncrements();
-    return new CacheKey(fluid.getFluid(), fluid.getComponentsPatch(), Mth.clamp(fluid.getAmount() * increments / capacity, 1, increments));
+    return new CacheKey(fluid.getFluid(), fluid.getComponentsPatch(), Math.clamp(fluid.getAmount() * increments / capacity, 1, increments));
   }
 
   /** Logic to bake the model with a fluid element */
@@ -179,8 +179,7 @@ public class TankModel extends SimpleBlockModel {
     private BlockStateModelPart bake(FluidStack stack, int increments, boolean useLight) {
       // fetch fluid data
       FluidSprites sprites = FluidSprites.of(stack);
-      FluidType type = stack.getFluid().getFluidType();
-      int luminosity = useLight ? type.getLightLevel(stack) : 0;
+      int luminosity = useLight ? stack.getFluid().getLightEmission() : 0;
       GeometryContextWrapper textured = new RetexturedContext(new RetexturedContext(materials, Set.of("fluid"), new Material.Baked(sprites.still(), false)),
                                                               Set.of("flowing_fluid"), new Material.Baked(sprites.flowing(), false));
 
@@ -190,7 +189,7 @@ public class TankModel extends SimpleBlockModel {
         SimpleBlockModel.bakePart(builder, baker, element, materials, transform);
       }
       // next, add in the fluid
-      CuboidModelElement fluid = cuboid.getPart(increments, type.isLighterThanAir());
+      CuboidModelElement fluid = cuboid.getPart(increments, FluidAttributes.isLighterThanAir(stack));
       ColoredBlockModel.bakePart(builder, baker, fluid, new ColorData(sprites.color(), luminosity, null), textured, transform);
       return new SimpleModelWrapper(builder.build(), ambientOcclusion, materials.getMaterial("particle"));
     }

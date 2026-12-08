@@ -1,5 +1,8 @@
 package slimeknights.tconstruct.common;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
+import net.minecraft.client.core.registries.ClientRegistries;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Minecraft;
@@ -56,7 +59,8 @@ public record BlockItemTintSource(int layer) implements ItemTintSource {
 
   /** Registers this tint source type */
   @SubscribeEvent
-  static void registerTintSources(RegisterColorHandlersEvent.ItemTintSources event) {
+  static void registerTintSources(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_TINT_SOURCE_TYPE);
     event.register(ID, MAP_CODEC);
   }
 }

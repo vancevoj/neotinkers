@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import slimeknights.tconstruct.common.multiblock.IMasterLogic;
@@ -36,7 +36,7 @@ import javax.annotation.Nullable;
 
 public class TankBlockEntity extends SmelteryComponentBlockEntity implements ITankBlockEntity {
   /** Max capacity for the tank */
-  public static final int DEFAULT_CAPACITY = FluidType.BUCKET_VOLUME * 4;
+  public static final int DEFAULT_CAPACITY = FluidInstance.BUCKET_VOLUME * 4;
 
   /**
    * Gets the capacity for the given block
@@ -111,7 +111,7 @@ public class TankBlockEntity extends SmelteryComponentBlockEntity implements ITa
     Level level = be.getLevel();
     if (level != null && !level.isClientSide()) {
       FluidStack fluid = tank.getFluid();
-      int light = fluid.isEmpty() ? 0 : fluid.getFluid().getFluidType().getLightLevel(fluid);
+      int light = fluid.isEmpty() ? 0 : fluid.getFluid().getLightEmission();
       BlockState state = be.getBlockState();
       if (light != state.getValue(SearedTankBlock.LIGHT)) {
         level.setBlock(be.getBlockPos(), state.setValue(SearedTankBlock.LIGHT, light), Block.UPDATE_CLIENTS);

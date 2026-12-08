@@ -26,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import slimeknights.mantle.fluid.FluidTransferHelper;
 import slimeknights.mantle.fluid.transfer.FluidContainerTransferManager;
@@ -50,7 +50,7 @@ import javax.annotation.Nullable;
 
 public class CastingTankBlockEntity extends TableBlockEntity implements ITankBlockEntity.ITankInventoryBlockEntity, WorldlyContainer {
   /** Max capacity for the tank */
-  public static final int DEFAULT_CAPACITY = FluidType.BUCKET_VOLUME * 4;
+  public static final int DEFAULT_CAPACITY = FluidInstance.BUCKET_VOLUME * 4;
   // slots
   public static final int INPUT = 0;
   public static final int OUTPUT = 1;

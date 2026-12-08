@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.shared.command.subcommand;
 
 import com.google.gson.JsonObject;
+import slimeknights.mantle.fluid.FluidAttributes;
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -40,7 +41,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -102,7 +103,7 @@ public class GenerateMeltingRecipesCommand {
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand, CommandBuildContext context) {
     subCommand.requires(Commands.hasPermission(MantleCommand.PERMISSION_GAME_COMMANDS))
-      .then(Commands.argument("recipe_type", ResourceArgument.resource(context, Registries.RECIPE_TYPE))
+      .then(Commands.argument("recipe_type", ResourceArgument.resource(Registries.RECIPE_TYPE))
         .executes(GenerateMeltingRecipesCommand::run));
   }
 
@@ -355,7 +356,7 @@ public class GenerateMeltingRecipesCommand {
 
     /** Creates a transfer from a fluid stack instance */
     public static MeltingResult from(FluidStack fluid) {
-      return new MeltingResult(fluid, null, Math.max(100, fluid.getFluid().getFluidType().getTemperature(fluid) - 300));
+      return new MeltingResult(fluid, null, Math.max(100, FluidAttributes.getTemperature(fluid) - 300));
     }
 
     /** Creates a copy of this with the given amount */
@@ -487,7 +488,7 @@ public class GenerateMeltingRecipesCommand {
       if (item instanceof BucketItem bucket) {
         Fluid fluid = bucket.content;
         if (fluid != Fluids.EMPTY) {
-          return MeltingResult.from(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
+          return MeltingResult.from(new FluidStack(fluid, FluidInstance.BUCKET_VOLUME));
         }
       }
       // fluid capability check

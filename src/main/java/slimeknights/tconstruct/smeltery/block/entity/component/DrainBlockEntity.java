@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.smeltery.block.entity.component;
 
+import net.minecraft.core.HolderGetter;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -54,7 +55,7 @@ public class DrainBlockEntity extends SmelteryFluidIO implements IDisplayFluidLi
 
   // override instead of writeSynced to avoid writing master to the main tag twice
   @Override
-  public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+  public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
     CompoundTag nbt = super.getUpdateTag(registries);
     writeMaster(nbt);
     return nbt;

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.client;
 
+import slimeknights.tconstruct.library.client.ClientRegistration;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -16,7 +17,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ExtraCodecs;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.materials.MaterialRenderInfo;
@@ -58,10 +58,10 @@ public record ShieldBannerModifierSpriteSource(int cropX, int cropY, int cropWid
 
   /**
    * Registers this sprite source codec.
-   * Must be called from {@link RegisterSpriteSourcesEvent} (mod bus, client only).
+   * Must be called when the sprite source type client registry registers (mod bus, client only).
    */
   @Internal
-  public static void register(RegisterSpriteSourcesEvent event) {
+  public static void register(ClientRegistration.ById<MapCodec<? extends SpriteSource>> event) {
     if (!registered) {
       registered = true;
       event.register(ID, CODEC);

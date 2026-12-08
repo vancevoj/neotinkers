@@ -67,7 +67,7 @@ public class FloatToolStat implements INumericToolStat<Float> {
 
   @Override
   public Float clamp(Float value) {
-    return Mth.clamp(value, getMinValue(), getMaxValue());
+    return Math.clamp(value, getMinValue(), getMaxValue());
   }
 
   @Override

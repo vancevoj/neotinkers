@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modules.interaction;
 
+import slimeknights.tconstruct.library.utils.BlockSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
@@ -57,7 +58,7 @@ public record PlaceGlowModule(int damage) implements ModifierModule, BlockIntera
           if (damage > 0 && ToolDamageUtil.damage(tool, damage, player, context.getItemInHand(), modifier.getId()) && player != null) {
             player.onEquippedItemBroken(context.getItemInHand(), source.getSlot(context.getHand()));
           }
-          world.playSound(null, pos, world.getBlockState(pos).getSoundType(world, pos, player).getPlaceSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
+          BlockSounds.play(world, null, pos, world.getBlockState(pos).getSounds(world, pos, player).placeSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
         }
       }
       return InteractionResult.SUCCESS;

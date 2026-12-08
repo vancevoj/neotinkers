@@ -20,6 +20,7 @@
 package slimeknights.tconstruct.library.client.model;
 
 import com.google.gson.JsonDeserializationContext;
+import slimeknights.mantle.fluid.FluidAttributes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.math.Transformation;
@@ -67,7 +68,7 @@ import net.neoforged.neoforge.client.model.UnbakedElementsHelper;
 import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 import net.neoforged.neoforge.client.model.quad.MutableQuad;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -297,7 +298,7 @@ public class FluidContainerModel extends AbstractUnbakedModel {
 
       // if its a gas and we flipping, flip it
       ModelState modelState = BlockModelRotation.IDENTITY;
-      if (flipGas && !fluid.isEmpty() && fluid.getFluid().getFluidType().isLighterThanAir()) {
+      if (flipGas && !fluid.isEmpty() && FluidAttributes.isLighterThanAir(fluid)) {
         modelState = new ComposedModelState(modelState, FLIP_TRANSFORM);
       }
 
@@ -315,7 +316,7 @@ public class FluidContainerModel extends AbstractUnbakedModel {
         // apply light: keep the fullbright lightmap so glowing fluids stay bright, but do NOT switch to the
         // emissive render type. Iris/Oculus shader packs frequently fail rendertype_entity_translucent_emissive
         // for items (missing Sampler2), which made glowing-fluid buckets (e.g. blazing blood) render as empty.
-        int light = fluid.getFluid().getFluidType().getLightLevel(fluid);
+        int light = fluid.getFluid().getLightEmission();
         List<BakedQuad> quads = UnbakedElementsHelper.bakeItemMaskQuads(baker, fluidMask, fluidMaterial(fluidSprite.sprite(), light), new ComposedModelState(modelState, FLUID_TRANSFORM), ExtraFaceData.DEFAULT).getAll();
         // apply color, quads are immutable so build new ones
         if (color != -1) {
@@ -349,14 +350,14 @@ public class FluidContainerModel extends AbstractUnbakedModel {
         fluid = FluidUtil.getFirstStackContained(stack);
       } else {
         if (fixedStack == null) {
-          fixedStack = new FluidStack(this.fluid, FluidType.BUCKET_VOLUME);
+          fixedStack = new FluidStack(this.fluid, FluidInstance.BUCKET_VOLUME);
         }
         fluid = fixedStack;
       }
       ItemModel model = empty;
       if (!fluid.isEmpty()) {
         FluidStack displayFluid = fluid;
-        model = cache.computeIfAbsent(new FluidKey(fluid), key -> bake(displayFluid.copyWithAmount(FluidType.BUCKET_VOLUME)));
+        model = cache.computeIfAbsent(new FluidKey(fluid), key -> bake(displayFluid.copyWithAmount(FluidInstance.BUCKET_VOLUME)));
       }
       model.update(output, stack, resolver, displayContext, level, owner, seed);
     }

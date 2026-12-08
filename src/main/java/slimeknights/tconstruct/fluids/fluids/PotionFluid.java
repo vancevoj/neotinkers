@@ -11,17 +11,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.UnplaceableFluid;
 import slimeknights.mantle.recipe.helper.FluidOutput;
+import slimeknights.mantle.registration.FluidBuilder;
 import slimeknights.tconstruct.fluids.TinkerFluids;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
 import java.util.Optional;
 
-public class PotionFluidType extends FluidType {
-  public PotionFluidType(Properties properties) {
-    super(properties);
+/** Potion fluid, its name and bucket come from the potion on the stack. Since 26.4 NeoForge has no fluid types, so this lives on the fluid. */
+public class PotionFluid extends UnplaceableFluid {
+  public PotionFluid(FluidBuilder<?> builder) {
+    super(builder);
   }
 
   /** Gets the potion contents stored on the fluid stack, or empty if none */
@@ -48,7 +50,7 @@ public class PotionFluidType extends FluidType {
 
   @Override
   public ItemStack getBucket(FluidStack fluidStack) {
-    ItemStack itemStack = new ItemStack(fluidStack.getFluid().getBucket());
+    ItemStack itemStack = super.getBucket(fluidStack);
     PotionContents contents = fluidStack.get(DataComponents.POTION_CONTENTS);
     if (contents != null) {
       itemStack.set(DataComponents.POTION_CONTENTS, contents);

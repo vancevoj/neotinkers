@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modifiers.loot;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.context.ContextKey;
@@ -12,7 +13,7 @@ import slimeknights.tconstruct.shared.TinkerAttributes;
 import java.util.Set;
 
 /** Condition to check if the enemy has the chrysophilite modifier */
-public class ChrysophiliteLootCondition implements LootItemCondition {
+public class ChrysophiliteLootCondition implements LootItemCondition.ContextUser {
   public static final ChrysophiliteLootCondition INSTANCE = new ChrysophiliteLootCondition();
   /** Codec for this condition, it has no fields so always returns the singleton */
   public static final MapCodec<ChrysophiliteLootCondition> CODEC = MapCodec.unit(INSTANCE);
@@ -25,9 +26,12 @@ public class ChrysophiliteLootCondition implements LootItemCondition {
   }
 
   @Override
-  public Set<ContextKey<?>> getReferencedContextParams() {
+  public Set<ContextKey<?>> requiredContextParams() {
     return ImmutableSet.of(LootContextParams.THIS_ENTITY);
   }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public MapCodec<ChrysophiliteLootCondition> codec() {

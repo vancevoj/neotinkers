@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.recipe;
 
+import net.minecraft.util.CommonColors;
 import lombok.Getter;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -95,7 +96,7 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, IMultiRecipe<IDi
       if (!stack.isEmpty()) {
         DyeColor dye = DyeColor.getColor(stack);
         if (dye != null) {
-          int color = dye.getTextureDiffuseColor();
+          int color = CommonColors.TEXTURE_TINT_COLORS.pick(dye);
           int r = color >> 16 & 255;
           int g = color >>  8 & 255;
           int b = color       & 255;

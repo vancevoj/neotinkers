@@ -106,10 +106,7 @@ public class SideInventoryScreen<P extends MultiModuleScreen<?>, C extends Abstr
     return this.firstSlotId <= slot.getSlotIndex() && this.lastSlotId > slot.getSlotIndex();
   }
 
-  @Override
-  public boolean isHovering(Slot slotIn, double mouseX, double mouseY) {
-    return super.isHovering(slotIn, mouseX, mouseY) && this.shouldDrawSlot(slotIn);
-  }
+  // hidden slots take no clicks, handled by the slot widgets of MultiModuleScreen through shouldDrawSlot
 
   public void updateSlotCount(int newSlotCount) {
     // don't do extra stuff if it's not needed
@@ -247,7 +244,9 @@ public class SideInventoryScreen<P extends MultiModuleScreen<?>, C extends Abstr
   }
 
   @Override
-  public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+  public void extractLabels(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
     if (this.shouldDrawName()) {
       graphics.text(this.font, this.getTitle().getString(), this.border.w, this.border.h - 1, 0xFF404040, false);
     }

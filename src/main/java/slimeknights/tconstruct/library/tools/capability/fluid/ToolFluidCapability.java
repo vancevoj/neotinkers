@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -142,7 +142,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
       FluidModifierHook hook = findHook(tool, index);
       if (hook != null) {
         // hooks take a stack, the amount does not matter for validity
-        return hook.isFluidValid(tool, indexEntry, index - startIndex, resource.toStack(FluidType.BUCKET_VOLUME));
+        return hook.isFluidValid(tool, indexEntry, index - startIndex, resource.toStack(FluidInstance.BUCKET_VOLUME));
       }
     }
     return false;

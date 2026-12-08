@@ -48,7 +48,7 @@ public class TeleportHelper {
     float maxHeight = level instanceof ServerLevel server ? (level.getMinY() + server.getLogicalHeight() - 1) : level.getMaxY();
     for(int i = 0; i < chances; ++i) {
       double x = posX + (random.nextDouble() - 0.5D) * diameter;
-      double y = Mth.clamp(posY + (double)(random.nextInt(diameter) - 8), minHeight, maxHeight);
+      double y = Math.clamp(posY + (double)(random.nextInt(diameter) - 8), minHeight, maxHeight);
       double z = posZ + (random.nextDouble() - 0.5D) * diameter;
       if (living.isPassenger()) {
         living.stopRiding();

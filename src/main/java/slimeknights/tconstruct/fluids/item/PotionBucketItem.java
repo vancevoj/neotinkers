@@ -26,13 +26,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ItemAccessResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
-import slimeknights.tconstruct.fluids.fluids.PotionFluidType;
+import slimeknights.tconstruct.fluids.fluids.PotionFluid;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
@@ -74,12 +74,12 @@ public class PotionBucketItem extends PotionItem {
   @Override
   public Component getName(ItemStack stack) {
     PotionContents contents = getContents(stack);
-    String bucketKey = PotionFluidType.getPotionKey(contents, getDescriptionId() + ".effect.");
+    String bucketKey = PotionFluid.getPotionKey(contents, getDescriptionId() + ".effect.");
     if (Util.canTranslate(bucketKey)) {
       return Component.translatable(bucketKey);
     }
     // default to filling with the contents
-    return Component.translatable(getDescriptionId() + ".contents", Component.translatable(PotionFluidType.getPotionKey(contents, "item.minecraft.potion.effect.")));
+    return Component.translatable(getDescriptionId() + ".contents", Component.translatable(PotionFluid.getPotionKey(contents, "item.minecraft.potion.effect.")));
   }
 
   @Override
@@ -142,7 +142,7 @@ public class PotionBucketItem extends PotionItem {
 
   /**
    * Fluid handler for a potion bucket, holding a full bucket of the potion fluid with the potion contents of the stack.
-   * Draining the bucket turns it into an empty bucket; filling an empty bucket with the potion fluid is handled by the empty bucket through {@link PotionFluidType#getBucket(FluidStack)}.
+   * Draining the bucket turns it into an empty bucket; filling an empty bucket with the potion fluid is handled by the empty bucket through {@link PotionFluid#getBucket(FluidStack)}.
    */
   public static class PotionBucketWrapper extends ItemAccessResourceHandler<FluidResource> {
     public PotionBucketWrapper(ItemAccess access) {
@@ -163,7 +163,7 @@ public class PotionBucketItem extends PotionItem {
 
     @Override
     protected int getAmountFrom(ItemResource accessResource, int index) {
-      return getResourceFrom(accessResource, index).isEmpty() ? 0 : FluidType.BUCKET_VOLUME;
+      return getResourceFrom(accessResource, index).isEmpty() ? 0 : FluidInstance.BUCKET_VOLUME;
     }
 
     @Nullable
@@ -173,17 +173,17 @@ public class PotionBucketItem extends PotionItem {
         return ItemResource.of(Items.BUCKET);
       }
       // only full buckets can exist
-      if (newAmount != FluidType.BUCKET_VOLUME) {
+      if (newAmount != FluidInstance.BUCKET_VOLUME) {
         return ItemResource.EMPTY;
       }
       FluidStack stack = newResource.toStack(newAmount);
-      return ItemResource.of(stack.getFluidType().getBucket(stack));
+      return ItemResource.of(stack.getFluid().getBucket(stack));
     }
 
     @Override
     protected int getCapacity(int index, FluidResource resource) {
       Objects.checkIndex(index, size());
-      return FluidType.BUCKET_VOLUME;
+      return FluidInstance.BUCKET_VOLUME;
     }
   }
 }

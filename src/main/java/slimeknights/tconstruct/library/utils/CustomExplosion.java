@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.utils;
 
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -234,11 +235,16 @@ public class CustomExplosion extends ServerExplosion {
               adjustedStrength *= 1 - living.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
             }
             Vec3 velocity = dir.scale(adjustedStrength / length);
-            entity.setDeltaMovement(entity.getDeltaMovement().add(velocity));
-            if (entity instanceof Player player) {
-              if (!player.isCreative() || !player.getAbilities().flying) {
-                getHitPlayers().put(player, velocity);
+            // since 26.4 player knockback is its own packet instead of part of the explosion packet, same as vanilla
+            if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer) {
+              if (!serverPlayer.isCreative() || !serverPlayer.getAbilities().flying) {
+                serverPlayer.connection.send(new ClientboundAddEntityMotionPacket(entity.getId(), velocity));
               }
+              if (entity.canSimulateMovement()) {
+                entity.setDeltaMovement(entity.getDeltaMovement().add(velocity));
+              }
+            } else {
+              entity.setDeltaMovement(entity.getDeltaMovement().add(velocity));
             }
           }
         }
@@ -311,8 +317,8 @@ public class CustomExplosion extends ServerExplosion {
     boolean playSound = source == null || !source.isSilent();
     for (ServerPlayer player : level.players()) {
       if (player.distanceToSqr(position) < 4096.0D) {
-        player.connection.send(new ClientboundExplodePacket(position, radius, blockCount, Optional.ofNullable(getHitPlayers().get(player)),
-                                                            isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, playSound));
+        player.connection.send(new ClientboundExplodePacket(position, radius, blockCount, Optional.of(isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER),
+                                                            playSound ? Optional.of(SoundEvents.GENERIC_EXPLODE) : Optional.empty(), Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES));
       }
     }
   }

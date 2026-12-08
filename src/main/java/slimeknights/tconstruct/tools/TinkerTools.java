@@ -312,9 +312,7 @@ public final class TinkerTools extends TinkerModule {
       event.enqueueWork(action);
     }
     event.enqueueWork(() -> {
-      DispenserBlock.registerBehavior(TinkerTools.arrow.get(), ModifiableArrowDispenserBehavior.INSTANCE);
-      DispenserBlock.registerBehavior(TinkerTools.shuriken.get(), ModifiableShurikenDispenserBehavior.INSTANCE);
-      DispenserBlock.registerBehavior(TinkerTools.throwingAxe.get(), ModifiableShurikenDispenserBehavior.INSTANCE);
+      // dispenser behaviors are data driven since 26.4, see TinkerDispenseBehaviors
       ModifierUtil.registerShieldDisabler(entity -> {
         // Player#disableShield is gone, the blocking item component now handles disabling (5 seconds matches the old 100 tick cooldown)
         if (entity instanceof Player player && player.level() instanceof ServerLevel level) {

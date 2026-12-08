@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
 import slimeknights.mantle.data.predicate.entity.BlockAtEntityPredicate;
@@ -108,18 +108,18 @@ public class FluidEffectProvider extends AbstractFluidEffectProvider {
       .addDamage(LivingEntityPredicate.WATER_SENSITIVE, 2f, TinkerDamageTypes.WATER)
       .addEntityEffect(FluidEffect.EXTINGUISH_FIRE)
       .addBlockEffect(BlockPredicate.or(BlockPredicate.BLOCKS_MOTION, BlockPredicate.tag(TinkerTags.Blocks.UNREPLACABLE_BY_LIQUID)).inverted(), new BreakBlockFluidEffect(0));
-    addFluid(TinkerFluids.powderedSnow, FluidType.BUCKET_VOLUME / 10)
+    addFluid(TinkerFluids.powderedSnow, FluidInstance.BUCKET_VOLUME / 10)
       .coldDamage(2f)
       .addEntityEffect(new FreezeFluidEffect(TimeAction.ADD, 80))
       .addBlockEffect(new PlaceBlockFluidEffect(Blocks.SNOW));
 
     // fire
-    addFluid(Fluids.LAVA, FluidType.BUCKET_VOLUME / 20)
+    addFluid(Fluids.LAVA, FluidInstance.BUCKET_VOLUME / 20)
       .fireDamage(1f)
       .addEntityEffect(new FireFluidEffect(TimeAction.ADD, 4))
       .placeFire();
     // blaze - more damage, less fire, and brighter
-    addFluid(TinkerFluids.blazingBlood.getTag(), FluidType.BUCKET_VOLUME / 20)
+    addFluid(TinkerFluids.blazingBlood.getTag(), FluidInstance.BUCKET_VOLUME / 20)
       .fireDamage(2f)
       .addEntityEffect(new FireFluidEffect(TimeAction.ADD, 2))
       .addEntityEffects(FluidMobEffect.builder().effect(MobEffects.GLOWING, 20*5).buildEntity(TimeAction.ADD))

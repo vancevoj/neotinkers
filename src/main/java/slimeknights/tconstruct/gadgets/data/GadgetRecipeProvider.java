@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.gadgets.data;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
@@ -102,7 +103,7 @@ public class GadgetRecipeProvider extends BaseRecipeProvider {
         SlimeType slime = foliage.asSlime();
         ItemLike grass = TinkerWorld.slimeTallGrass.get(foliage);
         shaped(RecipeCategory.FOOD, cake)
-                           .define('M', slime != null ? TinkerFluids.slime.get(slime).getBucket() : TinkerFluids.honey.asItem())
+                           .define('M', slime != null ? BuiltInRegistries.ITEM.getValue(TinkerFluids.slime.get(slime).getBucket()) : TinkerFluids.honey.asItem())
                            .define('S', foliage.isNether()
                              ? tag(Tags.Items.DUSTS_GLOWSTONE)
                              : foliage == FoliageType.ENDER ? tag(Tags.Items.DUSTS_REDSTONE) : Ingredient.of(Items.SUGAR))

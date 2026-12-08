@@ -157,7 +157,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
       this.addSlot(new ResultSlot(this.player, this.craftingContainer, resultContainer, 0, 124, craftingOffset + 18));
       for (int r = 0; r < 3; ++r) {
         for (int c = 0; c < 3; ++c) {
-          this.addSlot(new Slot(this.craftingContainer, c + r * 3, 30 + c * 18, craftingOffset + r * 18));
+          this.addSlot(new Slot(this.craftingContainer, c + r * 3, 30 + c * 18, craftingOffset + r * 18, Slot.Section.INPUT));
         }
       }
       // if no 3x3, check if 2x2 was requested
@@ -167,7 +167,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
       this.addSlot(new ResultSlot(this.player, this.craftingContainer, resultContainer, 0, 108, craftingOffset + 10));
       for(int r = 0; r < 2; ++r) {
         for(int c = 0; c < 2; ++c) {
-          this.addSlot(new Slot(this.craftingContainer, c + r * 2, 52 + c * 18, craftingOffset + r * 18));
+          this.addSlot(new Slot(this.craftingContainer, c + r * 2, 52 + c * 18, craftingOffset + r * 18, Slot.Section.INPUT));
         }
       }
     } else {
@@ -189,7 +189,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
       if (slotIndex == Inventory.SLOT_OFFHAND) {
         this.addSlot(new ReadOnlySlot(playerInventory, 40, x, y));
       } else {
-        this.addSlot(new Slot(playerInventory, 40, x, y));
+        this.addSlot(new Slot(playerInventory, 40, x, y, Slot.Section.EQUIPMENT));
       }
       slots++;
     }
@@ -207,7 +207,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
         if (index == slotIndex) {
           this.addSlot(new ReadOnlySlot(playerInventory, index, 8 + c * 18, yOffset + r * 18));
         } else {
-          this.addSlot(new Slot(        playerInventory, index, 8 + c * 18, yOffset + r * 18));
+          this.addSlot(new Slot(        playerInventory, index, 8 + c * 18, yOffset + r * 18, Slot.Section.INVENTORY));
         }
       }
     }
@@ -216,7 +216,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
       if (c == slotIndex) {
         this.addSlot(new ReadOnlySlot(playerInventory, c, 8 + c * 18, yOffset));
       } else {
-        this.addSlot(new Slot(        playerInventory, c, 8 + c * 18, yOffset));
+        this.addSlot(new Slot(        playerInventory, c, 8 + c * 18, yOffset, Slot.Section.HOTBAR));
       }
     }
   }

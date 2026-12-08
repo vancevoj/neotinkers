@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tables;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -9,7 +10,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -98,7 +98,7 @@ public final class TinkerTables extends TinkerModule {
   private static final BiFunction<Block, Item.Properties, BlockItem> TABLE_ITEM = RetexturedTableBlockItem::new;
   static {
     // properties need the block ID since 1.21.2, so each table gets a new instance
-    Supplier<Block.Properties> WOOD_TABLE = () -> builder(MapColor.WOOD, SoundType.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.0F, 5.0F).noOcclusion();
+    Supplier<Block.Properties> WOOD_TABLE = () -> builder(MapColor.WOOD, BlockSoundSets.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.0F, 5.0F).noOcclusion();
     craftingStation = BLOCKS.register("crafting_station", CraftingStationBlock::new, WOOD_TABLE, TABLE_ITEM);
     tinkerStation = BLOCKS.register("tinker_station", props -> new TinkerStationBlock(props, 4), WOOD_TABLE, TABLE_ITEM);
     partBuilder = BLOCKS.register("part_builder", props -> new GenericTableBlock(props, PartBuilderBlockEntity::new), WOOD_TABLE, TABLE_ITEM);
@@ -108,14 +108,14 @@ public final class TinkerTables extends TinkerModule {
 
   public static final ItemObject<TableBlock> castChest, modifierWorktable;
   static {
-    Supplier<Block.Properties> STONE_TABLE = () -> builder(MapColor.COLOR_GRAY, SoundType.METAL).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(3.0F, 9.0F).noOcclusion();
+    Supplier<Block.Properties> STONE_TABLE = () -> builder(MapColor.COLOR_GRAY, BlockSoundSets.METAL).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(3.0F, 9.0F).noOcclusion();
     castChest = BLOCKS.register("cast_chest", props -> new ChestBlock(props, CastChestBlockEntity::new, false), STONE_TABLE, BLOCK_ITEM);
     modifierWorktable = BLOCKS.register("modifier_worktable", props -> new GenericTableBlock(props, ModifierWorktableBlockEntity::new), STONE_TABLE, TABLE_ITEM);
   }
 
   public static final ItemObject<TableBlock> tinkersAnvil, scorchedAnvil;
   static {
-    Supplier<Block.Properties> METAL_TABLE = () -> builder(MapColor.COLOR_GRAY, SoundType.ANVIL).pushReaction(PushReaction.IMMOVEABLE).requiresCorrectToolForDrops().strength(5.0F, 1200.0F).noOcclusion();
+    Supplier<Block.Properties> METAL_TABLE = () -> builder(MapColor.COLOR_GRAY, BlockSoundSets.ANVIL).pushReaction(PushReaction.IMMOVEABLE).requiresCorrectToolForDrops().strength(5.0F, 1200.0F).noOcclusion();
     BiFunction<Block, Item.Properties, BlockItem> blockItem = (block, props) -> new AnvilBlockItem(block, props, TinkerToolParts.fakeStorageBlockItem, TinkerTags.Materials.COMPATABILITY_ALLOYS);
     tinkersAnvil = BLOCKS.register("tinkers_anvil", props -> new TinkersAnvilBlock(props, 6), METAL_TABLE, blockItem);
     scorchedAnvil = BLOCKS.register("scorched_anvil", props -> new ScorchedAnvilBlock(props, 6), METAL_TABLE, blockItem);

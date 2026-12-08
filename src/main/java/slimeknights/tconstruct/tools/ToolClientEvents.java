@@ -1,5 +1,9 @@
 package slimeknights.tconstruct.tools;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.KeyMapping;
@@ -28,15 +32,8 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -138,19 +135,22 @@ public class ToolClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerSpriteSources(RegisterSpriteSourcesEvent event) {
+  static void registerSpriteSources(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.SPRITE_SOURCE_TYPE);
     ShieldBannerModifierSpriteSource.register(event);
   }
 
   @SubscribeEvent
-  static void registerModelLoaders(ModelEvent.RegisterLoaders event) {
+  static void registerModelLoaders(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER);
     event.register(getResource("material"), MaterialModel.LOADER);
     event.register(getResource("tool"), ToolModel.LOADER);
     event.register(getResource("material_block"), MaterialBlockModel.LOADER);
   }
 
   @SubscribeEvent
-  static void registerItemModels(RegisterItemModelsEvent event) {
+  static void registerItemModels(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_MODEL_TYPE);
     // tconstruct:fluid_container is registered by FluidClientEvents
     event.register(ToolModel.Unbaked.ID, ToolModel.Unbaked.MAP_CODEC);
     event.register(MaterialModel.Unbaked.ID, MaterialModel.Unbaked.MAP_CODEC);
@@ -161,24 +161,28 @@ public class ToolClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerBlockStateModels(RegisterBlockStateModels event) {
+  static void registerBlockStateModels(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE);
     event.registerModel(MaterialBlockModel.ID, MaterialBlockModel.BLOCK_STATE_MODEL);
     event.registerModel(TankModel.BLOCK_STATE_ID, TankModel.BLOCK_STATE_MODEL);
     event.registerModel(FluidTextureModel.ID, FluidTextureModel.BLOCK_STATE_MODEL);
   }
 
   @SubscribeEvent
-  static void registerConditionalProperties(RegisterConditionalItemModelPropertyEvent event) {
+  static void registerConditionalProperties(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE);
     TinkerItemProperties.registerConditionalProperties(event);
   }
 
   @SubscribeEvent
-  static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
+  static void registerRangeProperties(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE);
     TinkerItemProperties.registerRangeProperties(event);
   }
 
   @SubscribeEvent
-  static void registerTintSources(RegisterColorHandlersEvent.ItemTintSources event) {
+  static void registerTintSources(RegisterEvent registerEvent) {
+    var event = ClientRegistration.byId(registerEvent, ClientRegistries.ITEM_TINT_SOURCE_TYPE);
     event.register(ModifierCrystalTint.ID, ModifierCrystalTint.MAP_CODEC);
   }
 
@@ -208,7 +212,8 @@ public class ToolClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+  static void registerRenderers(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Renderers(registerEvent);
     event.registerEntityRenderer(TinkerTools.indestructibleItem.get(), ItemEntityRenderer::new);
     event.registerEntityRenderer(TinkerTools.crystalshotEntity.get(), CrystalshotRenderer::new);
     event.registerEntityRenderer(TinkerTools.fishingHook.get(), CombatFishingHookRenderer::new);
@@ -231,7 +236,8 @@ public class ToolClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerScreens(RegisterMenuScreensEvent event) {
+  static void registerScreens(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Screens(registerEvent);
     event.register(TinkerTools.toolContainer.get(), ToolContainerScreen::new);
   }
 
@@ -250,7 +256,8 @@ public class ToolClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerParticleFactories(RegisterParticleProvidersEvent event) {
+  static void registerParticleFactories(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Particles(registerEvent);
     ParticleResources.SpriteParticleRegistration<SimpleParticleType> factory = AttackParticle.Factory::new;
     event.registerSpriteSet(TinkerTools.hammerAttackParticle.get(), factory);
     event.registerSpriteSet(TinkerTools.axeAttackParticle.get(), factory);
@@ -355,7 +362,7 @@ public class ToolClientEvents extends ClientEventBase {
         speed += tool.getStats().get(ToolStats.USE_ITEM_SPEED) - ToolStats.USE_ITEM_SPEED.getDefaultValue();
       }
       // next, add in deprecated key bonus
-      speed = Mth.clamp(speed + ArmorStatModule.getStat(player, TinkerDataKeys.USE_ITEM_SPEED), 0, 1);
+      speed = Math.clamp(speed + ArmorStatModule.getStat(player, TinkerDataKeys.USE_ITEM_SPEED), 0, 1);
       // update speed, note if the armor stat is 0 and the held tool is not tinkers this is a no-op effectively
       // multiply by 5 to cancel out the vanilla 20% (the default use effects speed multiplier, applied by the player after this event)
       ClientInput input = event.getInput();

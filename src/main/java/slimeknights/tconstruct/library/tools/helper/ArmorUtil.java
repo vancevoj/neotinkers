@@ -16,7 +16,7 @@ public class ArmorUtil {
    */
   private static float getDamageAfterAbsorb(float damage, float totalArmor, float toughnessAttribute) {
     float f = 2.0F + toughnessAttribute / 4.0F;
-    float f1 = Mth.clamp(totalArmor - damage / f, totalArmor * 0.2F, 20.0F);
+    float f1 = Math.clamp(totalArmor - damage / f, totalArmor * 0.2F, 20.0F);
     return damage * (1.0F - f1 / 25.0F);
   }
 
@@ -33,7 +33,7 @@ public class ArmorUtil {
     }
     float boostedToughness = toughness + 8f; // all usages of toughness in the inverse had 8 added, so do it once
     float atProduct = armor*boostedToughness; // this product also showed up a lot in the inverse
-    return 5 * Mth.clamp(
+    return 5 * Math.clamp(
       ((float)Math.sqrt(boostedToughness * (0.04f*armor*atProduct - 2f*atProduct + 25f*boostedToughness + 16f*damage))
        + 0.2f*atProduct - 5f*boostedToughness) / 8f,
       damage * 25f / (125f - armor),
@@ -61,7 +61,7 @@ public class ArmorUtil {
     if (enchantModifiers == 0 || damage <= 0) {
       return damage;
     }
-    return damage * (1f - Mth.clamp(enchantModifiers, -20f, cap) / 25f);
+    return damage * (1f - Math.clamp(enchantModifiers, -20f, cap) / 25f);
   }
 
   /**
@@ -71,7 +71,7 @@ public class ArmorUtil {
    * @return  Original damage to be dealt
    */
   public static float getDamageBeforeMagicAbsorb(float damage, float enchantModifiers) {
-    return damage / (1f - (Mth.clamp(enchantModifiers, 0f, 20f) / 25f));
+    return damage / (1f - (Math.clamp(enchantModifiers, 0f, 20f) / 25f));
   }
 
   /** Same as {@link #getDamageForEvent(float, float, float, float, float, float)} but sets the cap to 20f */

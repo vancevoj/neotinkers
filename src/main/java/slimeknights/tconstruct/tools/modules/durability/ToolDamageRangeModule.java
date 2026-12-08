@@ -69,7 +69,7 @@ public record ToolDamageRangeModule(int min, int max, IJsonPredicate<ModifierId>
         return min;
       }
       // ensure amount is in the range
-      return Mth.clamp(amount, min, max);
+      return Math.clamp(amount, min, max);
     }
     return amount;
   }

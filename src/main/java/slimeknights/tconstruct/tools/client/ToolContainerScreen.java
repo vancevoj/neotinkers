@@ -1,9 +1,10 @@
 package slimeknights.tconstruct.tools.client;
 
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
@@ -120,29 +121,33 @@ public class ToolContainerScreen extends AbstractContainerScreen<ToolContainerMe
   }
 
   @Override
-  protected void slotClicked(Slot slot, int slotId, int index, ContainerInput type) {
-    // disallow swapping the tool slot
-    if (type == ContainerInput.SWAP && slot.container == menu.getPlayer().getInventory() && slot.getSlotIndex() == menu.getSlotIndex()) {
+  protected void slotClicked(@Nullable SlotWidget slotWidget, int slotId, int index, ContainerInput type) {
+    // disallow swapping the tool slot, since 26.4 slots are clicked through their widgets
+    Slot slot = slotWidget != null ? slotWidget.slot() : null;
+    if (type == ContainerInput.SWAP && slot != null && slot.container == menu.getPlayer().getInventory() && slot.getSlotIndex() == menu.getSlotIndex()) {
       return;
     }
-    super.slotClicked(slot, slotId, index, type);
+    super.slotClicked(slotWidget, slotId, index, type);
   }
 
   /** Draws part of the UI texture */
   private static void blit(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int width, int height) {
-    graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, v, width, height, 256, 256);
+    graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, u, v, width, height, 256, 256);
   }
 
   /** Draws a pattern from the block atlas */
   private static void drawPattern(GuiGraphicsExtractor graphics, Pattern pattern, int x, int y) {
     TextureAtlasSprite sprite = graphics.getSprite(new SpriteId(TextureAtlas.LOCATION_BLOCKS, pattern.getTexture()));
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 16, 16);
+    graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16);
   }
 
   @Override
-  public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float partialTicks) {
+  public void extractBackground(GuiGraphicsExtractor graphics) {
+    int x = graphics.mouseX();
+    int y = graphics.mouseY();
+    float partialTicks = graphics.partialTicks();
     // dims the screen, the background is drawn once per frame on its own layer
-    super.extractBackground(graphics, x, y, partialTicks);
+    super.extractBackground(graphics);
     int xStart = (this.width - this.imageWidth) / 2;
     int yStart = (this.height - this.imageHeight) / 2;
 
@@ -253,17 +258,24 @@ public class ToolContainerScreen extends AbstractContainerScreen<ToolContainerMe
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractLabels(graphics, mouseX, mouseY);
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    super.extractLabels(graphics);
     if (tank != null) {
       tank.highlightHoveredFluid(graphics, mouseX - this.leftPos, mouseY - this.topPos);
     }
   }
 
+  /** Since 26.4 slot tooltips come from slot widgets, so the screen tooltips are drawn after the rest of the screen */
   @Override
-  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractTooltip(graphics, mouseX, mouseY);
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    super.extractRenderState(graphics);
+    this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+  }
 
+  /** Draws the tank and other screen tooltips */
+  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     if (tank != null) {
       tank.renderTooltip(graphics, mouseX, mouseY);
     }

@@ -11,7 +11,7 @@ public class TinkerStationSlot extends Slot {
   private final LazyResultContainer craftResult;
   private LayoutSlot layout = null;
   public TinkerStationSlot(TinkerStationBlockEntity tile, int index, int xPosition, int yPosition) {
-    super(tile, index, xPosition, yPosition);
+    super(tile, index, xPosition, yPosition, Slot.Section.INPUT);
     this.craftResult = tile.getCraftingResult();
   }
 

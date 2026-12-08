@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.client.model;
 
+import slimeknights.tconstruct.library.client.ClientRegistration;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
@@ -12,8 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
 import net.neoforged.neoforge.common.ItemAbilities;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
@@ -171,12 +170,12 @@ public class TinkerItemProperties {
   }
 
   /** Registers the boolean properties, used with {@code minecraft:condition} in client item JSON */
-  public static void registerConditionalProperties(RegisterConditionalItemModelPropertyEvent event) {
+  public static void registerConditionalProperties(ClientRegistration.ById<MapCodec<? extends ConditionalItemModelProperty>> event) {
     event.register(BROKEN_ID, Broken.MAP_CODEC);
   }
 
   /** Registers the numeric properties, used with {@code minecraft:range_dispatch} in client item JSON */
-  public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
+  public static void registerRangeProperties(ClientRegistration.ById<MapCodec<? extends RangeSelectItemModelProperty>> event) {
     event.register(AMMO_ID, Ammo.MAP_CODEC);
     event.register(CHARGING_ID, Charging.MAP_CODEC);
     event.register(CHARGE_ID, Charge.MAP_CODEC);

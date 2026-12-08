@@ -23,7 +23,7 @@ public class ArmorSlot extends Slot {
   private final EquipmentSlot slotType;
 
   public ArmorSlot(Inventory inv, EquipmentSlot slotType, int xPosition, int yPosition) {
-    super(inv, 36 + slotType.getIndex(), xPosition, yPosition);
+    super(inv, 36 + slotType.getIndex(), xPosition, yPosition, Slot.Section.EQUIPMENT);
     this.player = inv.player;
     this.slotType = slotType;
     setBackground(ARMOR_SLOT_BACKGROUNDS[slotType.getIndex()]);

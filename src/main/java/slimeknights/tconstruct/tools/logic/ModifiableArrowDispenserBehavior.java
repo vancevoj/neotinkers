@@ -1,30 +1,29 @@
 package slimeknights.tconstruct.tools.logic;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraft.world.level.block.LevelEvent;
+import slimeknights.tconstruct.library.utils.DispenseHelper;
 import slimeknights.tconstruct.tools.entity.ModifiableArrow;
 
 /**
- * Dispenser behavior for a modifiable arrow item.
- * <p>
- * 1.21: {@code AbstractProjectileDispenseBehavior} was removed in favor of the {@code ProjectileItem} interface. We instead
- * extend {@link DefaultDispenseItemBehavior} and build the arrow directly, preserving the old projectile dispense behavior
- * (power 1.1, inaccuracy 6, projectile launch sound/animation).
+ * Dispenser behavior for a modifiable arrow item, shoots the arrow with power 1.1 and inaccuracy 6 like the old projectile behavior.
+ * Since 26.4 dispense behaviors are data driven, see {@link slimeknights.tconstruct.common.TinkerDispenseBehaviors}.
  */
-public class ModifiableArrowDispenserBehavior extends DefaultDispenseItemBehavior {
+public class ModifiableArrowDispenserBehavior implements DispenseBehavior {
   public static final ModifiableArrowDispenserBehavior INSTANCE = new ModifiableArrowDispenserBehavior();
+  public static final MapCodec<ModifiableArrowDispenserBehavior> CODEC = MapCodec.unit(INSTANCE);
 
   private ModifiableArrowDispenserBehavior() {}
 
   @Override
-  public ItemStack execute(BlockSource source, ItemStack stack) {
+  public DispenseResult execute(BlockSource source, ItemStack stack) {
     Level level = source.level();
     Position position = DispenserBlock.getDispensePosition(source);
     Direction direction = source.state().getValue(DispenserBlock.FACING);
@@ -34,11 +33,16 @@ public class ModifiableArrowDispenserBehavior extends DefaultDispenseItemBehavio
     arrow.shoot(direction.getStepX(), direction.getStepY() + 0.1F, direction.getStepZ(), 1.1F, 6.0F);
     level.addFreshEntity(arrow);
     stack.shrink(1);
-    return stack;
+    return DispenseResult.success(stack);
   }
 
   @Override
-  protected void playSound(BlockSource source) {
-    source.level().levelEvent(LevelEvent.SOUND_DISPENSER_PROJECTILE_LAUNCH, source.pos(), 0);
+  public void playSuccessSound(BlockSource source) {
+    DispenseHelper.playLaunchSound(source);
+  }
+
+  @Override
+  public MapCodec<ModifiableArrowDispenserBehavior> codec() {
+    return CODEC;
   }
 }

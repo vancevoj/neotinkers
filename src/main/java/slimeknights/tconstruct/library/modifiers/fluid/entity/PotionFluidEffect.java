@@ -36,7 +36,7 @@ public record PotionFluidEffect(float scale, TagPredicate predicate) implements 
   }
 
   /**
-   * Rebuilds the legacy potion fluid tag ({@code {Potion:"<id>"}}, matching {@code PotionFluidType.potionTag}) so the
+   * Rebuilds the legacy potion fluid tag ({@code {Potion:"<id>"}}, matching {@code PotionFluid.potionTag}) so the
    * {@link TagPredicate} keeps working against component-backed fluids. The {@link TagPredicate#ANY} default matches a
    * null tag, so this preserves the 1.20 behavior for the in-mod potion fluid.
    */

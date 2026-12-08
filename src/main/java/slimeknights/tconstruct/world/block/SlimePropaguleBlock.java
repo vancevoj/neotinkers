@@ -90,7 +90,7 @@ public class SlimePropaguleBlock extends SlimeSaplingBlock {
   @Override
   protected FluidState getFluidState(BlockState pState) {
     return pState.getValue(WATERLOGGED)
-           ? Fluids.WATER.getSource(false)
+           ? Fluids.WATER.getSource()
            : super.getFluidState(pState);
   }
 

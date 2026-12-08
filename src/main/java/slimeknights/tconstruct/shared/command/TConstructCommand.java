@@ -41,13 +41,13 @@ public class TConstructCommand {
   /** Registers all TConstruct command related content */
   public static void init() {
     ARGUMENT_TYPE.register(ModLoadingContext.get().getActiveContainer().getEventBus());
-    ARGUMENT_TYPE.registerSingleton("slot_type", SlotTypeArgument.class, SlotTypeArgument::slotType);
-    ARGUMENT_TYPE.registerSingleton("tool_stat", ToolStatArgument.class, ToolStatArgument::stat);
-    ARGUMENT_TYPE.registerSingleton("modifier", ModifierArgument.class, ModifierArgument::modifier);
-    ARGUMENT_TYPE.registerSingleton("material", MaterialArgument.class, MaterialArgument::material);
-    ARGUMENT_TYPE.registerSingleton("material_variant", MaterialVariantArgument.class, MaterialVariantArgument::material);
-    ARGUMENT_TYPE.registerSingleton("material_stat", MaterialStatsArgument.class, MaterialStatsArgument::stats);
-    ARGUMENT_TYPE.registerSingleton("modifier_hook", ModifierHookArgument.class, ModifierHookArgument::modifierHook);
+    ARGUMENT_TYPE.register("slot_type", () -> SlotTypeArgument.TYPE);
+    ARGUMENT_TYPE.register("tool_stat", () -> ToolStatArgument.TYPE);
+    ARGUMENT_TYPE.register("modifier", () -> ModifierArgument.TYPE);
+    ARGUMENT_TYPE.register("material", () -> MaterialArgument.TYPE);
+    ARGUMENT_TYPE.register("material_variant", () -> MaterialVariantArgument.TYPE);
+    ARGUMENT_TYPE.register("material_stat", () -> MaterialStatsArgument.TYPE);
+    ARGUMENT_TYPE.register("modifier_hook", () -> ModifierHookArgument.TYPE);
 
     TagSourceArgument.registerCustom(ModifierTagSource.INSTANCE);
     TagSourceArgument.registerCustom(MaterialRegistry.getTagSource());

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modifiers.loot;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
@@ -22,6 +23,15 @@ public record HasModifierLootCondition(ModifierId modifier) implements LootItemC
   public MapCodec<HasModifierLootCondition> codec() {
     return CODEC;
   }
+
+  /** Never constant, the result depends on the game state */
+  @Override
+  public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+    return null;
+  }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public boolean test(LootContext context) {

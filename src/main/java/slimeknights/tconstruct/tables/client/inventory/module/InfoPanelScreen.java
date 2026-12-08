@@ -242,7 +242,9 @@ public class InfoPanelScreen<P extends MultiModuleScreen<?>, C extends AbstractC
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+   int x = graphics.mouseX();
+   int y = graphics.mouseY();
    // no-op
   }
 
@@ -304,7 +306,7 @@ public class InfoPanelScreen<P extends MultiModuleScreen<?>, C extends AbstractC
       return;
     }
 
-    int w = Mth.clamp(this.width - mouseX - 12, 0, 200);
+    int w = Math.clamp(this.width - mouseX - 12, 0, 200);
 
     if (w < 100) {
       mouseX -= 100 - w;

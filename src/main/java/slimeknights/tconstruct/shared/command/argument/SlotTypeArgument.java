@@ -1,5 +1,9 @@
 package slimeknights.tconstruct.shared.command.argument;
 
+import net.minecraft.network.codec.ByteBufCodecs;
+import com.mojang.serialization.Codec;
+import lombok.AccessLevel;
+import net.minecraft.commands.arguments.SerializableArgument;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -9,7 +13,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import slimeknights.tconstruct.library.tools.SlotType;
 import slimeknights.tconstruct.shared.command.argument.SlotTypeArgument.OptionalSlotType;
@@ -21,8 +25,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /** Argument of a modifier slot type */
-@RequiredArgsConstructor(staticName = "slotType")
-public class SlotTypeArgument implements ArgumentType<OptionalSlotType> {
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public class SlotTypeArgument implements SerializableArgument.ContextFree<OptionalSlotType> {
+  /** Argument type, since 26.4 every argument type sent to clients is serializable */
+  public static final SerializableArgument.Type<SlotTypeArgument> TYPE = new SerializableArgument.Type<>(
+    Codec.BOOL.optionalFieldOf("allow_slotless", true).xmap(SlotTypeArgument::new, argument -> argument.allowSlotless),
+    ByteBufCodecs.BOOL.map(SlotTypeArgument::new, argument -> argument.allowSlotless));
   private static final Collection<String> EXAMPLES = Arrays.asList("upgrades", "abilities");
   private static final DynamicCommandExceptionType SLOT_TYPE_NOT_FOUND = new DynamicCommandExceptionType(name -> Component.translatable("command.tconstruct.slot_type.not_found", name));
 
@@ -30,8 +38,18 @@ public class SlotTypeArgument implements ArgumentType<OptionalSlotType> {
   private final boolean allowSlotless;
 
   /** Makes a slot type argument for no types */
-  public static SlotTypeArgument slotType() {
+  public static ArgumentType<OptionalSlotType> slotType() {
     return slotType(true);
+  }
+
+  /** Makes a slot type argument, optionally allowing slotless */
+  public static ArgumentType<OptionalSlotType> slotType(boolean allowSlotless) {
+    return new SlotTypeArgument(allowSlotless).toBrigadier();
+  }
+
+  @Override
+  public SerializableArgument.Type<SlotTypeArgument> type() {
+    return TYPE;
   }
 
   /** Gets a modifier from the command context */
@@ -62,12 +80,12 @@ public class SlotTypeArgument implements ArgumentType<OptionalSlotType> {
   }
 
   @Override
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+  public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
     Stream<String> stream = SlotType.getAllSlotTypes().stream().map(SlotType::getName);
     if (allowSlotless) {
       stream = Stream.concat(stream, Stream.of("slotless"));
     }
-    return SharedSuggestionProvider.suggest(stream, builder);
+    return SuggestionContext.suggest(stream, builder);
   }
 
   @Override

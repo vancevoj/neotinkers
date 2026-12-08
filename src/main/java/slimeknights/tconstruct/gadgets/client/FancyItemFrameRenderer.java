@@ -160,7 +160,7 @@ public class FancyItemFrameRenderer<T extends FancyItemFrameEntity> extends Item
         if (isMap) {
           matrices.scale(0.0078125F, 0.0078125F, 0.0078125F);
           matrices.translate(-64.0D, -64.0D, -1.0D);
-          this.mapRenderer.render(state.mapRenderState, matrices, collector, true, light);
+          this.mapRenderer.submit(state.mapRenderState, matrices, collector, true, light);
         } else {
           float scale = frameType == FrameType.CLEAR ? 0.75f : 0.5f;
           matrices.scale(scale, scale, scale);

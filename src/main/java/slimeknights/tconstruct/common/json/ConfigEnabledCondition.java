@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.common.json;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -58,6 +59,15 @@ public class ConfigEnabledCondition implements ICondition, LootItemCondition {
   public MapCodec<ConfigEnabledCondition> codec() {
     return CODEC;
   }
+
+  /** Never constant, the result depends on the game state */
+  @Override
+  public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+    return null;
+  }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   /**
    * Adds a condition

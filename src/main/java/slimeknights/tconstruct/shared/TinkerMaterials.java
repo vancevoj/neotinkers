@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.shared;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -8,7 +9,6 @@ import net.minecraft.world.item.CreativeModeTab.Output;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -52,11 +52,11 @@ public final class TinkerMaterials extends TinkerModule {
   public static final MetalItemObject roseGold       = BLOCKS.registerMetal("rose_gold", () -> metalBuilder(MapColor.TERRACOTTA_WHITE), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
   public static final MetalItemObject pigIron        = BLOCKS.registerMetal("pig_iron", OrientableBlock::new, () -> metalBuilder(MapColor.COLOR_PINK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
   // tier 4
-  public static final MetalItemObject cinderslime = BLOCKS.registerMetal("cinderslime", SlimesteelBlock::new, () -> metalBuilder(MapColor.COLOR_ORANGE).sound(SoundType.NETHERITE_BLOCK).noOcclusion(), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
-  public static final MetalItemObject queensSlime = BLOCKS.registerMetal("queens_slime", () -> metalBuilder(MapColor.COLOR_GREEN).sound(SoundType.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
-  public static final MetalItemObject manyullyn   = BLOCKS.registerMetal("manyullyn", () -> metalBuilder(MapColor.COLOR_PURPLE).sound(SoundType.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
-  public static final MetalItemObject hepatizon   = BLOCKS.registerMetal("hepatizon", () -> metalBuilder(MapColor.TERRACOTTA_BLUE).sound(SoundType.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
-  public static final MetalItemObject knightmetal = BLOCKS.registerMetal("knightmetal", KnightMetalBlock::new, () -> metalBuilder(MapColor.GRASS).sound(SoundType.NETHERITE_BLOCK).noOcclusion(), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
+  public static final MetalItemObject cinderslime = BLOCKS.registerMetal("cinderslime", SlimesteelBlock::new, () -> metalBuilder(MapColor.COLOR_ORANGE).sound(BlockSoundSets.NETHERITE_BLOCK).noOcclusion(), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
+  public static final MetalItemObject queensSlime = BLOCKS.registerMetal("queens_slime", () -> metalBuilder(MapColor.COLOR_GREEN).sound(BlockSoundSets.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
+  public static final MetalItemObject manyullyn   = BLOCKS.registerMetal("manyullyn", () -> metalBuilder(MapColor.COLOR_PURPLE).sound(BlockSoundSets.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
+  public static final MetalItemObject hepatizon   = BLOCKS.registerMetal("hepatizon", () -> metalBuilder(MapColor.TERRACOTTA_BLUE).sound(BlockSoundSets.NETHERITE_BLOCK), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
+  public static final MetalItemObject knightmetal = BLOCKS.registerMetal("knightmetal", KnightMetalBlock::new, () -> metalBuilder(MapColor.GRASS).sound(BlockSoundSets.NETHERITE_BLOCK).noOcclusion(), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
   public static final MetalItemObject knightslime = BLOCKS.registerMetal("knightslime", SlimesteelBlock::new, () -> metalBuilder(MapColor.COLOR_BLACK).noOcclusion(), TOOLTIP_BLOCK_ITEM, ITEM_PROPS);
   // future
   public static final MetalItemObject soulsteel   = BLOCKS.registerMetal("soulsteel", () -> metalBuilder(MapColor.COLOR_BROWN).noOcclusion(), BLOCK_ITEM, ITEM_PROPS);
@@ -71,7 +71,7 @@ public final class TinkerMaterials extends TinkerModule {
   public static final ItemObject<Item> venombone = ITEMS.register("venombone", TOOLTIP_ITEM, ITEM_PROPS);
   public static final ItemObject<Item> blazingBone = ITEMS.register("blazing_bone", TOOLTIP_ITEM, ITEM_PROPS);
   public static final ItemObject<Item> necroniumBone = ITEMS.register("necronium_bone", TOOLTIP_ITEM, ITEM_PROPS);
-  public static final FenceBuildingBlockObject nahuatl = BLOCKS.registerFenceBuilding("nahuatl", () -> builder(MapColor.COLOR_PURPLE, SoundType.WOOD).instrument(NoteBlockInstrument.BASS).requiresCorrectToolForDrops().strength(25f, 300f), BLOCK_ITEM);
+  public static final FenceBuildingBlockObject nahuatl = BLOCKS.registerFenceBuilding("nahuatl", () -> builder(MapColor.COLOR_PURPLE, BlockSoundSets.WOOD).instrument(NoteBlockInstrument.BASS).requiresCorrectToolForDrops().strength(25f, 300f), BLOCK_ITEM);
   public static final FenceBuildingBlockObject blazewood = BLOCKS.registerFenceBuilding("blazewood", () -> woodBuilder(MapColor.TERRACOTTA_RED).requiresCorrectToolForDrops().strength(25f, 300f).lightLevel(s -> 7), BLOCK_ITEM);
 
   /*

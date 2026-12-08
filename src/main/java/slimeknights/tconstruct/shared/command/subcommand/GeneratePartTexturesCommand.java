@@ -28,11 +28,11 @@ public class GeneratePartTexturesCommand {
               // generate_part_textures all|missing [<mod_id>|<material>]
               .then(Commands.literal("all")
                             .executes(context -> run(context, Operation.ALL, "", ""))
-                            .then(Commands.argument("mod_id", ModIdArgument.modIdArgument()).executes(context -> runModId(context, Operation.ALL)))
+                            .then(Commands.argument("mod_id", ModIdArgument.INSTANCE.toBrigadier()).executes(context -> runModId(context, Operation.ALL)))
                             .then(Commands.argument("material", MaterialArgument.material()).executes(context -> runMaterial(context, Operation.ALL))))
               .then(Commands.literal("missing")
                             .executes(context -> run(context, Operation.MISSING, "", ""))
-                            .then(Commands.argument("mod_id", ModIdArgument.modIdArgument()).executes(context -> runModId(context, Operation.MISSING)))
+                            .then(Commands.argument("mod_id", ModIdArgument.INSTANCE.toBrigadier()).executes(context -> runModId(context, Operation.MISSING)))
                             .then(Commands.argument("material", MaterialArgument.material()).executes(context -> runMaterial(context, Operation.MISSING))));
   }
 

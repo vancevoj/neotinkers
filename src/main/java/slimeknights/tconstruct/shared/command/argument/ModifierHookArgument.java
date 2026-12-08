@@ -1,5 +1,7 @@
 package slimeknights.tconstruct.shared.command.argument;
 
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.SerializableArgument;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -7,7 +9,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import lombok.NoArgsConstructor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import slimeknights.tconstruct.TConstruct;
@@ -20,8 +21,23 @@ import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 
 /** Argument type for a modifier */
-@NoArgsConstructor(staticName = "modifierHook")
-public class ModifierHookArgument implements ArgumentType<ModuleHook<?>> {
+public class ModifierHookArgument implements SerializableArgument.ContextFree<ModuleHook<?>> {
+  private static final ModifierHookArgument INSTANCE = new ModifierHookArgument();
+  /** Argument type, since 26.4 every argument type sent to clients is serializable */
+  public static final SerializableArgument.Type<ModifierHookArgument> TYPE = SerializableArgument.singletonType(INSTANCE);
+
+  private ModifierHookArgument() {}
+
+  /** Creates the argument */
+  public static ArgumentType<ModuleHook<?>> modifierHook() {
+    return INSTANCE.toBrigadier();
+  }
+
+  @Override
+  public SerializableArgument.Type<ModifierHookArgument> type() {
+    return TYPE;
+  }
+
   private static final Collection<String> EXAMPLES = Arrays.asList("tconstruct:tool_stats", "tconstruct:tooltip");
   // 26.3 dev only allows strings, numbers and components as translation arguments
   private static final DynamicCommandExceptionType HOOK_NOT_FOUND = new DynamicCommandExceptionType(name -> TConstruct.makeTranslation("command", "modifier_hook.not_found", String.valueOf(name)));
@@ -42,7 +58,7 @@ public class ModifierHookArgument implements ArgumentType<ModuleHook<?>> {
   }
 
   @Override
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+  public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
     return TinkerSuggestionProvider.suggestResource(TConstruct.MOD_ID, ModifierHooks.LOADER.getKeys(), builder);
   }
 

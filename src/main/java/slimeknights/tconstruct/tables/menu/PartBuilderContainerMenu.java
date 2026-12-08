@@ -90,7 +90,7 @@ public class PartBuilderContainerMenu extends TabbedContainerMenu<PartBuilderBlo
   private static class PartBuilderSlot extends Slot {
     private final LazyResultContainer craftResult;
     public PartBuilderSlot(PartBuilderBlockEntity tile, int index, int xPosition, int yPosition) {
-      super(tile, index, xPosition, yPosition);
+      super(tile, index, xPosition, yPosition, Slot.Section.INPUT);
       craftResult = tile.getCraftingResult();
     }
 

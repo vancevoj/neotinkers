@@ -23,7 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** Loot modifier to boost drops based on teh chrysophilite amount */
-public class ChrysophiliteBonusFunction extends LootItemConditionalFunction {
+public class ChrysophiliteBonusFunction extends LootItemConditionalFunction.ContextUser {
   /** Codec for the {@link Formula} dispatch, reuses the package-private codec in {@link ApplyBonusCount} (widened via access transformer) */
   static final MapCodec<Formula> FORMULA_CODEC = ApplyBonusCount.FORMULA_CODEC;
 
@@ -78,7 +78,7 @@ public class ChrysophiliteBonusFunction extends LootItemConditionalFunction {
   }
 
   @Override
-  public Set<ContextKey<?>> getReferencedContextParams() {
+  public Set<ContextKey<?>> getRequiredParams() {
     return ImmutableSet.of(LootContextParams.THIS_ENTITY);
   }
 

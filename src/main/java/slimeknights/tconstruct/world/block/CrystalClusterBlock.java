@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.world.block;
 
+import slimeknights.tconstruct.library.utils.BlockSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -20,7 +21,7 @@ public class CrystalClusterBlock extends AmethystClusterBlock {
   public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
     if (!level.isClientSide()) {
       BlockPos pos = hit.getBlockPos();
-      level.playSound(null, pos, getSoundType(state, level, pos, projectile).getHitSound(), SoundSource.BLOCKS, 1.0F, 0.5F + level.getRandom().nextFloat() * 1.2F);
+      BlockSounds.play(level, null, pos, state.getSounds(level, pos, projectile).hitSound(), SoundSource.BLOCKS, 1.0F, 0.5F + level.getRandom().nextFloat() * 1.2F);
       level.playSound(null, pos, chimeSound, SoundSource.BLOCKS, 1.0F, 0.5F + level.getRandom().nextFloat() * 1.2F);
     }
   }

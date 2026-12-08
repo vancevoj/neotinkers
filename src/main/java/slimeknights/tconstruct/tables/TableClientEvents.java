@@ -1,5 +1,7 @@
 package slimeknights.tconstruct.tables;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -9,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import slimeknights.mantle.client.render.InventoryBlockEntityRenderer;
@@ -47,7 +48,8 @@ public class TableClientEvents extends ClientEventBase {
   };
 
   @SubscribeEvent
-  static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+  static void registerRenderers(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Renderers(registerEvent);
     BlockEntityRendererProvider<TableBlockEntity, InventoryBlockEntityRenderer.State> tableRenderer = InventoryBlockEntityRenderer::new;
     event.registerBlockEntityRenderer(TinkerTables.craftingStationTile.get(), tableRenderer);
     event.registerBlockEntityRenderer(TinkerTables.tinkerStationTile.get(), tableRenderer);
@@ -56,7 +58,8 @@ public class TableClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerScreens(final RegisterMenuScreensEvent event) {
+  static void registerScreens(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Screens(registerEvent);
     event.register(TinkerTables.craftingStationContainer.get(), CraftingStationScreen::new);
     event.register(TinkerTables.tinkerStationContainer.get(), TinkerStationScreen::new);
     event.register(TinkerTables.partBuilderContainer.get(), PartBuilderScreen::new);

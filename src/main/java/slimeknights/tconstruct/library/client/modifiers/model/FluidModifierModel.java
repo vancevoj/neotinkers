@@ -100,7 +100,7 @@ public record FluidModifierModel(@Nullable Material small, @Nullable Material la
     List<BakedQuad> maskQuads = UnbakedElementsHelper.bakeItemMaskQuads(MaskQuadBaker.INSTANCE, -1, new Material.Baked(spriteGetter.apply(template), false), fluidSprite, state).getAll(); // Use template as mask
 
     // apply fluid sprite, brightness and color. The side faces use the mask sprite in 26.3, while they used the fluid in 1.21.1
-    int luminosity = fluid.getFluid().getFluidType().getLightLevel(fluid);
+    int luminosity = fluid.getFluid().getLightEmission();
     int color = sprites.color();
     MutableQuad mutable = new MutableQuad();
     List<BakedQuad> fluidQuads = new ArrayList<>(maskQuads.size());

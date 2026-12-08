@@ -181,7 +181,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     textField.setResponder(this::onNameChanged);
     textField.setValue("");
     addWidget(textField);
-    textField.visible = false;
+    textField.setVisible(false);
     textField.setEditable(false);
 
     int buttonsStyle = this.maxInputs > 3 ? TinkerStationButtonsWidget.METAL_STYLE : TinkerStationButtonsWidget.WOOD_STYLE;
@@ -260,11 +260,11 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     if (lazyResult == null || (tile.getInputCount() <= 4 && this.getMenu().getSlot(TINKER_SLOT).hasItem())) {
       textField.setEditable(false);
       textField.setValue("");
-      textField.visible = false;
+      textField.setVisible(false);
     } else if (!textField.isEditable()) {
       textField.setEditable(true);
       textField.setValue("");
-      textField.visible = true;
+      textField.setVisible(true);
     } else {
       // ensure the text matches
       textField.setValue(tile.getItemName());
@@ -421,12 +421,12 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
 
     super.renderBg(graphics, partialTicks, mouseX, mouseY);
 
-    this.buttonsScreen.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+    this.buttonsScreen.extractRenderState(graphics);
 
     // text field
-    if (textField != null && textField.visible) {
+    if (textField != null && textField.isVisible()) {
       TEXT_BOX.draw(graphics, this.cornerX + 79, this.cornerY + 5);
-      this.textField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+      this.textField.extractRenderState(graphics);
     }
 
     renderArmorStand(graphics);
@@ -539,21 +539,10 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     return super.keyReleased(event);
   }
 
+  /** Dormant slots with no item neither draw nor take clicks */
   @Override
-  public void extractSlot(GuiGraphicsExtractor graphics, Slot slotIn, int mouseX, int mouseY) {
-    // don't draw dormant slots with no item
-    if (slotIn instanceof TinkerStationSlot && ((TinkerStationSlot) slotIn).isDormant() && !slotIn.hasItem()) {
-      return;
-    }
-    super.extractSlot(graphics, slotIn, mouseX, mouseY);
-  }
-
-  @Override
-  public boolean isHovering(Slot slotIn, double mouseX, double mouseY) {
-    if (slotIn instanceof TinkerStationSlot && ((TinkerStationSlot) slotIn).isDormant() && !slotIn.hasItem()) {
-      return false;
-    }
-    return super.isHovering(slotIn, mouseX, mouseY);
+  protected boolean shouldDrawSlot(Slot slotIn) {
+    return !(slotIn instanceof TinkerStationSlot stationSlot && stationSlot.isDormant() && !slotIn.hasItem());
   }
 
   protected void wood() {
@@ -622,8 +611,8 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
   }
 
   @Override
-  protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
-    return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop)
+  protected boolean hasClickedOutside(double mouseX, double mouseY) {
+    return super.hasClickedOutside(mouseX, mouseY)
       && !this.buttonsScreen.isMouseOver(mouseX, mouseY);
   }
 

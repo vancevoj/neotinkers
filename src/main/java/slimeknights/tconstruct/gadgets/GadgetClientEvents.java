@@ -1,5 +1,7 @@
 package slimeknights.tconstruct.gadgets;
 
+import net.neoforged.neoforge.registries.RegisterEvent;
+import slimeknights.tconstruct.library.client.ClientRegistration;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
@@ -25,7 +27,8 @@ public class GadgetClientEvents extends ClientEventBase {
   }
 
   @SubscribeEvent
-  static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+  static void registerRenderers(RegisterEvent registerEvent) {
+    var event = new ClientRegistration.Renderers(registerEvent);
     event.registerEntityRenderer(TinkerGadgets.itemFrameEntity.get(), FancyItemFrameRenderer::new);
     event.registerEntityRenderer(TinkerGadgets.armorStandEntity.get(), FancyArmorStandRenderer::new);
     EntityRendererProvider<ThrowableItemProjectile> throwable = ThrownItemRenderer::new;

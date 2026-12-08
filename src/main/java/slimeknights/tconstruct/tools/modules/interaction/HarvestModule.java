@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modules.interaction;
 
+import slimeknights.tconstruct.library.utils.BlockSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -159,9 +160,9 @@ public enum HarvestModule implements ModifierModule, BlockInteractionModifierHoo
     // if we found one, replant, no seed means break
     if (hasSeed) {
       world.setBlockAndUpdate(pos, replant);
-      state.spawnAfterBreak(world, pos, stack, true);
+      state.spawnAfterBreak(world, pos, stack, true, player);
       // set block state will not play sounds, destory block will
-      world.playSound(null, pos, state.getSoundType(world, pos, player).getBreakSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
+      BlockSounds.play(world, null, pos, state.getSounds(world, pos, player).breakSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
     } else {
       world.destroyBlock(pos, false);
     }

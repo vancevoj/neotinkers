@@ -8,7 +8,7 @@ plugins {
     id 'idea'
     id 'eclipse'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.149'
     id 'io.freefair.lombok' version '8.11'
 }
 
@@ -39,6 +39,12 @@ repositories {
         name = 'CurseMaven'
         url = 'https://www.cursemaven.com'
         content { includeGroup 'curse.maven' }
+    }
+    // NeoForge for 26.4 is not released yet: its port PR publishes builds here
+    maven {
+        name = 'NeoForge PR 3748 (26.4 port)'
+        url = 'https://prmaven.neoforged.net/NeoForge/pr3748'
+        content { includeModule('net.neoforged', 'neoforge') ; includeModule('net.neoforged', 'testframework') }
     }
 }
 
@@ -123,9 +129,9 @@ dependencies {
 
     // --- Optional integrations. Re-enable each as its integration package is ported. ---
     // JEI (recipe viewer), JEI 31.x for 26.3
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-neoforge-api:${jei_version}"
+    // no JEI at runtime until JEI is out for 26.4
     // EMI (recipe viewer): no 26.x build exists, the native plugin in slimeknights.tconstruct.plugin.emi is excluded above
     // JSON Things
     // compileOnly "dev.gigaherz.jsonthings:JsonThings-${minecraft_version}:${json_things_version}"

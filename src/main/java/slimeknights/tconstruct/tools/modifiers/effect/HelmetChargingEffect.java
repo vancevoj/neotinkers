@@ -1,9 +1,9 @@
 package slimeknights.tconstruct.tools.modifiers.effect;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -45,7 +45,7 @@ public class HelmetChargingEffect extends NoMilkEffect {
       public boolean extractHudIcon(MobEffectInstance instance, Hud hud, GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
         // start by drawing the original texture, skip alpha
         // x and y are already offset to the icon position
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(instance.getEffect()), x, y, 18, 18);
+        graphics.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(instance.getEffect()), x, y, 18, 18);
 
         // if the helmet has a drawtime, render the extra bar
         if (mc.player != null) {
@@ -64,7 +64,7 @@ public class HelmetChargingEffect extends NoMilkEffect {
               }
               // draw the bottom part of the bar sprite, growing upwards
               int yOffset = (18 - barHeight);
-              graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_KEY, 18, 18, 0, yOffset, x, y + yOffset, 18, barHeight);
+              graphics.blitSprite(GuiPipeline.TEXTURED, BAR_KEY, 18, 18, 0, yOffset, x, y + yOffset, 18, barHeight);
             }
           }
         }

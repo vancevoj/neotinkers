@@ -1,7 +1,7 @@
 package slimeknights.tconstruct.smeltery.client.util;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import lombok.RequiredArgsConstructor;
 
 /**
