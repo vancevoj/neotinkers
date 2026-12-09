@@ -27,6 +27,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -56,6 +58,9 @@ public class MaterialStatsManager extends MergingJsonDataLoader<Map<ResourceLoca
    */
   @Getter
   private final IdAwareComponentRegistry<MaterialStatType<?>> statTypes = new IdAwareComponentRegistry<>("Unknown Material Stat Type");
+
+  /** Materials whose stats came in the 1.16 or 1.18 format during the current load, for the log */
+  private final Set<ResourceLocation> legacyMaterials = new TreeSet<>();
 
   /** Final map of material ID to material stat ID to material stats */
   private Map<MaterialId, Map<MaterialStatsId, IMaterialStats>> materialToStatsPerType = Collections.emptyMap();
@@ -162,8 +167,13 @@ public class MaterialStatsManager extends MergingJsonDataLoader<Map<ResourceLoca
   @Override
   protected void parse(Map<ResourceLocation, JsonObject> builder, ResourceLocation id, JsonElement element) throws JsonSyntaxException {
     MaterialStatJson json = JsonHelper.DEFAULT_GSON.fromJson(element, MaterialStatJson.class);
+    // some mods still ship stats written for 1.16 or 1.18, read those with their old meaning
+    Map<ResourceLocation,JsonElement> stats = LegacyMaterialStats.upgrade(json.getStats());
+    if (stats != json.getStats()) {
+      legacyMaterials.add(id);
+    }
     // instead of simply replacing the whole JSON object, merge the two together
-    for (Entry<ResourceLocation,JsonElement> entry : json.getStats().entrySet()) {
+    for (Entry<ResourceLocation,JsonElement> entry : stats.entrySet()) {
       ResourceLocation key = entry.getKey();
       JsonElement valueElement = entry.getValue();
       if (valueElement.isJsonNull()) {
@@ -184,6 +194,10 @@ public class MaterialStatsManager extends MergingJsonDataLoader<Map<ResourceLoca
 
   @Override
   protected void finishLoad(Map<ResourceLocation,Map<ResourceLocation, JsonObject>> map, ResourceManager manager) {
+    if (!legacyMaterials.isEmpty()) {
+      log.info("Read stats in the old Tinkers' Construct 1.16/1.18 format for {} materials: {}", legacyMaterials.size(), legacyMaterials);
+      legacyMaterials.clear();
+    }
     // Take the final structure and actually load the different material stats. This drops all invalid stats
     materialToStatsPerType = map.entrySet().stream()
                                 .collect(Collectors.toMap(
