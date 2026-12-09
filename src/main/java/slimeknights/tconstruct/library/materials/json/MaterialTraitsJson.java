@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.resources.ResourceLocation;
+import slimeknights.tconstruct.library.materials.stats.LegacyMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsId;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 
@@ -28,7 +29,14 @@ public class MaterialTraitsJson {
       return Collections.emptyMap();
     }
     Map<MaterialStatsId,List<ModifierEntry>> newMap = new HashMap<>(perStat.size());
-    perStat.forEach((key, value) -> newMap.put(new MaterialStatsId(key), value));
+    perStat.forEach((key, value) -> {
+      // 1.16 and 1.18 called bindings "extra", a binding entry next to it wins
+      if (LegacyMaterialStats.EXTRA.equals(key)) {
+        newMap.putIfAbsent(new MaterialStatsId(LegacyMaterialStats.upgradeId(key)), value);
+      } else {
+        newMap.put(new MaterialStatsId(key), value);
+      }
+    });
     return newMap;
   }
 }
