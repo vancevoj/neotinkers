@@ -213,12 +213,24 @@ public final class CodeAddonTranslator {
         List<FinalVerifier.Issue> found = FinalVerifier.verify(classes.classes(), target, srg, isOpened);
         // a client or a scan has the client classes (a dedicated server only those NeoForge patches)
         boolean clientTarget = target.contains("net/minecraft/client/renderer/MultiBufferSource") || target.contains("com/mojang/blaze3d/platform/NativeImage");
+        // a class missing under a moved package belongs to a mod that is installed under new code (Ice and Fire:
+        // Community Edition): the addon's code for that mod runs and breaks, so it is a runtime problem. Mixins stay
+        // out: Mixin itself skips a mixin whose target class is missing.
+        Set<String> mixins = new HashSet<>();
+        for (Map.Entry<String, byte[]> e : classes.classes().entrySet()) {
+            if (containsAscii(e.getValue(), "Lorg/spongepowered/asm/mixin/Mixin;")) {
+                mixins.add(e.getKey());
+            }
+        }
+        java.util.function.Predicate<FinalVerifier.Issue> movedAway = i -> !mixins.contains(i.cls())
+                && rules.isMovedAway(ownerOf(i), target::contains);
         // compat modules (".../compat/<mod>/") that use classes of a mod that is not installed only run with that mod:
         // the addon loads them behind a ModList check, so their other problems are optional too
         Set<String> absentCompat = new HashSet<>();
         for (FinalVerifier.Issue i : found) {
             String root = compatRoot(i.cls());
-            if (root != null && FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey, clientTarget) == FinalVerifier.Scope.OPTIONAL_MOD) {
+            if (root != null && !movedAway.test(i)
+                    && FinalVerifier.scope(i, (c, m) -> false, classes.classes()::containsKey, clientTarget) == FinalVerifier.Scope.OPTIONAL_MOD) {
                 absentCompat.add(root);
             }
         }
@@ -227,6 +239,7 @@ public final class CodeAddonTranslator {
         // such as Sakura Tinker's Iron's Spells book or Goety wand): its other problems, and those of its anonymous
         // classes, belong to that integration too
         Map<String, String> absentSuper = new HashMap<>();
+        List<FinalVerifier.Issue> movedSupers = new ArrayList<>();
         for (Map.Entry<String, byte[]> e : classes.classes().entrySet()) {
             ClassInfo ci = ClassInfo.read(e.getValue(), "addon");
             List<String> supers = new ArrayList<>(ci.interfaces());
@@ -238,6 +251,11 @@ public final class CodeAddonTranslator {
                     continue;
                 }
                 FinalVerifier.Issue missing = new FinalVerifier.Issue(FinalVerifier.Kind.MISSING_CLASS, sup, e.getKey(), "");
+                if (movedAway.test(missing)) {
+                    // extends a class the installed mod no longer has: the class cannot load
+                    movedSupers.add(missing);
+                    break;
+                }
                 if (FinalVerifier.scope(missing, (c, m) -> false, classes.classes()::containsKey) == FinalVerifier.Scope.OPTIONAL_MOD) {
                     absentSuper.put(e.getKey(), namespace(missing));
                     break;
@@ -259,6 +277,9 @@ public final class CodeAddonTranslator {
                 continue;
             }
             FinalVerifier.Scope sc = FinalVerifier.scope(i, datagen::isDatagen, classes.classes()::containsKey, clientTarget);
+            if (sc == FinalVerifier.Scope.OPTIONAL_MOD && movedAway.test(i)) {
+                sc = FinalVerifier.Scope.RUNTIME;
+            }
             String absent = sc == FinalVerifier.Scope.RUNTIME ? absentSuperOf(i.cls(), absentSuper) : null;
             if (absent != null) {
                 optional.add(absent);
@@ -273,6 +294,11 @@ public final class CodeAddonTranslator {
                 case OPTIONAL_MOD -> optional.add(namespace(i));
                 case CLIENT_ONLY -> clientOnly++;
                 case RUNTIME -> runtime.add(i);
+            }
+        }
+        for (FinalVerifier.Issue m : movedSupers) {
+            if (runtime.stream().noneMatch(r -> r.cls().equals(m.cls()) && r.ref().equals(m.ref()))) {
+                runtime.add(m);
             }
         }
         for (FinalVerifier.Issue i : verifyMixins(jar, target, entries, remapped.refmaps().keySet(), classes.classes())) {
@@ -618,6 +644,26 @@ public final class CodeAddonTranslator {
             }
             c = c.substring(0, d);
         }
+    }
+
+    /** The class an issue is about: the missing class, or the owner of the missing member */
+    private static String ownerOf(FinalVerifier.Issue i) {
+        String ref = i.ref();
+        return i.kind() == FinalVerifier.Kind.MISSING_CLASS ? ref : ref.substring(0, Math.max(0, ref.indexOf('.')));
+    }
+
+    private static boolean containsAscii(byte[] data, String text) {
+        byte[] t = text.getBytes(StandardCharsets.US_ASCII);
+        outer:
+        for (int i = 0; i + t.length <= data.length; i++) {
+            for (int j = 0; j < t.length; j++) {
+                if (data[i + j] != t[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private static String namespace(FinalVerifier.Issue i) {

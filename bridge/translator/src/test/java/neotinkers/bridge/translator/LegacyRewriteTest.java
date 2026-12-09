@@ -501,4 +501,150 @@ class LegacyRewriteTest {
         MethodNode added = out.get("addon/MyItem").methods.stream().filter(m -> m.name.equals("getModifiers") && m.desc.equals("()I")).findFirst().orElseThrow();
         assertEquals("(Lnet/minecraft/world/item/Item;)I", ((MethodInsnNode) insns(added).get(1)).desc, "the if descriptor is not a helper descriptor");
     }
+
+    @Test
+    void movedPackagesCountWhenTheirModIsInstalled() {
+        LegacyRules rules = LegacyRules.parse("moved old/mod/ new/mod/Main\n");
+        assertTrue(rules.errors().isEmpty(), rules.errors().toString());
+        assertTrue(rules.isMovedAway("old/mod/Thing", "new/mod/Main"::equals), "the mod is installed under its new code");
+        assertFalse(rules.isMovedAway("old/mod/Thing", n -> false), "the mod is not installed: optional as before");
+        assertFalse(rules.isMovedAway("other/mod/Thing", "new/mod/Main"::equals));
+        assertFalse(LegacyRules.parse("moved old/mod new/mod/Main\n").errors().isEmpty(), "a package ends with /");
+    }
+
+    @Test
+    void tcIntegrationsDragonsAndGhostSwordGoToCommunityEdition() {
+        String iaf = "com/github/alexthe666/iceandfire/";
+        ClassNode c = newClass("addon/Dragons", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "dragon", "(L" + ENTITY + ";)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, iaf + "entity/EntityFireDragon");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "sword", "(L" + PLAYER + ";)V", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, iaf + "entity/EntityGhostSword");
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitFieldInsn(Opcodes.GETSTATIC, iaf + "entity/IafEntityRegistry", "GHOST_SWORD", "Lnet/minecraftforge/registries/RegistryObject;");
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraftforge/registries/RegistryObject", "get", "()Ljava/lang/Object;", false);
+        mv.visitTypeInsn(Opcodes.CHECKCAST, "net/minecraft/world/entity/EntityType");
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitInsn(Opcodes.DCONST_1);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, iaf + "entity/EntityGhostSword", "<init>",
+                "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;L" + ENTITY + ";D)V", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        Map<String, RemappedClass> in = new LinkedHashMap<>();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        c.accept(cw);
+        ClassNode copy = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(copy, 0);
+        in.put(c.name, new RemappedClass(c.name, copy, Set.of(), cw.toByteArray()));
+        byte[] bytes = new LegacyTranslator(LegacyRules.bundled(), LegacyRewriteTest::target).translate(in).classes().get("addon/Dragons");
+        ClassNode out = new ClassNode();
+        new ClassReader(bytes).accept(out, 0);
+        assertEquals("com/iafenvoy/iceandfire/entity/FireDragonEntity", ((TypeInsnNode) insns(method(out, "dragon")).get(1)).desc);
+        List<AbstractInsnNode> sword = insns(method(out, "sword"));
+        assertFalse(sword.stream().anyMatch(i -> i.getOpcode() == Opcodes.NEW), "the ghost sword is made by a factory");
+        MethodInsnNode type = (MethodInsnNode) sword.get(0);
+        assertEquals("neotinkers/legacy/compat/iceandfire/GhostSwords", type.owner);
+        assertEquals("()Lnet/neoforged/neoforge/registries/DeferredHolder;", type.desc);
+        MethodInsnNode create = sword.stream().filter(i -> i instanceof MethodInsnNode m && m.name.equals("create"))
+                .map(i -> (MethodInsnNode) i).findFirst().orElseThrow();
+        assertEquals("(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;L" + ENTITY
+                + ";D)Lcom/iafenvoy/iceandfire/entity/GhostSwordEntity;", create.desc);
+    }
+
+    @Test
+    void iceAndFireCallsGoToCommunityEdition() {
+        // the shapes of Tinkers' Compatibility's and Tinkers Innovation's Ice and Fire code, through the bundled rules
+        String iaf = "com/github/alexthe666/iceandfire/";
+        String rt = "neotinkers/legacy/compat/iceandfire/";
+        ClassNode c = newClass("addon/IceFire", "java/lang/Object");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "freeze",
+                "(L" + ENTITY + ";L" + iaf + "entity/props/EntityData;I)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, iaf + "entity/props/EntityDataProvider", "getCapability",
+                "(Lnet/minecraft/world/entity/Entity;)Lnet/minecraftforge/common/util/LazyOptional;", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitFieldInsn(Opcodes.GETFIELD, iaf + "entity/props/EntityData", "frozenData", "L" + iaf + "entity/props/FrozenData;");
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitVarInsn(Opcodes.ILOAD, 2);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, iaf + "entity/props/FrozenData", "setFrozen", "(L" + ENTITY + ";I)V", false);
+        mv.visitFieldInsn(Opcodes.GETSTATIC, iaf + "IceAndFire", "PROXY", "L" + iaf + "CommonProxy;");
+        mv.visitFieldInsn(Opcodes.GETSTATIC, iaf + "enums/EnumParticles", "Hydra", "L" + iaf + "enums/EnumParticles;");
+        for (int i = 0; i < 6; i++) {
+            mv.visitInsn(Opcodes.DCONST_0);
+        }
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, iaf + "CommonProxy", "spawnParticle", "(L" + iaf + "enums/EnumParticles;DDDDDD)V", false);
+        mv.visitFieldInsn(Opcodes.GETSTATIC, iaf + "misc/IafSoundRegistry", "AMPHITHERE_GUST", "Lnet/minecraft/sounds/SoundEvent;");
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        // Tinkers Innovation's Petrified modifier
+        mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "petrify", "(L" + ENTITY + ";)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, iaf + "misc/IafDamageRegistry", "causeGorgonDamage",
+                "(Lnet/minecraft/world/entity/Entity;)L" + iaf + "misc/IafDamageRegistry$CustomEntityDamageSource;", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, iaf + "entity/EntityStoneStatue", "buildStatueEntity",
+                "(L" + ENTITY + ";)L" + iaf + "entity/EntityStoneStatue;", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, iaf + "entity/util/DragonUtils", "isAlive", "(L" + ENTITY + ";)Z", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+
+        Map<String, RemappedClass> in = new LinkedHashMap<>();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        c.accept(cw);
+        ClassNode copy = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(copy, 0);
+        in.put(c.name, new RemappedClass(c.name, copy, Set.of(), cw.toByteArray()));
+        LegacyRules rules = LegacyRules.bundled();
+        assertTrue(rules.errors().isEmpty(), rules.errors().toString());
+        byte[] bytes = new LegacyTranslator(rules, LegacyRewriteTest::target).translate(in).classes().get("addon/IceFire");
+        ClassNode out = new ClassNode();
+        new ClassReader(bytes).accept(out, 0);
+
+        assertEquals("(L" + ENTITY + ";L" + rt + "EntityData;I)V", method(out, "freeze").desc);
+        List<AbstractInsnNode> freeze = insns(method(out, "freeze"));
+        MethodInsnNode cap = (MethodInsnNode) freeze.get(1);
+        assertEquals(rt + "EntityDataProvider", cap.owner);
+        assertEquals("(Lnet/minecraft/world/entity/Entity;)Lneotinkers/legacy/forge/common/util/LazyOptional;", cap.desc);
+        FieldInsnNode data = (FieldInsnNode) freeze.get(4);
+        assertEquals(rt + "EntityData", data.owner);
+        assertEquals("L" + rt + "FrozenData;", data.desc);
+        assertEquals(rt + "FrozenData", ((MethodInsnNode) freeze.get(7)).owner);
+        assertEquals(rt + "IceAndFire", ((FieldInsnNode) freeze.get(8)).owner);
+        assertEquals("L" + rt + "CommonProxy;", ((FieldInsnNode) freeze.get(8)).desc);
+        assertEquals(rt + "EnumParticles", ((FieldInsnNode) freeze.get(9)).owner);
+        MethodInsnNode particle = (MethodInsnNode) freeze.get(16);
+        assertEquals(rt + "CommonProxy", particle.owner);
+        assertEquals("(L" + rt + "EnumParticles;DDDDDD)V", particle.desc);
+        assertEquals(rt + "IafSoundRegistry", ((FieldInsnNode) freeze.get(17)).owner);
+
+        List<AbstractInsnNode> petrify = insns(method(out, "petrify"));
+        MethodInsnNode gorgon = (MethodInsnNode) petrify.get(1);
+        assertEquals("com/iafenvoy/iceandfire/registry/IafDamageTypes", gorgon.owner);
+        assertEquals("(Lnet/minecraft/world/entity/Entity;)Lcom/iafenvoy/iceandfire/registry/IafDamageTypes$CustomEntityDamageSource;", gorgon.desc);
+        MethodInsnNode statue = (MethodInsnNode) petrify.get(4);
+        assertEquals("com/iafenvoy/iceandfire/entity/StoneStatueEntity", statue.owner);
+        assertEquals("(L" + ENTITY + ";)Lcom/iafenvoy/iceandfire/entity/StoneStatueEntity;", statue.desc);
+        MethodInsnNode alive = (MethodInsnNode) petrify.get(7);
+        assertEquals("com/iafenvoy/iceandfire/entity/util/dragon/DragonUtils", alive.owner);
+        assertEquals("isAlive", alive.name);
+    }
 }

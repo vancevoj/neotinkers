@@ -455,6 +455,42 @@ new com/github/L_Ender/cataclysm/entity/projectile/Sandstorm_Projectile (Lnet/mi
 # --- Quark (Zeta 1.0 -> Zeta 1.1; Tinkers' Compatibility's Quark integration) ---
 method org/violetmoon/zeta/registry/CreativeTabManager addToCreativeTabNextTo (Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/level/ItemLike;Z)V -> addNextToItem
 
+# --- Ice and Fire (Alexthe666's Ice and Fire -> Ice and Fire: Community Edition) ---
+# Community Edition is the Ice and Fire of 1.21.1: same mod id and content ids, but none of Ice and Fire's classes, so an
+# addon's Ice and Fire part runs (the mod is loaded) and would call classes that do not exist. These point the calls
+# addons make (Tinkers' Compatibility, Extended Tinker, Tinkers Innovation) at Community Edition or at runtime classes
+# that do the same through its effects, particles and sounds.
+# freezing (Ice and Fire's entity data capability; Community Edition freezes with its Frozen effect)
+type com/github/alexthe666/iceandfire/entity/props/EntityDataProvider  neotinkers/legacy/compat/iceandfire/EntityDataProvider
+type com/github/alexthe666/iceandfire/entity/props/EntityData          neotinkers/legacy/compat/iceandfire/EntityData
+type com/github/alexthe666/iceandfire/entity/props/FrozenData          neotinkers/legacy/compat/iceandfire/FrozenData
+# particles and sounds
+type com/github/alexthe666/iceandfire/IceAndFire                       neotinkers/legacy/compat/iceandfire/IceAndFire
+type com/github/alexthe666/iceandfire/CommonProxy                      neotinkers/legacy/compat/iceandfire/CommonProxy
+type com/github/alexthe666/iceandfire/enums/EnumParticles              neotinkers/legacy/compat/iceandfire/EnumParticles
+type com/github/alexthe666/iceandfire/misc/IafSoundRegistry            neotinkers/legacy/compat/iceandfire/IafSoundRegistry
+# TCIntegrations' dragonsteel modifiers and Phantasmal ghost swords: Community Edition's dragons and ghost sword. (Its
+# Ice and Fire part only switches on when Ice and Fire's own main class loads, so next to Community Edition it stays off
+# as on Forge; these keep the rest of TCIntegrations loading.)
+type com/github/alexthe666/iceandfire/entity/EntityFireDragon          com/iafenvoy/iceandfire/entity/FireDragonEntity
+type com/github/alexthe666/iceandfire/entity/EntityIceDragon           com/iafenvoy/iceandfire/entity/IceDragonEntity
+type com/github/alexthe666/iceandfire/entity/EntityLightningDragon     com/iafenvoy/iceandfire/entity/LightningDragonEntity
+type com/github/alexthe666/iceandfire/entity/EntityGhostSword          com/iafenvoy/iceandfire/entity/GhostSwordEntity
+new com/github/alexthe666/iceandfire/entity/EntityGhostSword (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;D)V -> static neotinkers/legacy/compat/iceandfire/GhostSwords create
+field com/github/alexthe666/iceandfire/entity/IafEntityRegistry GHOST_SWORD Lnet/minecraftforge/registries/RegistryObject; -> static neotinkers/legacy/compat/iceandfire/GhostSwords type
+# turning to stone (Tinkers Innovation's Petrified modifiers): Community Edition kept these shapes under new names
+type com/github/alexthe666/iceandfire/entity/EntityStoneStatue         com/iafenvoy/iceandfire/entity/StoneStatueEntity
+type com/github/alexthe666/iceandfire/entity/util/IBlacklistedFromStatues com/iafenvoy/iceandfire/entity/util/BlacklistedFromStatues
+type com/github/alexthe666/iceandfire/misc/IafDamageRegistry           com/iafenvoy/iceandfire/registry/IafDamageTypes
+type com/github/alexthe666/iceandfire/misc/IafDamageRegistry$CustomEntityDamageSource com/iafenvoy/iceandfire/registry/IafDamageTypes$CustomEntityDamageSource
+type com/github/alexthe666/iceandfire/misc/IafDamageRegistry$CustomIndirectEntityDamageSource com/iafenvoy/iceandfire/registry/IafDamageTypes$CustomIndirectEntityDamageSource
+type com/github/alexthe666/iceandfire/datagen/tags/IafEntityTags       com/iafenvoy/iceandfire/registry/tag/IafEntityTags
+method com/github/alexthe666/iceandfire/entity/util/DragonUtils isAlive (Lnet/minecraft/world/entity/LivingEntity;)Z -> com/iafenvoy/iceandfire/entity/util/dragon/DragonUtils isAlive (Lnet/minecraft/world/entity/LivingEntity;)Z
+# anything else of Ice and Fire's that an addon uses is missing for good once Community Edition is installed: such an
+# addon is not loaded (with the reason) instead of crashing the game (Extended Tinker's dragon armor extends Ice and
+# Fire's own dragon armor item)
+moved com/github/alexthe666/iceandfire/ com/iafenvoy/iceandfire/IceAndFire
+
 # --- JEI (Forge 1.20.1 API -> NeoForge 1.21.1 API) ---
 type mezz/jei/api/forge/                                   mezz/jei/api/neoforge/
 type mezz/jei/api/forge/ForgeTypes                         mezz/jei/api/neoforge/NeoForgeTypes
