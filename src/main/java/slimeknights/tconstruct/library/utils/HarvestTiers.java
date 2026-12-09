@@ -1,11 +1,14 @@
 package slimeknights.tconstruct.library.utils;
 
 import com.google.common.collect.Maps;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.mantle.client.ResourceColorManager;
@@ -13,6 +16,7 @@ import slimeknights.mantle.data.listener.ISafeManagerReloadListener;
 import slimeknights.tconstruct.TConstruct;
 
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -29,6 +33,12 @@ public class HarvestTiers {
   private static final List<Function<ResourceLocation, Tier>> LOOKUPS = new CopyOnWriteArrayList<>();
   /** IDs of tiers added by other mods */
   private static final List<Function<Tier, ResourceLocation>> ID_LOOKUPS = new CopyOnWriteArrayList<>();
+  /** Tiers found through the tools made from them, see {@link #fromTools(ResourceLocation)} */
+  private static final Map<ResourceLocation, Tier> TOOL_TIERS = new ConcurrentHashMap<>();
+  /** IDs of tiers found through their tools, so stats naming them can sync to clients */
+  private static final Map<Tier, ResourceLocation> TOOL_TIER_IDS = new ConcurrentHashMap<>();
+  /** Tool names tried when looking up a tier through its tools */
+  private static final String[] TOOL_SUFFIXES = {"_pickaxe", "_sword", "_axe", "_shovel", "_hoe"};
 
   /**
    * Registers a source of tiers beyond the vanilla ones, so materials can name them by ID.
@@ -72,7 +82,7 @@ public class HarvestTiers {
         return id;
       }
     }
-    return null;
+    return TOOL_TIER_IDS.get(tier);
   }
 
   /**
@@ -92,6 +102,29 @@ public class HarvestTiers {
     for (Function<ResourceLocation, Tier> lookup : LOOKUPS) {
       Tier tier = lookup.apply(id);
       if (tier != null) {
+        return tier;
+      }
+    }
+    return fromTools(id);
+  }
+
+  /**
+   * Finds the tier of another mod through the tools made from it, so {@code allthemodium:vibranium} is the tier of
+   * {@code allthemodium:vibranium_pickaxe}. Mods named their tiers like that in 1.20.1's tier sorting registry, and material stats
+   * written back then still use those names.
+   */
+  @Nullable
+  private static Tier fromTools(ResourceLocation id) {
+    Tier known = TOOL_TIERS.get(id);
+    if (known != null) {
+      return known;
+    }
+    for (String suffix : TOOL_SUFFIXES) {
+      Item item = BuiltInRegistries.ITEM.getOptional(id.withSuffix(suffix)).orElse(null);
+      if (item instanceof TieredItem tiered) {
+        Tier tier = tiered.getTier();
+        TOOL_TIERS.put(id, tier);
+        TOOL_TIER_IDS.putIfAbsent(tier, id);
         return tier;
       }
     }
@@ -161,10 +194,22 @@ public class HarvestTiers {
     return harvestLevelNames.computeIfAbsent(tier, n ->  makeLevelKey(tier));
   }
 
+  /** Compares two tiers, two modded tiers above the same vanilla tier compare by attack bonus, then durability */
+  private static int compare(Tier a, Tier b) {
+    int diff = Integer.compare(sortKey(a), sortKey(b));
+    if (diff == 0 && !(a instanceof Tiers) && !(b instanceof Tiers)) {
+      diff = Float.compare(a.getAttackDamageBonus(), b.getAttackDamageBonus());
+      if (diff == 0) {
+        diff = Integer.compare(a.getUses(), b.getUses());
+      }
+    }
+    return diff;
+  }
+
   /** Gets the larger of two tiers */
   public static Tier max(Tier a, Tier b) {
     // note an unknown tier sorts below vanilla tiers, so the larger of an unknown tier and a vanilla one is the vanilla one
-    if (sortKey(b) > sortKey(a)) {
+    if (compare(b, a) > 0) {
       return b;
     }
     return a;
@@ -173,7 +218,7 @@ public class HarvestTiers {
   /** Gets the smaller of two tiers */
   public static Tier min(Tier a, Tier b) {
     // note an unknown tier sorts below vanilla tiers, so the smaller of an unknown tier and a vanilla one is the unknown one
-    if (sortKey(b) < sortKey(a)) {
+    if (compare(b, a) < 0) {
       return b;
     }
     return a;
