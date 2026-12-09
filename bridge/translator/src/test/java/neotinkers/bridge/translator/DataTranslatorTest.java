@@ -75,6 +75,18 @@ class DataTranslatorTest {
     }
 
     @Test
+    void ironsSpellsArcaneSalvageIsMithril() {
+        // Tinkers' Spellbooks' modifier recipe: Iron's Spells for 1.21.1 has no arcane salvage, its own recipes use mithril there
+        DataTranslator.Result r = run(
+                "data/tinkers_spellbooks/recipes/insight.json", """
+                {"type":"tconstruct:modifier","inputs":[{"item":"irons_spellbooks:arcane_salvage"},{"item":"irons_spellbooks:cinder_essence"}],
+                 "result":"tinkers_spellbooks:archmage_insight","level":1,"tools":{"tag":"tinkers_spellbooks:modifiable/spellcasting"}}""");
+        JsonObject recipe = json(r, "data/tinkers_spellbooks/recipe/insight.json");
+        assertEquals("irons_spellbooks:mithril_ingot", recipe.getAsJsonArray("inputs").get(0).getAsJsonObject().get("item").getAsString());
+        assertEquals("irons_spellbooks:cinder_essence", recipe.getAsJsonArray("inputs").get(1).getAsJsonObject().get("item").getAsString());
+    }
+
+    @Test
     void recipeRules() {
         DataTranslator.Result r = run(
                 "data/x/recipes/cast.json", """

@@ -112,6 +112,9 @@ final class JsonRules {
                 m.put("iceandfire:dragonarmor_dragonsteel_" + element + "_" + piece, "iceandfire:dragonarmor_dragon_steel_" + element + "_" + piece);
             }
         }
+        // Iron's Spells 'n Spellbooks for 1.21.1 replaced arcane salvage with mithril: its own recipes take
+        // #irons_spellbooks:mithril_material (the mithril ingot) where arcane salvage used to go
+        m.put("irons_spellbooks:arcane_salvage", "irons_spellbooks:mithril_ingot");
         return Map.copyOf(m);
     }
 

@@ -647,4 +647,73 @@ class LegacyRewriteTest {
         assertEquals("com/iafenvoy/iceandfire/entity/util/dragon/DragonUtils", alive.owner);
         assertEquals("isAlive", alive.name);
     }
+
+    @Test
+    void tinkersSpellbooksShapes() {
+        // Tinkers' Spellbooks: its generated spellbook sprites, lectern placing and the Iron's Spells members that moved
+        String atlas = "net/minecraft/client/renderer/texture/atlas/";
+        String contents = "net/minecraft/client/renderer/texture/SpriteContents";
+        String anim = "net/minecraft/client/resources/metadata/animation/";
+        String irons = "io/redspace/ironsspellbooks/";
+        ClassNode c = newClass("addon/Supplier", "java/lang/Object");
+        c.interfaces.add(atlas + "SpriteSource$SpriteSupplier");
+        MethodVisitor mv = c.visitMethod(Opcodes.ACC_PUBLIC, "get", "()L" + contents + ";", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, contents);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, contents, "<init>", "(L" + RL + ";L" + anim + "FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;L" + anim + "AnimationMetadataSection;)V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        mv = c.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "calls", "(L" + ENTITY + ";Lnet/minecraft/server/level/ServerPlayer;L" + atlas + "SpriteResourceLoader;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        for (int i = 0; i < 4; i++) {
+            mv.visitInsn(Opcodes.ACONST_NULL);
+        }
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/world/level/block/LecternBlock", "tryPlaceBook",
+                "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;L" + STACK + ";)Z", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, irons + "setup/PacketDistributor", "sendToPlayer", "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Object;)V", false);
+        mv.visitFieldInsn(Opcodes.GETSTATIC, irons + "render/StaffArmPose", "STAFF_ARM_POS", "Lnet/minecraft/client/model/HumanoidModel$ArmPose;");
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+
+        Map<String, RemappedClass> in = new LinkedHashMap<>();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        c.accept(cw);
+        ClassNode copy = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(copy, 0);
+        in.put(c.name, new RemappedClass(c.name, copy, Set.of(), cw.toByteArray()));
+        LegacyRules rules = LegacyRules.bundled();
+        assertTrue(rules.errors().isEmpty(), rules.errors().toString());
+        byte[] bytes = new LegacyTranslator(rules, LegacyRewriteTest::target).translate(in).classes().get("addon/Supplier");
+        ClassNode out = new ClassNode();
+        new ClassReader(bytes).accept(out, 0);
+
+        // 1.21.1 suppliers are functions of the sprite loader: apply(Object) reaches the addon's get()
+        MethodNode apply = method(out, "apply");
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", apply.desc);
+        assertTrue(insns(apply).stream().anyMatch(i -> i instanceof MethodInsnNode m && m.name.equals("get") && m.owner.equals("addon/Supplier")));
+        MethodInsnNode sprite = (MethodInsnNode) insns(method(out, "get")).stream().filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("neotinkers/legacy/mc/client/LegacySprites", sprite.owner);
+        assertEquals("contents", sprite.name);
+
+        MethodNode calls = method(out, "calls");
+        assertEquals("(L" + ENTITY + ";Lnet/minecraft/server/level/ServerPlayer;L" + atlas + "SpriteSourceList;)V", calls.desc);
+        List<AbstractInsnNode> list = insns(calls);
+        assertEquals("neotinkers/legacy/mc/LegacyBlocks", ((MethodInsnNode) list.get(5)).owner);
+        assertEquals("neotinkers/legacy/compat/IronsSpells", ((MethodInsnNode) list.get(9)).owner);
+        MethodInsnNode pose = (MethodInsnNode) list.get(10);
+        assertEquals("neotinkers/legacy/compat/IronsSpellsClient", pose.owner);
+        assertEquals("()Lnet/minecraft/client/model/HumanoidModel$ArmPose;", pose.desc);
+    }
 }

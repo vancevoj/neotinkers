@@ -179,6 +179,7 @@ dropped net/minecraft/world/item/Item verifyTagAfterLoad (Lnet/minecraft/nbt/Com
 dropped net/minecraft/world/item/Item canBeDepleted ()Z
 
 # --- blocks and block entities ---
+method net/minecraft/world/level/block/LecternBlock tryPlaceBook (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)Z -> static neotinkers/legacy/mc/LegacyBlocks tryPlaceBook
 method net/minecraft/world/level/block/state/BlockBehaviour$Properties copy (Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; -> ofFullCopy
 override net/minecraft/world/level/block/state/BlockBehaviour use (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; -> useWithoutItem (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult; args $0,$1,$2,$3,neotinkers/legacy/mc/LegacyBlocks.mainHand(),$4 superargs $0,$1,$2,$3,$5
 override net/minecraft/world/level/block/entity/BlockEntity load (Lnet/minecraft/nbt/CompoundTag;)V -> loadAdditional (Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V args $0 pre $1:neotinkers/legacy/mc/LegacyContext.pushRegistries superargs $0,neotinkers/legacy/mc/LegacyContext.registries()
@@ -237,6 +238,12 @@ method net/minecraft/network/FriendlyByteBuf readComponent ()Lnet/minecraft/netw
 method net/minecraft/network/FriendlyByteBuf writeItem (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeItem
 method net/minecraft/network/FriendlyByteBuf readItem ()Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/mc/LegacyNetwork readItem
 method net/minecraft/network/FriendlyByteBuf writeNbt (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/network/FriendlyByteBuf; -> static neotinkers/legacy/mc/LegacyNetwork writeNbt
+
+# --- client: atlas sprites (1.21 renamed the atlas source list, sprites load through a loader, metadata is whole) ---
+# 1.20.1's SpriteResourceLoader is the atlas source list (SpriteSourceList); 1.21.1's SpriteResourceLoader is a new interface
+type net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader net/minecraft/client/renderer/texture/atlas/SpriteSourceList
+override net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier get ()Lnet/minecraft/client/renderer/texture/SpriteContents; -> apply (Ljava/lang/Object;)Ljava/lang/Object; args -
+new net/minecraft/client/renderer/texture/SpriteContents (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V -> static neotinkers/legacy/mc/client/LegacySprites contents
 
 # --- client: screens and widgets ---
 override net/minecraft/client/gui/components/events/GuiEventListener mouseScrolled (DDD)Z -> mouseScrolled (DDDD)Z args $0,$1,$3 superargs $0,$1,neotinkers/legacy/mc/LegacyGui.noScroll(),$2
@@ -490,6 +497,12 @@ method com/github/alexthe666/iceandfire/entity/util/DragonUtils isAlive (Lnet/mi
 # addon is not loaded (with the reason) instead of crashing the game (Extended Tinker's dragon armor extends Ice and
 # Fire's own dragon armor item)
 moved com/github/alexthe666/iceandfire/ com/iafenvoy/iceandfire/IceAndFire
+
+# --- Iron's Spells 'n Spellbooks (its 1.20.1 version -> its 1.21.1 version; Tinkers' Spellbooks) ---
+# 1.20.1 sent its packets through its own distributor, 1.21.1 packets are NeoForge payloads
+method io/redspace/ironsspellbooks/setup/PacketDistributor sendToPlayer (Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Object;)V -> static neotinkers/legacy/compat/IronsSpells sendToPlayer
+# the staff arm pose is a NeoForge enum extension in 1.21.1
+field io/redspace/ironsspellbooks/render/StaffArmPose STAFF_ARM_POS Lnet/minecraft/client/model/HumanoidModel$ArmPose; -> static neotinkers/legacy/compat/IronsSpellsClient staffArmPose
 
 # --- JEI (Forge 1.20.1 API -> NeoForge 1.21.1 API) ---
 type mezz/jei/api/forge/                                   mezz/jei/api/neoforge/

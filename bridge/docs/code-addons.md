@@ -125,7 +125,7 @@ extracts it into the cache and adds it to the game only when a code addon loads.
 | `neotinkers.legacy.mantle.*` | Mantle 1.20.1 networking: `NetworkWrapper`, `ISimplePacket`, `IThreadsafePacket` |
 | `neotinkers.legacy.mc.*` | Minecraft calls that changed: item NBT over `custom_data`, Holder wrapping, attribute ids from UUIDs, enchantments (vanilla definitions before a world loads), banner pattern hash names, portals, tooltips, recipes |
 | `neotinkers.legacy.mc.client.*` | 1.20.1 immediate mode drawing (`Tesselator.getBuilder`, `begin`/`end`, `RenderedBuffer`), the PoseStack model view stack, spare arm poses for `ArmPose.create` (enum extensions, 8 one handed and 8 two handed), menu screens, Mantle book adapters |
-| `neotinkers.legacy.tinkers.*` | The few Tinkers and Mantle API changes (entity modifier data capability, tool capability provider, Mantle registers) |
+| `neotinkers.legacy.tinkers.*` | The few Tinkers and Mantle API changes (entity modifier data capability, tool capability provider, Mantle registers), and raw tool data under a data component id: on 1.20.1 a raw data hook wrote into the item NBT other mods read, in Neo Tinkers' 1.21.1 it stays in `tconstruct:tool_data`, so such keys are kept in step with that component both ways (Tinkers' Spellbooks' `irons_spellbooks:spell_container`) |
 
 Forge packages are relocated to `neotinkers.legacy.forge` instead of being recreated
 under `net.minecraftforge`, so the runtime never clashes with other compatibility mods.
