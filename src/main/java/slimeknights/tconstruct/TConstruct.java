@@ -332,7 +332,10 @@ public class TConstruct {
    * @return  Translation key
    */
   public static MutableComponent makeTranslation(String base, String name, Object... arguments) {
-    return Component.translatable(makeTranslationKey(base, name), arguments);
+    // 1.21 only sends arguments that are a component, string, number or boolean: anything else (ids, entities) fails to
+    // encode and disconnects the player, so escape turns them into strings like they displayed before.
+    // copied as escaping replaces the arguments in the array
+    return Component.translatableEscape(makeTranslationKey(base, name), arguments.clone());
   }
 
   /**
