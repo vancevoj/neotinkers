@@ -8,9 +8,9 @@ Full content credit for the mod goes to SlimeKnights. I take no credit for any o
 
 **Requires [Neo Mantle](https://github.com/vancevoj/neomantle)**: the port of Mantle, a dependency mod. Install it alongside this one.
 
-## Minecraft 26.4 (in development)
+## Minecraft 26.4
 
-The port to Minecraft 26.4 is in development and not released yet. This branch has the newest work, which can be unstable.
+Neo Tinkers' for Minecraft 26.4. Download a release for the most stable version: every release is tested before it goes out, and reported bugs are fixed first. This branch always has the newest work, which can be ahead of the latest release.
 
 Want to use Forge 1.20.1 Tinkers' Construct addons? Try the [1.21.1 Experimental build](https://github.com/vancevoj/neotinkers/tree/1.21.1-experimental).
 
