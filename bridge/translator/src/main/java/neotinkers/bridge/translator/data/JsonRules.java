@@ -90,12 +90,30 @@ final class JsonRules {
             "multiply_base", "add_multiplied_base",
             "multiply_total", "add_multiplied_total");
 
-    /** Vanilla ids renamed between 1.20.1 and 1.21.1. */
-    static final Map<String, String> ID_RENAMES = Map.of(
-            "minecraft:grass", "minecraft:short_grass",
-            "minecraft:scute", "minecraft:turtle_scute",
-            "forge:milk", "neoforge:milk",
-            "forge:flowing_milk", "neoforge:flowing_milk");
+    /** Ids renamed between 1.20.1 and 1.21.1: vanilla, Forge, and mods whose 1.21.1 version renamed content. */
+    static final Map<String, String> ID_RENAMES = idRenames();
+
+    private static Map<String, String> idRenames() {
+        Map<String, String> m = new java.util.HashMap<>(Map.of(
+                "minecraft:grass", "minecraft:short_grass",
+                "minecraft:scute", "minecraft:turtle_scute",
+                "forge:milk", "neoforge:milk",
+                "forge:flowing_milk", "neoforge:flowing_milk"));
+        // Ice and Fire: Community Edition (the Ice and Fire of 1.21.1) spells the amethyst dragon's scales and armor
+        // "amethyst" (Ice and Fire wrote "amythest"; the gem keeps that spelling) and dragonsteel dragon armor "dragon_steel"
+        for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots"}) {
+            m.put("iceandfire:armor_amythest_" + piece, "iceandfire:armor_amethyst_" + piece);
+        }
+        m.put("iceandfire:dragonscales_amythest", "iceandfire:dragonscales_amethyst");
+        m.put("iceandfire:dragonscale_amythest", "iceandfire:dragonscale_amethyst");
+        m.put("iceandfire:dragonegg_amythest", "iceandfire:dragonegg_amethyst");
+        for (String element : new String[] {"fire", "ice", "lightning"}) {
+            for (String piece : new String[] {"head", "neck", "body", "tail"}) {
+                m.put("iceandfire:dragonarmor_dragonsteel_" + element + "_" + piece, "iceandfire:dragonarmor_dragon_steel_" + element + "_" + piece);
+            }
+        }
+        return Map.copyOf(m);
+    }
 
     /** Recipe types whose result is a vanilla ItemStack ({@code id} instead of {@code item} since 1.20.5). */
     static final Set<String> VANILLA_RESULT_TYPES = Set.of(
@@ -916,7 +934,8 @@ final class JsonRules {
             return ATTRIBUTE_RENAMES.get(s);
         }
         String id = ID_RENAMES.get(s);
-        if (id != null && (key.equals("item") || key.equals("id") || key.equals("block") || key.equals("name") || key.equals("result"))) {
+        if (id != null && (key.equals("item") || key.equals("id") || key.equals("block") || key.equals("name") || key.equals("result")
+                || key.equals("leftover"))) {
             return id;
         }
         return null;

@@ -124,6 +124,11 @@ public final class LegacyRules {
      * super helper owner, super helper name
      */
     private final List<String[]> unfinalRules = new ArrayList<>();
+    /**
+     * Packages of a mod whose 1.21.1 version keeps its mod id but moved its code: prefix, marker class of the new code.
+     * With the marker installed, a class still missing under the prefix belongs to an installed mod (not an absent one).
+     */
+    private final List<String[]> movedPackages = new ArrayList<>();
     private final List<MixinShape> mixinShapes = new ArrayList<>();
 
     /**
@@ -470,6 +475,13 @@ public final class LegacyRules {
                 arrow(t, 3);
                 bridgeTypes.add(new String[] {t[1], t[2], t[4]});
             }
+            case "moved" -> {
+                need(t, 3);
+                if (!t[1].endsWith("/")) {
+                    throw new IllegalArgumentException("a moved package ends with /");
+                }
+                movedPackages.add(new String[] {t[1], t[2]});
+            }
             case "dropinject" -> {
                 // dropinject <owner> <method name>: mixin injections into a method 1.21.1 no longer has are removed
                 need(t, 3);
@@ -579,6 +591,19 @@ public final class LegacyRules {
 
     public List<MemberRule> fieldRules(String name) {
         return fields.getOrDefault(name, Collections.emptyList());
+    }
+
+    /**
+     * Whether a missing class belongs to a mod that is installed but moved its code (a {@code moved} rule whose marker
+     * class the target has): code the addon guards behind that mod's id runs, so the class is not optional.
+     */
+    public boolean isMovedAway(String owner, java.util.function.Predicate<String> targetHas) {
+        for (String[] m : movedPackages) {
+            if (owner.startsWith(m[0]) && targetHas.test(m[1])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<MemberRule> constructorRules(String owner) {

@@ -45,6 +45,36 @@ class DataTranslatorTest {
     }
 
     @Test
+    void iceAndFireCommunityEditionIds() {
+        // Tinkers' Compatibility's Ice and Fire data: Community Edition renamed these items, the rest kept their ids
+        DataTranslator.Result r = run(
+                "data/tcompat/recipes/melt.json", """
+                {"type":"tconstruct:melting","ingredient":[{"item":"iceandfire:dragonarmor_dragonsteel_ice_head"},
+                 {"item":"iceandfire:dragonarmor_dragonsteel_ice_neck"}],"result":{"fluid":"x:molten","amount":90},"temperature":900,"time":90}""",
+                "data/tcompat/recipes/scales.json", """
+                {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"iceandfire:armor_amythest_boots"}],
+                 "result":{"item":"iceandfire:dragonscales_amythest","count":4}}""",
+                "data/tcompat/recipes/material.json", """
+                {"type":"tconstruct:material","ingredient":{"item":"iceandfire:dragonscale_amythest"},
+                 "leftover":"iceandfire:dragonscales_amythest","material":"tcompat:lightning_dragon_scale#amethyst","needed":1,"value":9}""",
+                "data/tcompat/tags/items/scales.json", """
+                {"values":["iceandfire:dragonscales_amythest","iceandfire:dragonscales_red","iceandfire:amythest_gem"]}""");
+        JsonObject melt = json(r, "data/tcompat/recipe/melt.json");
+        assertEquals("iceandfire:dragonarmor_dragon_steel_ice_head", melt.getAsJsonArray("ingredient").get(0).getAsJsonObject().get("item").getAsString());
+        assertEquals("iceandfire:dragonarmor_dragon_steel_ice_neck", melt.getAsJsonArray("ingredient").get(1).getAsJsonObject().get("item").getAsString());
+        JsonObject scales = json(r, "data/tcompat/recipe/scales.json");
+        assertEquals("iceandfire:armor_amethyst_boots", scales.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("item").getAsString());
+        assertEquals("iceandfire:dragonscales_amethyst", scales.getAsJsonObject("result").get("id").getAsString());
+        JsonObject material = json(r, "data/tcompat/recipe/material.json");
+        assertEquals("iceandfire:dragonscale_amethyst", material.getAsJsonObject("ingredient").get("item").getAsString());
+        assertEquals("iceandfire:dragonscales_amethyst", material.get("leftover").getAsString());
+        com.google.gson.JsonArray tag = json(r, "data/tcompat/tags/item/scales.json").getAsJsonArray("values");
+        assertEquals("iceandfire:dragonscales_amethyst", tag.get(0).getAsString());
+        assertEquals("iceandfire:dragonscales_red", tag.get(1).getAsString());
+        assertEquals("iceandfire:amythest_gem", tag.get(2).getAsString(), "the gem kept Ice and Fire's spelling");
+    }
+
+    @Test
     void recipeRules() {
         DataTranslator.Result r = run(
                 "data/x/recipes/cast.json", """
