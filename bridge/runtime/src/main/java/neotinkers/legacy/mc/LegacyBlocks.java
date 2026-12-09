@@ -17,10 +17,14 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.StairBlock;
@@ -43,6 +47,11 @@ import java.util.function.Supplier;
 /** Block and block entity calls that changed in 1.21.1. */
 public final class LegacyBlocks {
     private LegacyBlocks() {
+    }
+
+    /** {@code LecternBlock.tryPlaceBook}: 1.21.1 takes a living entity (or none) instead of any entity. */
+    public static boolean tryPlaceBook(Entity entity, Level level, BlockPos pos, BlockState state, ItemStack book) {
+        return LecternBlock.tryPlaceBook(entity instanceof LivingEntity living ? living : null, level, pos, state, book);
     }
 
     /** {@code use} was split into item and empty hand interactions; the bridged empty hand one is the main hand. */

@@ -76,6 +76,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Rapier | 1.0.1 | |
 | Tinkers Reforged | 2.20.0.7 | needs JEI for 1.21.1 |
 | Tinkers Reposession | 1.1 | |
+| Tinkers' Spellbooks | 1.0.0 | needs Iron's Spells 'n Spellbooks for 1.21.1 (3.16.4) with Curios and GeckoLib; its spellbooks and staves inscribe at the Inscription Table, imbue at the Arcane Anvil, cast, and go on lecterns; Iron's Spells for 1.21.1 replaced arcane salvage with mithril, so its Archmage Insight recipe takes a mithril ingot; Minecraft warns once about experimental settings when a world gets Iron's Spells' dimension, as without Neo Tinkers' |
 | Tinkers' Things | 1.3.4 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Thinking | 0.2.4 | seeking arrows are not swapped in when shot from dispensers |
 | Tinker's Tool Leveling | 1.3.0 | |

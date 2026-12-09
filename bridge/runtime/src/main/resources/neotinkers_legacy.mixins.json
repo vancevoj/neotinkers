@@ -8,7 +8,9 @@
     "InventoryTickMixin",
     "LivingEntityDimensionsMixin",
     "LivingEntityEffectsMixin",
-    "TabContentsMixin"
+    "TabContentsMixin",
+    "ToolDataComponentsMixin",
+    "ToolStackComponentsMixin"
   ],
   "client": [
     "AbstractWidgetMixin",
