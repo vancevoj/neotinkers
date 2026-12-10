@@ -103,6 +103,35 @@ class DataTranslatorTest {
     }
 
     @Test
+    void regionsUnexploredRenames() {
+        // Tinkers' Unexplored: Regions Unexplored for 1.21.1 replaced mauve wood with wisteria, dropped _item from the magnolia
+        // log tag and renamed the alpha oak plank texture
+        DataTranslator.Result r = run(
+                "data/tinkers_unexplored/recipes/materials/wood/logs/mauve_from_logs.json", """
+                {"type":"tconstruct:material","ingredient":{"tag":"regions_unexplored:mauve_logs"},"material":"tconstruct:wood#mauve","needed":1,"value":4}""",
+                "data/tinkers_unexplored/recipes/materials/wood/logs/magnolia_from_logs.json", """
+                {"type":"tconstruct:material","ingredient":{"tag":"regions_unexplored:magnolia_logs_item"},"material":"tconstruct:wood#magnolia","needed":1,"value":4}""",
+                "data/tinkers_unexplored/recipes/materials/wood/planks/mauve_from_planks.json", """
+                {"type":"tconstruct:material","ingredient":{"item":"regions_unexplored:mauve_planks"},"material":"tconstruct:wood#mauve","needed":1,"value":1}""",
+                "data/tconstruct/tags/items/wood_variants/planks.json", """
+                {"replace":false,"values":["regions_unexplored:mauve_planks","regions_unexplored:pine_planks","#regions_unexplored:mauve_logs"]}""",
+                "assets/tconstruct/tinkering/materials/wood/alpha.json", """
+                {"texture":"tconstruct:wood_alpha","generator":{"transformer":{"type":"tconstruct:grey_to_sprite",
+                 "palette":[{"grey":63,"path":"regions_unexplored:block/alpha_oak_planks"}]}}}""");
+        assertEquals("regions_unexplored:wisteria_logs",
+                json(r, "data/tinkers_unexplored/recipe/materials/wood/logs/mauve_from_logs.json").getAsJsonObject("ingredient").get("tag").getAsString());
+        assertEquals("regions_unexplored:magnolia_logs",
+                json(r, "data/tinkers_unexplored/recipe/materials/wood/logs/magnolia_from_logs.json").getAsJsonObject("ingredient").get("tag").getAsString());
+        assertEquals("regions_unexplored:wisteria_planks",
+                json(r, "data/tinkers_unexplored/recipe/materials/wood/planks/mauve_from_planks.json").getAsJsonObject("ingredient").get("item").getAsString());
+        String tag = json(r, "data/tconstruct/tags/item/wood_variants/planks.json").toString();
+        assertTrue(tag.contains("\"regions_unexplored:wisteria_planks\"") && tag.contains("\"#regions_unexplored:wisteria_logs\"")
+                && tag.contains("\"regions_unexplored:pine_planks\"") && !tag.contains("mauve"), tag);
+        String palette = new String(r.files().get("assets/tconstruct/tinkering/materials/wood/alpha.json"), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(palette.contains("\"regions_unexplored:block/alpha_planks\"") && !palette.contains("alpha_oak_planks"), palette);
+    }
+
+    @Test
     void recipeRules() {
         DataTranslator.Result r = run(
                 "data/x/recipes/cast.json", """

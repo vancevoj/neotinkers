@@ -109,6 +109,11 @@ public final class DataTranslator {
             byte[] bytes = e.getValue();
             if (path.endsWith(".json") || path.endsWith(".mcmeta")) {
                 if (!isData && !path.contains("/models/")) {
+                    String textures = JsonRules.renameTextures(new String(bytes, StandardCharsets.UTF_8));
+                    if (textures != null) {
+                        rewritten++;
+                        bytes = textures.getBytes(StandardCharsets.UTF_8);
+                    }
                     putChecked(out, newPath, bytes, path, issues);
                     continue;
                 }
