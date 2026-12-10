@@ -15,9 +15,11 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -114,7 +116,17 @@ public class ToolInventoryTransferInfo implements IRecipeTransferHandler<ToolCon
 
   @Override
   public boolean canHandle(ToolContainerMenu container, RecipeHolder<CraftingRecipe> recipe) {
-    return true;
+    CraftingContainer craftingContainer = container.getCraftingContainer();
+    if (craftingContainer == null) {
+      return false;
+    }
+    // 1.21.2 removed Recipe#canCraftInDimensions: shaped recipes have their size, others need one slot per placed ingredient
+    int width = craftingContainer.getWidth();
+    int height = craftingContainer.getHeight();
+    if (recipe.value() instanceof ShapedRecipe shaped) {
+      return shaped.getWidth() <= width && shaped.getHeight() <= height;
+    }
+    return recipe.value().placementInfo().ingredients().size() <= width * height;
   }
 
   @Override

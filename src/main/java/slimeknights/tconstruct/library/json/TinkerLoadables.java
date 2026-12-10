@@ -99,7 +99,8 @@ public class TinkerLoadables {
   });
 
   /* Loot tables */
-  /** Loadable for a loot entry instance */
+  /** @deprecated use {@link Loadables#LOOT_ENTRY} */
+  @Deprecated(forRemoval = true)
   public static final Loadable<LootPoolEntryContainer> LOOT_ENTRY = new CodecLoadable<>(LootPoolEntries.CODEC);
 
   /** Loadble requiring the argument to be an instance of the passed class */

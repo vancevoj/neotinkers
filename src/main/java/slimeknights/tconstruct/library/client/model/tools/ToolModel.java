@@ -119,6 +119,8 @@ public class ToolModel extends AbstractUnbakedModel {
   private static final BitSet SMALL_TOOL_TYPES = new BitSet();
   /** Empty tint array */
   private static final int[] EMPTY_TINTS = new int[0];
+  /** Persistent data key for the set of invisible modifiers */
+  private static final Identifier INVISIBLE_MODIFIERS = TConstruct.getResource("invisible_modifiers");
 
   /** Registers a new small tool transform type */
   public static synchronized void registerSmallTool(ItemDisplayContext type) {
@@ -280,7 +282,7 @@ public class ToolModel extends AbstractUnbakedModel {
       ModifierEntry[] firsts = new ModifierEntry[firstModifiers.size()];
       if (!modifiers.isEmpty()) {
         // last, add all regular modifiers
-        Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), TConstruct.getResource("invisible_modifiers"));
+        Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), INVISIBLE_MODIFIERS);
         for (int i = modifiers.size() - 1; i >= 0; i--) {
           ModifierEntry entry = modifiers.get(i);
           ModifierId modifier = entry.getModifier().getId();
@@ -335,7 +337,7 @@ public class ToolModel extends AbstractUnbakedModel {
     List<ModifierEntry> modifiers = (showTraits ? tool.getModifiers() : tool.getUpgrades()).getModifiers();
     ModifierEntry[] firsts = new ModifierEntry[firstModifiers.size()];
     if (!modifiers.isEmpty()) {
-      Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), TConstruct.getResource("invisible_modifiers"));
+      Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), INVISIBLE_MODIFIERS);
       for (int i = modifiers.size() - 1; i >= 0; i--) {
         ModifierEntry entry = modifiers.get(i);
         ModifierId modifier = entry.getModifier().getId();
@@ -865,7 +867,7 @@ public class ToolModel extends AbstractUnbakedModel {
         // build the cache key for the modifiers, based on what the modifier requests
         // for many, it is just the modifier entry, but they can have more complex keys if needed
         ImmutableList.Builder<Object> builder = ImmutableList.builder();
-        Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), TConstruct.getResource("invisible_modifiers"));
+        Set<ModifierId> hidden = ModifierSetWorktableRecipe.getModifierSet(tool.getPersistentData(), INVISIBLE_MODIFIERS);
         ModifierEntry[] firstEntries = new ModifierEntry[firstModifiers.size()];
         for (ModifierEntry entry : modifiers) {
           ModifierId id = entry.getId();
