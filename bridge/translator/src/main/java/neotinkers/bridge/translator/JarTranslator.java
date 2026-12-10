@@ -78,9 +78,16 @@ public final class JarTranslator {
             classBytes.put(rc.name() + ".class", rc.toBytes());
         }
         Map<String, byte[]> things = new LinkedHashMap<>();
+        // packs the addon ships inside its jar and adds itself (AddPackFindersEvent): translated like its own data and assets
+        Map<String, Map<String, byte[]>> nestedPacks = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> e : jar.entries().entrySet()) {
             String n = e.getKey();
             if (n.equals(JarModel.MODS_TOML) || isSignature(n) || n.startsWith("data/") || n.startsWith("assets/")) {
+                continue;
+            }
+            java.util.regex.Matcher nested = NESTED_PACK.matcher(n);
+            if (nested.matches()) {
+                nestedPacks.computeIfAbsent(nested.group(1), k -> new LinkedHashMap<>()).put(nested.group(2), e.getValue());
                 continue;
             }
             if (classBytes.containsKey(n)) {
@@ -108,6 +115,27 @@ public final class JarTranslator {
             }
         }
         out.putAll(dataFiles);
+        for (Map.Entry<String, Map<String, byte[]>> pack : nestedPacks.entrySet()) {
+            Map<String, byte[]> files = new LinkedHashMap<>(pack.getValue());
+            byte[] packMeta = files.remove("pack.mcmeta");
+            DataTranslator.Result nd = data.translate(files);
+            Map<String, byte[]> nestedFiles = new LinkedHashMap<>(nd.files());
+            if (options.dropUntranslatable()) {
+                for (DataTranslator.Issue i : nd.untranslatable()) {
+                    String newPath = nd.pathChanges().getOrDefault(i.path(), i.path());
+                    if (nestedFiles.remove(newPath) != null) {
+                        dropped.add(pack.getKey() + i.path() + ": " + i.message());
+                    }
+                }
+            }
+            for (Map.Entry<String, byte[]> f : nestedFiles.entrySet()) {
+                out.put(pack.getKey() + f.getKey(), f.getValue());
+            }
+            if (packMeta != null) {
+                // the addon creates these packs itself: vanilla needs a format, the 1.21.1 one for the pack type
+                out.put(pack.getKey() + "pack.mcmeta", nestedPackMeta(packMeta, pack.getKey().startsWith("datapacks/") ? 48 : 34));
+            }
+        }
         if (meta.toml() != null) {
             out.put(JarModel.NEO_MODS_TOML, meta.toml().getBytes(StandardCharsets.UTF_8));
         }
@@ -129,6 +157,21 @@ public final class JarTranslator {
         } else {
             p.addProperty("description", description);
         }
+        out.add("pack", p);
+        return neotinkers.bridge.translator.util.Json.pretty(out).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** A file of a pack nested in the jar: {@code datapacks/<name>/data/...}, {@code resourcepacks/<name>/assets/...} and their pack.mcmeta */
+    static final java.util.regex.Pattern NESTED_PACK = java.util.regex.Pattern.compile("^((?:datapacks|resourcepacks)/[^/]+/)(data/.+|assets/.+|pack\\.mcmeta)$");
+
+    /** pack.mcmeta of a nested pack: its description with the pack format of Minecraft 1.21.1 */
+    static byte[] nestedPackMeta(byte[] original, int format) {
+        com.google.gson.JsonObject o = neotinkers.bridge.translator.util.Json.parseObject(original).orElse(new com.google.gson.JsonObject());
+        com.google.gson.JsonObject pack = neotinkers.bridge.translator.util.Json.obj(o, "pack");
+        com.google.gson.JsonObject p = new com.google.gson.JsonObject();
+        p.add("description", pack != null && pack.has("description") ? pack.get("description") : new com.google.gson.JsonPrimitive(""));
+        p.addProperty("pack_format", format);
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
         out.add("pack", p);
         return neotinkers.bridge.translator.util.Json.pretty(out).getBytes(StandardCharsets.UTF_8);
     }

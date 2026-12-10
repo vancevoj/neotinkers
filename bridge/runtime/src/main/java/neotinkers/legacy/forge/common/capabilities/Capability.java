@@ -53,6 +53,11 @@ public final class Capability<T> {
         return new Capability<>(name, null, null, null, null, resolver);
     }
 
+    /** A capability answered by a NeoForge item capability (a mod's own item capability that was a Forge capability on 1.20.1). */
+    public static <T> Capability<T> forItem(String name, ItemCapability<T, Void> item) {
+        return new Capability<>(name, null, null, null, item, null);
+    }
+
     public String getName() {
         return name;
     }
