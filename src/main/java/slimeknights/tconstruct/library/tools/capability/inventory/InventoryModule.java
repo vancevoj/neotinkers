@@ -54,6 +54,7 @@ import slimeknights.tconstruct.library.utils.TagUtil;
 import javax.annotation.Nullable;
 import java.util.BitSet;
 import java.util.List;
+import java.util.PrimitiveIterator;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
@@ -237,16 +238,17 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
             freeSlots.set(listNBT.getCompoundOrEmpty(i).getIntOr(TAG_SLOT, 0), false);
           }
           boolean changed = false;
+          PrimitiveIterator.OfInt iterator = freeSlots.stream().iterator();
           for (int i = 0; i < listNBT.size(); i++) {
             CompoundTag compoundNBT = listNBT.getCompoundOrEmpty(i);
             if (compoundNBT.getIntOr(TAG_SLOT, 0) >= maxSlots) {
-              int free = freeSlots.stream().findFirst().orElse(-1);
-              if (free == -1) {
-                return HAS_ITEMS;
-              } else {
+              if (iterator.hasNext()) {
+                int free = iterator.next();
                 freeSlots.set(free, false);
                 compoundNBT.putInt(TAG_SLOT, free);
                 changed = true;
+              } else {
+                return HAS_ITEMS;
               }
             }
           }

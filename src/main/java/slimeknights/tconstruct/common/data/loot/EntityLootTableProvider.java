@@ -50,7 +50,6 @@ public class EntityLootTableProvider extends EntityLootSubProvider {
   @Override
   protected Stream<EntityType<?>> getKnownEntityTypes() {
     return BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
-                                   // remove earth slime entity, we redirect to the vanilla loot table
                                    .filter(entry -> TConstruct.MOD_ID.equals(entry.getKey().identifier().getNamespace()))
                                    .map(Entry::getValue)
                                    // 26.3 removed canHaveLootTable, vanilla now requires a table for any type with a default loot table.
@@ -67,14 +66,6 @@ public class EntityLootTableProvider extends EntityLootSubProvider {
   public void generate() {
     this.add(TinkerWorld.skySlimeEntity.get(), dropSlimeballs(SlimeType.SKY, TinkerWorld.steelShard.get()));
     this.add(TinkerWorld.enderSlimeEntity.get(), dropSlimeballs(SlimeType.ENDER, TinkerWorld.knightmetalShard.get()));
-    this.add(TinkerWorld.terracubeEntity.get(),
-                           LootTable.lootTable().withPool(LootPool.lootPool()
-                                                                   .setRolls(ContextIntProviders.exactly(1))
-                                                                   .add(LootItem.lootTableItem(Items.CLAY_BALL)
-                                                                                          .apply(SetItemCountFunction.setCount(ContextIntProviders.between(-2, 1)))
-                                                                                          .apply(EnchantedCountIncreaseFunction.lootingMultiplier(this.enchantments, ContextFloatProviders.between(0.0F, 1.0F)))
-                                                                                          .apply(SmeltItemFunction.smelted().when(ENTITY_ON_FIRE)))));
-
     LootItemCondition.Builder killedByFrog = killedByFrog();
     this.add(TinkerWorld.terracubeEntity.get(),
              LootTable.lootTable()
