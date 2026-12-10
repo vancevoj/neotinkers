@@ -299,6 +299,70 @@ class OfficialMantleTest {
         assertTrue(OfficialMantle.accepts("not a range ((", "1.12.35"));
     }
 
+    /** Linkwright switched official Mantle off (renamed to .jar.disabled): loaded only when a mod needs it */
+    @Test
+    void linkwrightSwitchedOff() throws IOException {
+        OfficialMantle.ModJar neo = jar("NeoMantle.jar", NEO_TOML);
+        OfficialMantle.ModJar ceramics = jar("Ceramics.jar", CERAMICS_TOML);
+        OfficialMantle.ModJar off = jar("Mantle-1.21.1-1.12.35.jar.disabled", OFFICIAL_TOML);
+        OfficialMantle.ModJar older = jar("Mantle-1.21.1-1.12.30.jar.disabled", OFFICIAL_TOML.replace("1.12.35", "1.12.30"));
+        OfficialMantle.ModJar neoOff = jar("NeoMantle-old.jar.disabled", NEO_TOML);
+        List<OfficialMantle.ModJar> enabled = List.of(neo, ceramics);
+        OfficialMantle.Plan plain = OfficialMantle.plan(enabled);
+        assertFalse(plain.active());
+
+        OfficialMantle.Plan plan = OfficialMantle.linkwrightPlan(plain, enabled, List.of(older, off, neoOff));
+        assertTrue(plan.active() && plan.linkwright());
+        assertEquals(List.of(off), plan.official(), "the newest switched off official Mantle, never a Neo Mantle");
+        assertEquals(List.of(ceramics), plan.dependents());
+
+        assertFalse(OfficialMantle.linkwrightPlan(OfficialMantle.plan(List.of(neo)), List.of(neo), List.of(off)).active(), "nothing needs it: stays off");
+        assertFalse(OfficialMantle.linkwrightPlan(OfficialMantle.plan(List.of(ceramics)), List.of(ceramics), List.of(off)).active(), "no Neo Mantle: left to NeoForge");
+        assertFalse(OfficialMantle.linkwrightPlan(plain, enabled, List.of(neoOff)).active(), "only a Neo Mantle switched off");
+
+        // the mods folder: only with Linkwright installed and its duplicate check on
+        Path dir = Files.createTempDirectory("ntlw");
+        try {
+            writeJar(dir.resolve("NeoMantle.jar"), NEO_TOML);
+            writeJar(dir.resolve("Ceramics.jar"), CERAMICS_TOML);
+            writeJar(dir.resolve("Mantle-1.21.1-1.12.35.jar.disabled"), OFFICIAL_TOML);
+            assertFalse(OfficialMantle.scan(dir, p -> false, true).active(), "without Linkwright a switched off jar stays off");
+            writeJar(dir.resolve("linkwright-1.3.1.jar"), "[[mods]]\nmodId=\"linkwright\"\nversion=\"1.3.1\"\n");
+            OfficialMantle.Plan found = OfficialMantle.scan(dir, p -> false, true);
+            assertTrue(found.active() && found.linkwright());
+            assertEquals("Mantle-1.21.1-1.12.35.jar.disabled", found.official().get(0).fileName());
+            assertFalse(OfficialMantle.scan(dir, p -> false, false).active(), "duplicate check off in Linkwright's config");
+            assertTrue(OfficialMantle.scan(dir, p -> p.getFileName().toString().startsWith("NeoMantle"), true).active(), "Neo Mantle taken by its own loader still counts");
+            writeJar(dir.resolve("Mantle-1.21.1-1.12.36.jar"), OFFICIAL_TOML.replace("1.12.35", "1.12.36"));
+            assertFalse(OfficialMantle.scan(dir, p -> !p.getFileName().toString().startsWith("Ceramics"), true).linkwright(),
+                    "an official Mantle is switched on (even if taken already): the older switched off copy stays off");
+            Files.delete(dir.resolve("Mantle-1.21.1-1.12.36.jar"));
+
+            Path config = dir.resolve("linkwright.toml");
+            assertTrue(OfficialMantle.linkwrightDisablesDuplicates(config), "no config: Linkwright's defaults");
+            Files.writeString(config, "mode = \"auto\"\ndisableDuplicates = true\n");
+            assertTrue(OfficialMantle.linkwrightDisablesDuplicates(config));
+            Files.writeString(config, "mode = \"auto\"\ndisableDuplicates = false\n");
+            assertFalse(OfficialMantle.linkwrightDisablesDuplicates(config));
+            Files.writeString(config, "mode = \"report\"\n");
+            assertFalse(OfficialMantle.linkwrightDisablesDuplicates(config));
+        } finally {
+            try (var s = Files.walk(dir)) {
+                for (Path p : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(p);
+                }
+            }
+        }
+    }
+
+    private static void writeJar(Path path, String toml) throws IOException {
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(path))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("META-INF/neoforge.mods.toml"));
+            out.write(toml.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+    }
+
     /**
      * The real jars from #40, when -Dnt.officialMantleJars=DIR points at a folder with Mantle-*.jar and other mods:
      * every class still parses, no reference to the old package is left, and the tomls name mantle_official.

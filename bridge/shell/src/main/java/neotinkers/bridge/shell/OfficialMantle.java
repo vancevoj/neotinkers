@@ -45,6 +45,13 @@ import java.util.zip.ZipFile;
  * require tconstruct (Tinkers addons belong to Neo Mantle), and the version range it asks for accepts the official
  * Mantle that is installed (a mod built for Neo Mantle asks for a Neo Mantle version).
  * <p>
+ * Linkwright (a ModLauncher service in some packs) renames the older copy of a mod id it finds twice to .jar.disabled
+ * before NeoForge looks for mods, and it never renames a jar that hooks into loading, like Neo Mantle. So when Neo Mantle
+ * is the newer file, Linkwright switches off official Mantle on every launch and the mods that need it crash. When
+ * Linkwright is installed with that feature on, Neo Mantle is in the mods folder, no official Mantle is switched on and a
+ * mod needs official Mantle, the switched off copy is loaded the same way (as {@value MantleRelocator#TO_ID}). The file
+ * stays as Linkwright left it and Linkwright itself is not touched.
+ * <p>
  * Never throws out of {@link #run}: if official Mantle cannot be rewritten nothing is changed and NeoForge behaves
  * as it did before, with a warning that says why.
  */
@@ -52,6 +59,10 @@ final class OfficialMantle {
     private static final Logger LOG = LoggerFactory.getLogger("NeoTinkersBridge");
     static final String CACHE_DIR = "official-mantle";
     private static final Pattern HEX16 = Pattern.compile("[0-9a-f]{16}");
+    /** What Linkwright appends to the copies it switches off */
+    static final String DISABLED = ".disabled";
+    /** Linkwright's mod id */
+    static final String LINKWRIGHT = "linkwright";
 
     private OfficialMantle() {
     }
@@ -93,7 +104,11 @@ final class OfficialMantle {
      * @param dependents mods that use official Mantle, in mods folder order
      * @param neoMantle  true when Neo Mantle is in the mods folder too
      */
-    record Plan(List<ModJar> official, List<ModJar> dependents, boolean neoMantle) {
+    record Plan(List<ModJar> official, List<ModJar> dependents, boolean neoMantle, boolean linkwright) {
+        Plan(List<ModJar> official, List<ModJar> dependents, boolean neoMantle) {
+            this(official, dependents, neoMantle, false);
+        }
+
         boolean active() {
             return neoMantle && !official.isEmpty();
         }
@@ -103,7 +118,7 @@ final class OfficialMantle {
     static List<Path> run(ILaunchContext context, IDiscoveryPipeline pipeline, Path modsDir, Path gameDir) {
         Plan plan;
         try {
-            plan = scan(modsDir, context::isLocated);
+            plan = scan(modsDir, context::isLocated, linkwrightDisablesDuplicates(gameDir.resolve("config").resolve("linkwright.toml")));
         } catch (Throwable t) {
             LOG.warn("Neo Tinkers': could not look for Slime Knights' Mantle in the mods folder", t);
             return List.of();
@@ -119,6 +134,16 @@ final class OfficialMantle {
 
     /** Reads the mods folder the way ModsFolderLocator lists it. Jars without a readable NeoForge toml are ignored. */
     static Plan scan(Path modsDir, Predicate<Path> alreadyLocated) throws IOException {
+        return scan(modsDir, alreadyLocated, true);
+    }
+
+    /**
+     * Like {@link #scan(Path, Predicate)}, and also finds an official Mantle Linkwright switched off.
+     *
+     * @param linkwrightDuplicates false when Linkwright's config turns its duplicate check off (then a switched off jar was
+     *                             switched off by hand and stays off)
+     */
+    static Plan scan(Path modsDir, Predicate<Path> alreadyLocated, boolean linkwrightDuplicates) throws IOException {
         List<ModJar> jars = new ArrayList<>();
         if (!Files.isDirectory(modsDir)) {
             return new Plan(List.of(), List.of(), false);
@@ -129,15 +154,97 @@ final class OfficialMantle {
                     .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .toList();
         }
+        // every switched on jar, also those another locator (Neo Mantle's own) has taken already
+        List<ModJar> all = new ArrayList<>();
         for (Path p : files) {
-            if (Files.isRegularFile(p) && !alreadyLocated.test(p)) {
+            if (Files.isRegularFile(p)) {
                 ModJar jar = read(p);
                 if (jar != null) {
-                    jars.add(jar);
+                    all.add(jar);
+                    if (!alreadyLocated.test(p)) {
+                        jars.add(jar);
+                    }
                 }
             }
         }
-        return plan(jars);
+        Plan plan = plan(jars);
+        if (plan.active() || !linkwrightDuplicates || all.stream().noneMatch(j -> j.provides(LINKWRIGHT))) {
+            return plan;
+        }
+        Plan everything = plan(all);
+        if (!everything.neoMantle() || !everything.official().isEmpty()) {
+            return plan; // no Neo Mantle, or an official Mantle is switched on: Linkwright's copies stay off
+        }
+        List<ModJar> disabled = new ArrayList<>();
+        try (Stream<Path> s = Files.list(modsDir)) {
+            for (Path p : s.filter(x -> x.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar" + DISABLED)).sorted().toList()) {
+                if (Files.isRegularFile(p) && !alreadyLocated.test(p)) {
+                    ModJar jar = read(p);
+                    if (jar != null) {
+                        disabled.add(jar);
+                    }
+                }
+            }
+        }
+        return linkwrightPlan(new Plan(List.of(), List.of(), true), jars, disabled);
+    }
+
+    /**
+     * Official Mantle switched off by Linkwright, when it is the only official Mantle, Neo Mantle is switched on and a
+     * switched on mod needs official Mantle. Otherwise the plan as it was.
+     */
+    static Plan linkwrightPlan(Plan plan, List<ModJar> enabled, List<ModJar> disabled) {
+        if (plan.active() || !plan.neoMantle()) {
+            return plan;
+        }
+        ModJar best = null;
+        for (ModJar j : disabled) {
+            Mod m = j.mod(MantleRelocator.FROM_ID);
+            if (m != null && !isNeoMantle(m) && (best == null || newer(m.version(), best.mod(MantleRelocator.FROM_ID).version()))) {
+                best = j;
+            }
+        }
+        if (best == null) {
+            return plan;
+        }
+        String version = best.mod(MantleRelocator.FROM_ID).version();
+        List<ModJar> dependents = new ArrayList<>();
+        for (ModJar j : enabled) {
+            if (usesOfficialMantle(j, version)) {
+                dependents.add(j);
+            }
+        }
+        if (dependents.isEmpty()) {
+            return plan; // nothing needs it, so it stays off as Linkwright left it
+        }
+        return new Plan(List.of(best), List.copyOf(dependents), true, true);
+    }
+
+    /** True when version a is newer than b (unreadable versions are never newer) */
+    static boolean newer(String a, String b) {
+        try {
+            return new org.apache.maven.artifact.versioning.DefaultArtifactVersion(a == null ? "0" : a)
+                    .compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion(b == null ? "0" : b)) > 0;
+        } catch (Exception | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Linkwright's config file: duplicates are switched off only in auto mode with disableDuplicates on (both the default) */
+    static boolean linkwrightDisablesDuplicates(Path config) {
+        if (!Files.isRegularFile(config)) {
+            return true;
+        }
+        try {
+            Map<String, Object> t = Toml.parse(Files.readString(config));
+            Object mode = t.get("mode");
+            if (mode instanceof String s && !s.trim().equalsIgnoreCase("auto")) {
+                return false;
+            }
+            return !Boolean.FALSE.equals(t.get("disableDuplicates"));
+        } catch (IOException | RuntimeException | Toml.TomlException e) {
+            return true; // Linkwright falls back to its defaults when it cannot read the file
+        }
     }
 
     /** Decides from the tomls alone. */
@@ -270,6 +377,10 @@ final class OfficialMantle {
         List<Path> taken = new ArrayList<>();
         Set<String> keep = new HashSet<>();
         String mantleNames = String.join(", ", plan.official().stream().map(ModJar::fileName).toList());
+        if (plan.linkwright()) {
+            LOG.info("Neo Tinkers': Linkwright switched off Slime Knights' Mantle ({}) because Neo Mantle has the same mod id; it still loads as {} for the mods that need it, and the file stays as Linkwright left it",
+                    mantleNames, MantleRelocator.TO_ID);
+        }
         for (ModJar j : plan.official()) {
             try {
                 Path moved = moved(j, cacheDir, keep);
@@ -308,7 +419,11 @@ final class OfficialMantle {
         byte[] bytes = Files.readAllBytes(j.path());
         String key = sha256(bytes, MantleRelocator.VERSION).substring(0, 16);
         keep.add(key);
-        Path out = cacheDir.resolve(key).resolve(j.fileName());
+        String name = j.fileName();
+        if (name.toLowerCase(Locale.ROOT).endsWith(".jar" + DISABLED)) {
+            name = name.substring(0, name.length() - DISABLED.length());
+        }
+        Path out = cacheDir.resolve(key).resolve(name);
         if (Files.isRegularFile(out) && Files.size(out) > 0) {
             return out;
         }
