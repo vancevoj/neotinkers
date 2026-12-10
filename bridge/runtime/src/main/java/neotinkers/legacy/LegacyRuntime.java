@@ -24,6 +24,10 @@ public final class LegacyRuntime {
         neotinkers.legacy.mc.LegacyJukeboxSongs.init(modBus);
         neotinkers.legacy.compat.CuriosLegacySlots.init(modBus);
         neotinkers.legacy.forge.common.crafting.LegacyIngredients.init(modBus);
+        // Epic Fight 20.x addons on Epic Fight 21.17 (skills, weapon presets, item capabilities, renderer and texture events)
+        if (net.neoforged.fml.ModList.get().isLoaded("epicfight")) {
+            neotinkers.legacy.compat.epicfight.EpicFightLegacy.init(modBus);
+        }
         if (net.neoforged.fml.ModList.get().isLoaded("jsonthings")) {
             neotinkers.legacy.compat.jsonmore.JsonMoreTinkers.init(modBus);
         }

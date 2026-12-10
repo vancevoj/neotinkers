@@ -1032,3 +1032,84 @@ field net/minecraft/advancements/critereon/EnchantmentPredicate enchantment Lnet
 mixincall in net/minecraft/advancements/critereon/ItemPredicate test net/minecraft/advancements/critereon/EnchantmentPredicate containedIn (Ljava/util/Map;)Z -> interface net/minecraft/advancements/critereon/ItemSubPredicate matches (Lnet/minecraft/world/item/ItemStack;)Z args $0:neotinkers/legacy/mc/LegacyItemPredicates.enchantmentPredicateOf,$1:neotinkers/legacy/mc/LegacyItemPredicates.enchantmentMap
 # bonus count loot functions look enchantment levels up by holder (Tinkers' Jewelry: gems add fortune)
 mixincall in net/minecraft/world/level/storage/loot/functions/ApplyBonusCount run net/minecraft/world/item/enchantment/EnchantmentHelper getItemEnchantmentLevel (Lnet/minecraft/world/item/enchantment/Enchantment;Lnet/minecraft/world/item/ItemStack;)I -> static net/minecraft/world/item/enchantment/EnchantmentHelper getItemEnchantmentLevel (Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I args $0:neotinkers/legacy/mc/LegacyItemPredicates.enchantmentOf,$1
+
+########## 6. Epic Fight 20.x (1.20.1) to 21.17 (1.21.1) ##########
+# classes that moved or were renamed
+type yesman/epicfight/gameasset/EpicFightSkills                           yesman/epicfight/registry/entries/EpicFightSkills
+type yesman/epicfight/gameasset/EpicFightSounds                           yesman/epicfight/registry/entries/EpicFightSounds
+type yesman/epicfight/particle/EpicFightParticles                         yesman/epicfight/registry/entries/EpicFightParticles
+type yesman/epicfight/world/entity/ai/attribute/EpicFightAttributes       yesman/epicfight/registry/entries/EpicFightAttributes
+type yesman/epicfight/skill/SkillDataKeys                                 yesman/epicfight/registry/entries/EpicFightSkillDataKeys
+type yesman/epicfight/skill/BasicAttack                                   yesman/epicfight/skill/common/ComboAttacks
+type yesman/epicfight/api/animation/types/BasicAttackAnimation            yesman/epicfight/api/animation/types/ComboAttackAnimation
+type yesman/epicfight/network/common/AnimatorControlPacket                yesman/epicfight/network/common/AbstractAnimatorControl
+type yesman/epicfight/network/common/AnimatorControlPacket$Action         yesman/epicfight/network/common/AbstractAnimatorControl$Action
+type yesman/epicfight/api/utils/ExtendableEnumManager                     yesman/epicfight/api/utils/ExtensibleEnumManager
+type yesman/epicfight/api/utils/ExtendableEnum                            yesman/epicfight/api/utils/ExtensibleEnum
+type yesman/epicfight/world/entity/eventlistener/ComboCounterHandleEvent  yesman/epicfight/api/event/types/player/ModifyComboCounter
+type yesman/epicfight/world/entity/eventlistener/ComboCounterHandleEvent$Causal yesman/epicfight/api/event/types/player/ModifyComboCounter$Causal
+type yesman/epicfight/world/entity/eventlistener/ComboCounterHandleEvent$ComboCounterHandler yesman/epicfight/api/event/types/player/ModifyComboCounter$ComboCounterHandler
+type yesman/epicfight/world/entity/eventlistener/SkillCastEvent           yesman/epicfight/api/event/types/player/SkillCastEvent
+type yesman/epicfight/api/animation/AnimationVariables$IndependentAnimationVariableKey yesman/epicfight/api/animation/AnimationVariables$IndependentVariableKey
+type yesman/epicfight/world/capabilities/skill/CapabilitySkill            yesman/epicfight/world/capabilities/skill/PlayerSkills
+# the old player event listener: a small runtime adapter over the entity event listener of 21.17
+type yesman/epicfight/world/entity/eventlistener/PlayerEventListener      neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener
+type yesman/epicfight/world/entity/eventlistener/PlayerEventListener$EventType neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener$EventType
+type yesman/epicfight/world/entity/eventlistener/TakeDamageEvent$Attack   yesman/epicfight/api/event/types/entity/TakeDamageEvent$Income
+type yesman/epicfight/world/entity/eventlistener/TakeDamageEvent          yesman/epicfight/api/event/types/entity/TakeDamageEvent
+# old player events with no 21.17 counterpart here (only reached from the dropped Phantom Ascent and item spoof hooks)
+type yesman/epicfight/world/entity/eventlistener/DetachablePlayerEvent    yesman/epicfight/api/event/Event
+type yesman/epicfight/world/entity/eventlistener/AbstractPlayerEvent      neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener$UnsupportedEvent
+type yesman/epicfight/world/entity/eventlistener/MovementInputEvent       neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener$UnsupportedEvent
+# events of the Forge bus that 21.17 replaced: the runtime posts them from Epic Fight's registries and hooks
+type yesman/epicfight/api/forgeevent/SkillBuildEvent                      neotinkers/legacy/compat/epicfight/SkillBuildEvent
+type yesman/epicfight/api/forgeevent/SkillBuildEvent$ModRegistryWorker    neotinkers/legacy/compat/epicfight/SkillBuildEvent$ModRegistryWorker
+type yesman/epicfight/api/forgeevent/WeaponCapabilityPresetRegistryEvent  neotinkers/legacy/compat/epicfight/WeaponCapabilityPresetRegistryEvent
+type yesman/epicfight/api/client/forgeevent/PatchedRenderersEvent$RegisterItemRenderer neotinkers/legacy/compat/epicfight/PatchedRenderersEvent$RegisterItemRenderer
+type yesman/epicfight/api/client/forgeevent/PatchedRenderersEvent         neotinkers/legacy/compat/epicfight/PatchedRenderersEvent
+type yesman/epicfight/api/client/forgeevent/AnimatedArmorTextureEvent     neotinkers/legacy/compat/epicfight/AnimatedArmorTextureEvent
+# built-in skills are registry holders now (the axe one was renamed)
+field yesman/epicfight/gameasset/EpicFightSkills GUILLOTINE_AXE * -> THE_GUILLOTINE
+unwrap yesman/epicfight/gameasset/EpicFightSkills Lyesman/epicfight/skill/Skill; * Lnet/neoforged/neoforge/registries/DeferredHolder;
+# members
+field yesman/epicfight/world/capabilities/item/CapabilityItem$WeaponCategories BOW * -> RANGED
+field yesman/epicfight/world/capabilities/item/CapabilityItem$WeaponCategories CROSSBOW * -> RANGED
+field yesman/epicfight/skill/SkillContainer containingSkill Lyesman/epicfight/skill/Skill; -> skill
+field yesman/epicfight/world/capabilities/EpicFightCapabilities CAPABILITY_ITEM Lnet/minecraftforge/common/capabilities/Capability; -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy capabilityItem
+field yesman/epicfight/client/ClientEngine controlEngine Lyesman/epicfight/client/events/engine/ControlEngine; -> static neotinkers/legacy/compat/epicfight/EpicFightLegacyClient controlEngine
+method yesman/epicfight/world/capabilities/item/ArmorCapability$Builder item (Lnet/minecraft/world/item/Item;)Lyesman/epicfight/world/capabilities/item/ArmorCapability$Builder; -> byItem
+method yesman/epicfight/world/capabilities/item/CapabilityItem$Builder addStyleAttibutes (Lyesman/epicfight/world/capabilities/item/Style;Lcom/mojang/datafixers/util/Pair;)Lyesman/epicfight/world/capabilities/item/CapabilityItem$Builder; -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy addStyleAttibutes
+method yesman/epicfight/world/capabilities/EpicFightCapabilities getItemStackCapabilityOr (Lnet/minecraft/world/item/ItemStack;Lyesman/epicfight/world/capabilities/item/CapabilityItem;)Lyesman/epicfight/world/capabilities/item/CapabilityItem; -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy getItemStackCapabilityOr
+method yesman/epicfight/network/EpicFightNetworkManager sendToServer (Ljava/lang/Object;)V -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy sendToServer
+method yesman/epicfight/network/EpicFightNetworkManager sendToAll (Ljava/lang/Object;[Ljava/lang/Object;)V -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy sendToAll
+method yesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch getSkillCapability ()Lyesman/epicfight/world/capabilities/skill/CapabilitySkill; -> getPlayerSkills
+method yesman/epicfight/api/animation/types/StaticAnimation isBasicAttackAnimation ()Z -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy isBasicAttackAnimation
+method yesman/epicfight/skill/SkillDataManager getDataValue (Lyesman/epicfight/skill/SkillDataKey;)Ljava/lang/Object; -> static neotinkers/legacy/compat/epicfight/EpicFightSkills getDataValue
+method yesman/epicfight/skill/SkillDataManager setData (Lyesman/epicfight/skill/SkillDataKey;Ljava/lang/Object;)V -> static neotinkers/legacy/compat/epicfight/EpicFightSkills setData
+method yesman/epicfight/skill/SkillDataManager setDataF (Lyesman/epicfight/skill/SkillDataKey;Ljava/util/function/Function;)V -> static neotinkers/legacy/compat/epicfight/EpicFightSkills setDataF
+method yesman/epicfight/skill/SkillDataManager setDataSync (Lyesman/epicfight/skill/SkillDataKey;Ljava/lang/Object;)V -> static neotinkers/legacy/compat/epicfight/EpicFightSkills setDataSync
+method yesman/epicfight/skill/weaponinnate/WeaponInnateSkill createWeaponInnateBuilder ()Lyesman/epicfight/skill/SkillBuilder; -> static neotinkers/legacy/compat/epicfight/EpicFightSkills weaponInnateBuilder
+method yesman/epicfight/skill/passive/PassiveSkill createPassiveBuilder ()Lyesman/epicfight/skill/SkillBuilder; -> static neotinkers/legacy/compat/epicfight/EpicFightSkills passiveBuilder
+method yesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch getEventListener ()Lyesman/epicfight/world/entity/eventlistener/PlayerEventListener; -> static neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener of
+method yesman/epicfight/world/entity/eventlistener/TakeDamageEvent$Attack getPlayerPatch ()Lyesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch; -> static neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener playerPatch
+method yesman/epicfight/world/entity/eventlistener/TakeDamageEvent$Attack setCanceled (Z)V -> static neotinkers/legacy/compat/epicfight/LegacyPlayerEventListener setCanceled
+new yesman/epicfight/world/entity/eventlistener/SkillCastEvent (Lyesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch;Lyesman/epicfight/skill/SkillContainer;Lnet/minecraft/network/FriendlyByteBuf;)V -> static neotinkers/legacy/compat/epicfight/EpicFightSkills skillCastEvent
+# style attributes are an attribute holder and a modifier instead of a pair (TCWeaponCapability.Builder overrides it)
+override yesman/epicfight/world/capabilities/item/CapabilityItem$Builder addStyleAttibutes (Lyesman/epicfight/world/capabilities/item/Style;Lcom/mojang/datafixers/util/Pair;)Lyesman/epicfight/world/capabilities/item/CapabilityItem$Builder; -> addStyleAttibutes (Lyesman/epicfight/world/capabilities/item/Style;Lnet/minecraft/core/Holder;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Lyesman/epicfight/world/capabilities/item/CapabilityItem$Builder; args $0,$1:neotinkers/legacy/compat/epicfight/EpicFightLegacy.pairWithStashedModifier pre $2:neotinkers/legacy/compat/epicfight/EpicFightLegacy.stashModifier superargs $0,$1:neotinkers/legacy/compat/epicfight/EpicFightLegacy.pairAttribute,$1:neotinkers/legacy/compat/epicfight/EpicFightLegacy.pairModifier
+# weapon innate skills take their own builder type
+superctor yesman/epicfight/skill/weaponinnate/WeaponInnateSkill (Lyesman/epicfight/skill/SkillBuilder;)V -> (Lyesman/epicfight/skill/weaponinnate/WeaponInnateSkill$Builder;)V ops conv:neotinkers/legacy/compat/epicfight/EpicFightSkills.weaponInnate:(Lyesman/epicfight/skill/SkillBuilder;)Lyesman/epicfight/skill/weaponinnate/WeaponInnateSkill$Builder;
+# crossbow capabilities take a ranged weapon builder; rebound animations lost their repeat flag
+superctor yesman/epicfight/world/capabilities/item/CrossbowCapability (Lyesman/epicfight/world/capabilities/item/CapabilityItem$Builder;)V -> (Lyesman/epicfight/world/capabilities/item/RangedWeaponCapability$Builder;)V ops conv:neotinkers/legacy/compat/epicfight/EpicFightLegacy.rangedBuilder:(Lyesman/epicfight/world/capabilities/item/CapabilityItem$Builder;)Lyesman/epicfight/world/capabilities/item/RangedWeaponCapability$Builder;
+new yesman/epicfight/api/animation/types/ReboundAnimation (ZLyesman/epicfight/api/animation/AnimationManager$AnimationAccessor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lyesman/epicfight/api/asset/AssetAccessor;)V -> static neotinkers/legacy/compat/epicfight/EpicFightLegacy reboundAnimation
+# properties added to a built weapon innate skill (21.17 builds them into an immutable list)
+method yesman/epicfight/skill/weaponinnate/WeaponInnateSkill newProperty ()Lyesman/epicfight/skill/weaponinnate/WeaponInnateSkill; -> static neotinkers/legacy/compat/epicfight/EpicFightSkills newProperty
+# skills get the entity event listener when they start, and server execution arguments are a tag
+override yesman/epicfight/skill/Skill onInitiate (Lyesman/epicfight/skill/SkillContainer;)V -> onInitiate (Lyesman/epicfight/skill/SkillContainer;Lyesman/epicfight/api/event/EntityEventListener;)V args $0 pre $1:neotinkers/legacy/compat/epicfight/EpicFightSkills.stashListener superargs $0,neotinkers/legacy/compat/epicfight/EpicFightSkills.stashedListener()
+override yesman/epicfight/skill/Skill executeOnServer (Lyesman/epicfight/skill/SkillContainer;Lnet/minecraft/network/FriendlyByteBuf;)V -> executeOnServer (Lyesman/epicfight/skill/SkillContainer;Lnet/minecraft/nbt/CompoundTag;)V args $0,$1:neotinkers/legacy/compat/epicfight/EpicFightSkills.argumentBuffer superargs $0,$1:neotinkers/legacy/compat/epicfight/EpicFightSkills.argumentTag
+# injections into code 21.17 rebuilt on its new event system: Phantom Ascent stays Epic Fight's own (the Tinkers extra jump
+# count no longer adds to it) and player events are no longer spoofed to another mod's weapon for its innate skill
+dropinject yesman/epicfight/skill/mover/PhantomAscentSkill onInitiate
+dropinject yesman/epicfight/world/entity/eventlistener/PlayerEventListener triggerEvents
+# Epic Fight Tinker Compat raised the sweeping edge level Epic Fight read through getTagEnchantmentLevel; 1.21.1 reads
+# sweeping from enchantment effects, and Tinkers' sweeping edge modifier does its own sweep, so the hook has nothing to do
+dropinject net/minecraft/world/item/enchantment/EnchantmentHelper getTagEnchantmentLevel
