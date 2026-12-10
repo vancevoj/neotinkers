@@ -132,6 +132,11 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   }
 
   @Override
+  public int getEnchantmentValue(ItemStack stack) {
+    return 0;
+  }
+
+  @Override
   public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
     return false;
   }
