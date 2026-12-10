@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AreaEffectCloudAccess",
+    "ArrowDispenserMixin",
     "InventoryTickMixin",
     "LivingEntityDimensionsMixin",
     "LivingEntityEffectsMixin",

@@ -444,8 +444,9 @@ type slimeknights/mantle/network/NetworkWrapper            neotinkers/legacy/man
 type slimeknights/mantle/network/packet/ISimplePacket      neotinkers/legacy/mantle/network/packet/ISimplePacket
 type slimeknights/mantle/network/packet/IThreadsafePacket  neotinkers/legacy/mantle/network/packet/IThreadsafePacket
 # Tinkers internals that no longer exist: injections into them are dropped (the addon feature is lost, it still loads)
-# arrows are built inside execute() now; Tinkers' Thinking swapped in its seeking arrow here (dispensers only)
-dropinject slimeknights/tconstruct/tools/logic/ModifiableArrowDispenserBehavior getProjectile
+# arrows are built inside execute() now; Tinkers' Thinking swaps in its seeking arrow here (dispensers only): its injection
+# moves to the runtime's copy of the old method, which the runtime's dispenser mixin calls
+mixinmove slimeknights/tconstruct/tools/logic/ModifiableArrowDispenserBehavior getProjectile -> neotinkers/legacy/tinkers/LegacyArrowDispense getProjectile (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/Position;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/Projectile;
 
 ########## 6. Other mods (1.20.1 API -> their 1.21.1 API) ##########
 

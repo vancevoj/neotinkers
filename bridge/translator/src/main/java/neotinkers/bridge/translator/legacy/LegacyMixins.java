@@ -340,7 +340,9 @@ final class LegacyMixins {
                 if (!a.desc.startsWith("Lorg/spongepowered/") || !INJECTORS.contains(simpleName(a.desc))) {
                     continue;
                 }
-                if (a.desc.equals(INJECT) ? capturedArgs(m) != 0 : !simpleName(a.desc).equals("Redirect")) {
+                // an @Inject handler may take the target's arguments when the new method has exactly those parameters
+                int captured = a.desc.equals(INJECT) ? capturedArgs(m) : 0;
+                if (a.desc.equals(INJECT) ? captured < 0 : !simpleName(a.desc).equals("Redirect")) {
                     return null;
                 }
                 List<Object> methods = listValue(a, "method");
@@ -354,7 +356,7 @@ final class LegacyMixins {
                     String resolved = rm != null && rm.containsKey(raw) ? rm.get(raw) : raw;
                     Selector sel = Selector.parse(resolved);
                     LegacyRules.MixinMove move = sel == null ? null : rules.mixinMove(sel.owner != null ? sel.owner : target, sel.name);
-                    if (move == null || (newOwner != null && !newOwner.equals(move.newOwner()))) {
+                    if (move == null || (newOwner != null && !newOwner.equals(move.newOwner())) || (captured > 0 && !sameArgs(m, captured, move.newDesc()))) {
                         return null;
                     }
                     newOwner = move.newOwner();
@@ -844,6 +846,21 @@ final class LegacyMixins {
             }
         }
         return -1;
+    }
+
+    /** True when the handler's first {@code captured} parameters are exactly the parameters of the method {@code desc} */
+    private boolean sameArgs(MethodNode handler, int captured, String desc) {
+        Type[] h = Type.getArgumentTypes(rules.mapDesc(handler.desc));
+        Type[] n = Type.getArgumentTypes(rules.mapDesc(desc));
+        if (n.length != captured) {
+            return false;
+        }
+        for (int i = 0; i < captured; i++) {
+            if (!h[i].equals(n[i])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean sameReturn(String oldDesc, String newDesc) {

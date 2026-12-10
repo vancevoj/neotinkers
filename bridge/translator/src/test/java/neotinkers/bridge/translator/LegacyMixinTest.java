@@ -37,6 +37,8 @@ class LegacyMixinTest {
     private static final String RULES = """
             override net/minecraft/world/item/Item appendHoverText (Lnet/minecraft/world/level/Level;)V -> appendHoverText (Lnet/minecraft/world/item/Item$TooltipContext;)V args $0:legacy/Items.level
             method net/minecraft/world/item/Item oldName ()V -> newName
+            mixinmove x/Behavior getProjectile -> y/Dispense getProjectile (Lnet/minecraft/world/level/Level;)Ljava/lang/Object;
+            mixinmove x/Other getThing -> y/Dispense getThing (Lnet/minecraft/world/level/Level;I)Ljava/lang/Object;
             """;
 
     private static Hierarchy.Node target(String name) {
@@ -114,6 +116,34 @@ class LegacyMixinTest {
         assertNotNull(bridge.visibleAnnotations, "the @Inject moved to the bridge");
         assertNull(find(out, "onTooltip").visibleAnnotations == null ? null : find(out, "onTooltip").visibleAnnotations.stream()
                 .filter(a -> a.desc.endsWith("Inject;")).findFirst().orElse(null), "old handler keeps no @Inject");
+    }
+
+    private static ClassNode projectileMixin(String name, String owner, String method) {
+        ClassNode mixin = cls(name);
+        mixin.visibleAnnotations = new ArrayList<>(List.of(annotation("Lorg/spongepowered/asm/mixin/Mixin;", "value", List.of(Type.getObjectType(owner)))));
+        MethodNode handler = method(Opcodes.ACC_PROTECTED, "swap", "(" + LEVEL + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V");
+        AnnotationNode at = annotation("Lorg/spongepowered/asm/mixin/injection/At;", "value", "HEAD");
+        handler.visibleAnnotations = new ArrayList<>(List.of(annotation("Lorg/spongepowered/asm/mixin/injection/Inject;",
+                "method", List.of(method), "at", List.of(at), "cancellable", true)));
+        mixin.methods.add(handler);
+        return mixin;
+    }
+
+    private static Object mixinValue(ClassNode c) {
+        AnnotationNode a = c.visibleAnnotations.stream().filter(x -> x.desc.endsWith("/Mixin;")).findFirst().orElseThrow();
+        return a.values.get(a.values.indexOf("value") + 1);
+    }
+
+    @Test
+    void injectionTakingArgumentsMovesWhenTheNewMethodHasThem() {
+        ClassNode moved = translate(t -> t, new HashMap<>(), projectileMixin("a/ArrowMixin", "x/Behavior", "getProjectile")).get("a/ArrowMixin");
+        assertEquals(List.of(Type.getObjectType("y/Dispense")), mixinValue(moved), "mixin now targets the class with the code");
+        AnnotationNode inject = find(moved, "swap").visibleAnnotations.get(0);
+        assertEquals(List.of("getProjectile(" + LEVEL + ")Ljava/lang/Object;"), inject.values.get(inject.values.indexOf("method") + 1));
+
+        // the handler takes (Level) but the new method takes (Level, int): not moved
+        ClassNode kept = translate(t -> t, new HashMap<>(), projectileMixin("a/OtherMixin", "x/Other", "getThing")).get("a/OtherMixin");
+        assertEquals(List.of(Type.getObjectType("x/Other")), mixinValue(kept));
     }
 
     @Test
