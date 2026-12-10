@@ -39,6 +39,7 @@ class LegacyMixinTest {
             method net/minecraft/world/item/Item oldName ()V -> newName
             mixinmove x/Behavior getProjectile -> y/Dispense getProjectile (Lnet/minecraft/world/level/Level;)Ljava/lang/Object;
             mixinmove x/Other getThing -> y/Dispense getThing (Lnet/minecraft/world/level/Level;I)Ljava/lang/Object;
+            type old/Layer net/minecraft/world/item/Item
             """;
 
     private static Hierarchy.Node target(String name) {
@@ -144,6 +145,36 @@ class LegacyMixinTest {
         // the handler takes (Level) but the new method takes (Level, int): not moved
         ClassNode kept = translate(t -> t, new HashMap<>(), projectileMixin("a/OtherMixin", "x/Other", "getThing")).get("a/OtherMixin");
         assertEquals(List.of(Type.getObjectType("x/Other")), mixinValue(kept));
+    }
+
+    @Test
+    void mixinIntoMovedClassKeepsWorking() {
+        // a mixin into another mod's private class (text target), listing interfaces of its target that are gone and a shadow
+        // of a removed method (Extended Tinker's dragon and hippocampus mixins next to Ice and Fire: Community Edition)
+        ClassNode mixin = cls("a/LayerMixin");
+        mixin.access |= Opcodes.ACC_ABSTRACT;
+        mixin.visibleAnnotations = new ArrayList<>(List.of(annotation("Lorg/spongepowered/asm/mixin/Mixin;", "targets", List.of("old.Layer"))));
+        mixin.interfaces = new ArrayList<>(List.of("gone/IDropArmor", "net/minecraft/world/level/Level", "java/lang/Runnable"));
+        MethodNode unused = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getArmorOrdinal", "()I", null, null);
+        unused.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        MethodNode used = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getVariant", "()I", null, null);
+        used.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        MethodNode caller = new MethodNode(Opcodes.ACC_PUBLIC, "variantPlusOne", "()I", null, null);
+        caller.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        caller.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "a/LayerMixin", "getVariant", "()I", false));
+        caller.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        caller.instructions.add(new InsnNode(Opcodes.IADD));
+        caller.instructions.add(new InsnNode(Opcodes.IRETURN));
+        mixin.methods.add(unused);
+        mixin.methods.add(used);
+        mixin.methods.add(caller);
+
+        ClassNode out = translate(t -> t, new HashMap<>(), mixin).get("a/LayerMixin");
+        AnnotationNode m = out.visibleAnnotations.stream().filter(x -> x.desc.endsWith("/Mixin;")).findFirst().orElseThrow();
+        assertEquals(List.of("net.minecraft.world.item.Item"), m.values.get(m.values.indexOf("targets") + 1), "text target under its new name");
+        assertEquals(List.of("net/minecraft/world/level/Level", "java/lang/Runnable"), out.interfaces, "the missing interface goes, others stay");
+        assertNull(find(out, "getArmorOrdinal"), "unused shadow of a removed method dropped");
+        assertNotNull(find(out, "getVariant"), "a shadow that is called stays");
     }
 
     @Test

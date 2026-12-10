@@ -15,6 +15,7 @@
   ],
   "client": [
     "AbstractWidgetMixin",
+    "DragonArmorTextureMixin",
     "UniformMixin"
   ],
   "injectors": {

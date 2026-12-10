@@ -180,6 +180,15 @@ public final class LegacyItemStack {
     /** The legacy break callback got the entity; 1.21.1 hands over the item and only damages on the server. */
     public static <T extends LivingEntity> void hurtAndBreak(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
         if (entity.level() instanceof ServerLevel level) {
+            if (!stack.isDamageableItem() && stack.getItem() instanceof slimeknights.tconstruct.library.tools.item.IModifiable) {
+                // a Tinkers tool keeps its durability in its tool data; 1.21.1 only damages items with a vanilla max damage,
+                // 1.20.1 reached Tinkers' damage through canBeDepleted and damageItem (Extended Tinker's dragon armor)
+                if (amount > 0 && slimeknights.tconstruct.library.tools.helper.ToolDamageUtil.damage(
+                        slimeknights.tconstruct.library.tools.nbt.ToolStack.from(stack), amount, entity, stack)) {
+                    onBroken.accept(entity);
+                }
+                return;
+            }
             stack.hurtAndBreak(amount, level, entity, item -> onBroken.accept(entity));
         }
     }

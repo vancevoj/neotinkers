@@ -83,7 +83,8 @@ final class LegacyMixins {
             return false;
         }
         String target = targets.get(0);
-        boolean changed = false;
+        boolean changed = mapTargetNames(c);
+        changed |= dropMissingInterfaces(c);
         String moved = moveTarget(c, target);
         if (moved != null) {
             target = moved;
@@ -960,7 +961,17 @@ final class LegacyMixins {
                 continue;
             }
             String nd = m.name + rules.mapDesc(m.desc);
-            if (declares.test(finalTarget, nd) || !inherits(finalTarget, nd)) {
+            if (declares.test(finalTarget, nd)) {
+                continue;
+            }
+            if (!inherits(finalTarget, nd)) {
+                // the target no longer has the method at all: a shadow nothing calls goes, one that is called stays
+                // (Mixin then reports it, as it would have)
+                if (hierarchy.node(finalTarget) != null && !methodUsed(c, m)) {
+                    c.methods.remove(m);
+                    count("unused mixin shadow of a removed method dropped");
+                    changed = true;
+                }
                 continue;
             }
             c.methods.remove(m);
@@ -974,6 +985,68 @@ final class LegacyMixins {
             c.fields.remove(f);
             count("unused mixin shadow field dropped");
             changed = true;
+        }
+        return changed;
+    }
+
+    /** True when a method of the mixin calls the (shadow) method */
+    private static boolean methodUsed(ClassNode c, MethodNode shadow) {
+        for (MethodNode x : c.methods) {
+            for (AbstractInsnNode in = x.instructions == null ? null : x.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(c.name) && mi.name.equals(shadow.name)
+                        && mi.desc.equals(shadow.desc)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Mixin targets written as text (the {@code targets} of a mixin into a private class) under their 1.21.1 names, as
+     * class targets are renamed with every other type.
+     */
+    private boolean mapTargetNames(ClassNode c) {
+        boolean changed = false;
+        for (AnnotationNode a : all(c.visibleAnnotations, c.invisibleAnnotations)) {
+            if (!a.desc.equals(MIXIN) || a.values == null) {
+                continue;
+            }
+            for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                if ("targets".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) {
+                    List<Object> mapped = new ArrayList<>();
+                    for (Object o : l) {
+                        if (o instanceof String s) {
+                            String m = rules.mapType(s.replace('.', '/')).replace('/', '.');
+                            changed |= !m.equals(s);
+                            mapped.add(m);
+                        } else {
+                            mapped.add(o);
+                        }
+                    }
+                    a.values.set(i + 1, mapped);
+                }
+            }
+        }
+        if (changed) {
+            count("mixin target name mapped");
+        }
+        return changed;
+    }
+
+    /**
+     * Interfaces a mixin lists only because its target implements them (so the mixin compiles) and that no longer exist:
+     * Mixin would fail on them, and the target keeps the ones it has. Interfaces of Java itself are never touched.
+     */
+    private boolean dropMissingInterfaces(ClassNode c) {
+        boolean changed = false;
+        for (String i : new ArrayList<>(c.interfaces)) {
+            String fin = rules.mapType(i);
+            if (!fin.startsWith("java/") && !fin.startsWith("javax/") && hierarchy.node(fin) == null) {
+                c.interfaces.remove(i);
+                count("mixin interface that no longer exists dropped");
+                changed = true;
+            }
         }
         return changed;
     }

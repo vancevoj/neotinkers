@@ -132,6 +132,23 @@ class DataTranslatorTest {
     }
 
     @Test
+    void iceAndFireDragonForge() {
+        // Extended Tinker's dragon armor cores: Ice and Fire: Community Edition names the fields dragonType and cookTime
+        DataTranslator.Result r = run(
+                "data/extended_tinker/recipes/dragon_forge/core.json", """
+                {"type":"iceandfire:dragonforge","dragon_type":"ice","cook_time":2024,"input":{"item":"iceandfire:dragonarmor_silver_head"},
+                 "blood":{"item":"minecraft:dragon_breath"},"result":{"item":"extended_tinker:dragon_armor_core_head","nbt":{"Material":"extended_tinker:dragon_armor_silver"}}}""");
+        JsonObject recipe = json(r, "data/extended_tinker/recipe/dragon_forge/core.json");
+        assertEquals("ice", recipe.get("dragonType").getAsString());
+        assertEquals(2024, recipe.get("cookTime").getAsInt());
+        assertFalse(recipe.has("dragon_type") || recipe.has("cook_time"));
+        JsonObject result = recipe.getAsJsonObject("result");
+        assertEquals("extended_tinker:dragon_armor_core_head", result.get("id").getAsString());
+        assertEquals("extended_tinker:dragon_armor_silver",
+                result.getAsJsonObject("components").getAsJsonObject("minecraft:custom_data").get("Material").getAsString());
+    }
+
+    @Test
     void recipeRules() {
         DataTranslator.Result r = run(
                 "data/x/recipes/cast.json", """
