@@ -8,7 +8,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.ShapedRecipe;
 import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.tconstruct.tables.TinkerTables;
 import slimeknights.tconstruct.tables.menu.CraftingStationContainerMenu;
@@ -75,12 +74,6 @@ public class CraftingStationTransferInfo implements IRecipeTransferInfo<Crafting
 
   @Override
   public boolean canHandle(CraftingStationContainerMenu container, RecipeHolder<CraftingRecipe> holder) {
-    // NeoForge 1.21.1 removed IShapedRecipe; vanilla ShapedRecipe exposes width/height directly. Non-shaped
-    // (shapeless / modded) recipes fall through and are accepted if they fit the 3x3 grid by ingredient count.
-    CraftingRecipe recipe = holder.value();
-    if (recipe instanceof ShapedRecipe shaped) {
-      return shaped.getWidth() <= 3 && shaped.getHeight() <= 3;
-    }
-    return recipe.getIngredients().size() <= 9;
+    return holder.value().canCraftInDimensions(3, 3);
   }
 }
