@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import slimeknights.mantle.client.screen.book.element.ItemElement;
@@ -86,10 +87,12 @@ public class ContentMaterialSkull extends SingleMaterialStatContent {
   private IDisplayableCastingRecipe getSkullRecipe() {
     Level world = Minecraft.getInstance().level;
     if (!searchedSkullRecipe && world != null) {
+      Item skull = TinkerTools.slimesuit.get(ArmorType.HELMET);
+      MaterialVariantId material = getMaterialVariant();
       skullRecipe = RecipeHelper.getJEIRecipes(world.registryAccess(), RecipeHelper.recipes(world), TinkerRecipeTypes.CASTING_BASIN.get(), IDisplayableCastingRecipe.class).stream()
         .filter(recipe -> {
           ItemStack output = recipe.getOutput();
-          return output.getItem() == TinkerTools.slimesuit.get(ArmorType.HELMET) && MaterialIdNBT.getMaterial(output, 0).getId().toString().equals(materialName);
+          return output.is(skull) && material.equals(MaterialIdNBT.getMaterial(output, 0).getId());
         })
         .findFirst().orElse(null);
       searchedSkullRecipe = true;

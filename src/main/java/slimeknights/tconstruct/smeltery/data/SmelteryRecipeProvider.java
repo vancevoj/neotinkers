@@ -2044,31 +2044,33 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
     // branches gain not(...) guards to stay mutually exclusive and preserve the exactly-one-emitted first-match behavior.
     ICondition chromium = tagCondition("ingots/chromium");
     ICondition nickel = tagCondition("ingots/nickel");
+    // like every other alloy, only when nicrosil exists or ingotless alloys are allowed
+    ICondition nicrosil = or(ConfigEnabledCondition.ALLOW_INGOTLESS_ALLOYS, tagCondition("ingots/nicrosil"));
     Identifier nicrosilId = prefix(TinkerFluids.moltenNicrosil, folder);
     // if we have both chromium and nickel, can do the proper recipe
     AlloyRecipeBuilder.alloy(TinkerFluids.moltenNicrosil, FluidValues.INGOT * 4)
       .addInput(TinkerFluids.moltenNickel.ingredient(FluidValues.INGOT * 2))
       .addInput(TinkerFluids.moltenChromium.ingredient(FluidValues.INGOT))
       .addInput(TinkerFluids.moltenQuartz.ingredient(FluidValues.GEM))
-      .save(consumer.withConditions(and(chromium, nickel)), nicrosilId.withSuffix("_chromium_nickel"));
+      .save(consumer.withConditions(nicrosil, and(chromium, nickel)), nicrosilId.withSuffix("_chromium_nickel"));
     // if chromium is missing, sub in emerald (trace chromium) per metalborn
     AlloyRecipeBuilder.alloy(TinkerFluids.moltenNicrosil, FluidValues.INGOT * 4)
       .addInput(TinkerFluids.moltenNickel.ingredient(FluidValues.INGOT * 2))
       .addInput(TinkerFluids.moltenEmerald.ingredient(FluidValues.GEM))
       .addInput(TinkerFluids.moltenQuartz.ingredient(FluidValues.GEM))
-      .save(consumer.withConditions(nickel, not(chromium)), nicrosilId.withSuffix("_nickel"));
+      .save(consumer.withConditions(nicrosil, nickel, not(chromium)), nicrosilId.withSuffix("_nickel"));
     // nickel missing? use more chromium and sub in a bit of iron per allomancy
     AlloyRecipeBuilder.alloy(TinkerFluids.moltenNicrosil, FluidValues.INGOT * 4)
       .addInput(TinkerFluids.moltenChromium.ingredient(FluidValues.INGOT * 2))
       .addInput(TinkerFluids.moltenIron.ingredient(FluidValues.INGOT))
       .addInput(TinkerFluids.moltenQuartz.ingredient(FluidValues.GEM))
-      .save(consumer.withConditions(chromium, not(nickel)), nicrosilId.withSuffix("_chromium"));
+      .save(consumer.withConditions(nicrosil, chromium, not(nickel)), nicrosilId.withSuffix("_chromium"));
     // no nickel or chromium? just use tin and emerald per metalborn
     AlloyRecipeBuilder.alloy(TinkerFluids.moltenNicrosil, FluidValues.INGOT * 4)
       .addInput(TinkerFluids.moltenTin.ingredient(FluidValues.INGOT * 2))
       .addInput(TinkerFluids.moltenEmerald.ingredient(FluidValues.GEM))
       .addInput(TinkerFluids.moltenQuartz.ingredient(FluidValues.GEM))
-      .save(consumer.withConditions(tagCondition("ingots/tin"), not(chromium), not(nickel)), nicrosilId.withSuffix("_tin"));
+      .save(consumer.withConditions(nicrosil, tagCondition("ingots/tin"), not(chromium), not(nickel)), nicrosilId.withSuffix("_tin"));
 
     // duralumin
     wrapped = withCondition(consumer, tagCondition("ingots/duralumin"), tagCondition("ingots/aluminum"));

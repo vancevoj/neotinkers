@@ -71,11 +71,11 @@ public class SlimeskullArmorModel extends MultilayerArmorModel {
       return 0xFF000000 | ModifierUtil.getPersistentInt(stack, dyed, -1);
     }
     // if not dyed, color is the material, fallback to no tint if missing
-    MaterialVariantId material = MaterialIdNBT.getMaterial(stack, 1);
-    if (MaterialId.UNKNOWN.equals(material)) {
+    MaterialVariantId slime = MaterialIdNBT.getMaterial(stack, 1);
+    if (MaterialId.UNKNOWN.equals(slime)) {
       return -1;
     }
-    return MATERIAL_COLOR_CACHE.apply(material);
+    return MATERIAL_COLOR_CACHE.apply(slime);
   }
 
   /**
@@ -91,7 +91,7 @@ public class SlimeskullArmorModel extends MultilayerArmorModel {
    */
   public <S extends HumanoidRenderState> int submit(PoseStack matrices, SubmitNodeCollector collector, int packedLight, S state, ItemStack stack, HumanoidModel<S> armorModel, ArmorModel model) {
     int order = FIRST_ORDER;
-    MaterialId materialId = MaterialIdNBT.from(stack).getMaterial(0).getId();
+    MaterialId materialId = MaterialIdNBT.getMaterial(stack, 0).getId();
     if (!materialId.equals(MaterialId.UNKNOWN)) {
       SkullModelBase skull = getHeadModel(materialId);
       Identifier texture = HEAD_TEXTURES.get(materialId);

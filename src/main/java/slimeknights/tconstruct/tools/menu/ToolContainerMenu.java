@@ -76,7 +76,7 @@ public class ToolContainerMenu extends AbstractContainerMenu {
   private final int slotIndex;
   @Getter
   private final boolean showOffhand;
-  @Nullable
+  @Nullable @Getter
   private final CraftingContainer craftingContainer;
   @Nullable
   private final ResultContainer resultContainer;
