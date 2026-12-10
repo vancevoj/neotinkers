@@ -205,7 +205,7 @@ method net/minecraftforge/common/extensions/IForgeMenuType create (Lnet/minecraf
 
 # capabilities: Forge's getCapability on entities, stacks and block entities answers through the runtime
 method net/minecraft/world/entity/Entity getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
-method net/minecraft/world/entity/Entity getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
+method net/minecraft/world/entity/Entity getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability super superGetCapability
 method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
 method net/minecraft/world/item/ItemStack getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability
 method net/minecraft/world/level/block/entity/BlockEntity getCapability (Lnet/minecraftforge/common/capabilities/Capability;)Lnet/minecraftforge/common/util/LazyOptional; -> static neotinkers/legacy/forge/common/capabilities/LegacyCapabilities getCapability

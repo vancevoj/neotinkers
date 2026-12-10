@@ -573,7 +573,14 @@ public final class LegacyEntity {
             DIMENSIONS_BYPASS.remove();
             return null;
         }
-        return entity instanceof LegacyEntityDimensions legacy ? legacy.neotinkers$getDimensions(pose) : null;
+        net.minecraft.world.entity.EntityDimensions dimensions = entity instanceof LegacyEntityDimensions legacy ? legacy.neotinkers$getDimensions(pose) : null;
+        if (entity instanceof LegacyEyeHeight eye) {
+            if (dimensions == null) {
+                dimensions = getDimensions(entity, pose);
+            }
+            dimensions = dimensions.withEyeHeight(eye.neotinkers$getStandingEyeHeight(pose, dimensions));
+        }
+        return dimensions;
     }
 
     /** {@code super.getDimensions(pose)} from a legacy override: the game's method, without handing back to the override. */
@@ -702,6 +709,28 @@ public final class LegacyEntity {
     }
 
     /** 1.20.1 {@code getStandingEyeHeight(pose, dimensions)}: 1.21.1 dimensions carry the eye height of their pose */
+    /** {@code super.getStandingEyeHeight(pose, dimensions)} from a 1.20.1 override: the eye height the dimensions carry */
+    public static float superStandingEyeHeight(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose,
+                                               net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.eyeHeight();
+    }
+
+    /**
+     * {@code super.doEnchantDamageEffects(attacker, target)} from a 1.20.1 override: nothing, the enchantment effects follow in
+     * {@code EnchantmentHelper.doPostAttackEffects}, which runs the override ({@link LegacyEnchantDamageEffects}).
+     */
+    public static void superDoEnchantDamageEffects(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.LivingEntity attacker,
+                                                   net.minecraft.world.entity.Entity target) {
+    }
+
+    /** {@code entity.doEnchantDamageEffects(attacker, target)} called directly: the override, then the enchantment effects */
+    public static void doEnchantDamageEffects(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.LivingEntity attacker,
+                                              net.minecraft.world.entity.Entity target) {
+        if (attacker.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, attacker.damageSources().mobAttack(attacker));
+        }
+    }
+
     public static float standingEyeHeight(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose,
                                           net.minecraft.world.entity.EntityDimensions dimensions) {
         return dimensions.eyeHeight();

@@ -1113,3 +1113,102 @@ dropinject yesman/epicfight/world/entity/eventlistener/PlayerEventListener trigg
 # Epic Fight Tinker Compat raised the sweeping edge level Epic Fight read through getTagEnchantmentLevel; 1.21.1 reads
 # sweeping from enchantment effects, and Tinkers' sweeping edge modifier does its own sweep, so the hook has nothing to do
 dropinject net/minecraft/world/item/enchantment/EnchantmentHelper getTagEnchantmentLevel
+
+# L2 Library 2 (1.20.1) to L2 Library 3 (L2 Core, L2 Serial 3, L2 Damage Tracker 3) and Modular Golems 2 to 3 (1.21.1), for Tinkers Golem.
+# Most L2 Library 2 classes moved to L2 Core; packets, entity capabilities and the attack cache changed shape and get runtime stand-ins.
+moved dev/xkmc/l2library/ dev/xkmc/l2core/L2Core
+type dev/xkmc/l2library/base/L2Registrate dev/xkmc/l2core/init/reg/registrate/L2Registrate
+type dev/xkmc/l2library/base/NamedEntry dev/xkmc/l2core/init/reg/registrate/NamedEntry
+type dev/xkmc/l2library/base/menu/base/ dev/xkmc/l2core/base/menu/base/
+type dev/xkmc/l2library/base/tile/ dev/xkmc/l2core/base/tile/
+type dev/xkmc/l2library/capability/entity/ dev/xkmc/l2core/capability/attachment/
+type dev/xkmc/l2library/serial/config/ dev/xkmc/l2core/serial/config/
+type dev/xkmc/l2library/serial/recipe/ dev/xkmc/l2core/serial/recipe/
+type dev/xkmc/l2library/util/math/MathHelper dev/xkmc/l2core/util/MathHelper
+type dev/xkmc/l2serial/serialization/SerialClass dev/xkmc/l2serial/serialization/marker/SerialClass
+type dev/xkmc/l2serial/serialization/SerialClass$SerialField dev/xkmc/l2serial/serialization/marker/SerialField
+# packets were classes with serial fields; L2 Serial 3 only sends records, so they go over a legacy channel
+type dev/xkmc/l2serial/network/SimplePacketBase neotinkers/legacy/compat/l2/LegacySimplePacket
+type dev/xkmc/l2serial/network/SerialPacketBase neotinkers/legacy/compat/l2/LegacySerialPacket
+type dev/xkmc/l2serial/network/BasePacketHandler neotinkers/legacy/compat/l2/LegacyPacketHandler
+type dev/xkmc/l2library/serial/config/PacketHandler neotinkers/legacy/compat/l2/LegacyPacketHandler
+type dev/xkmc/l2library/serial/config/PacketHandlerWithConfig neotinkers/legacy/compat/l2/LegacyPacketHandlerWithConfig
+# entity capabilities are data attachments
+new dev/xkmc/l2library/capability/entity/GeneralCapabilityHolder (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraftforge/common/capabilities/Capability;Ljava/lang/Class;Ljava/util/function/Supplier;Ljava/lang/Class;Ljava/util/function/Predicate;)V -> static neotinkers/legacy/compat/l2/L2Capabilities holder
+method dev/xkmc/l2library/capability/entity/GeneralCapabilityHolder get (Lnet/minecraftforge/common/capabilities/ICapabilityProvider;)Ldev/xkmc/l2library/capability/entity/GeneralCapabilityTemplate; -> getOrCreate (Lnet/neoforged/neoforge/attachment/IAttachmentHolder;)Ldev/xkmc/l2library/capability/entity/GeneralCapabilityTemplate;
+# one attack cache for every stage became one damage data view per stage; damage modifiers carry an id now
+type dev/xkmc/l2damagetracker/contents/attack/AttackCache neotinkers/legacy/compat/l2/LegacyAttackCache
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier nonlinearMiddle (ILit/unimi/dsi/fastutil/floats/Float2FloatFunction;)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache nonlinearMiddle
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier nonlinearPre (ILit/unimi/dsi/fastutil/floats/Float2FloatFunction;)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache nonlinearPre
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier nonlinearFinal (ILit/unimi/dsi/fastutil/floats/Float2FloatFunction;)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache nonlinearFinal
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier multAttr (F)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache multAttr
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier add (F)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache add
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier multBase (F)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache multBase
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier multTotal (F)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache multTotal
+method dev/xkmc/l2damagetracker/contents/attack/DamageModifier addExtra (F)Ldev/xkmc/l2damagetracker/contents/attack/DamageModifier; -> static neotinkers/legacy/compat/l2/LegacyAttackCache addExtra
+override dev/xkmc/l2damagetracker/contents/attack/AttackListener onHurt (Ldev/xkmc/l2damagetracker/contents/attack/AttackCache;Lnet/minecraft/world/item/ItemStack;)V -> onHurt (Ldev/xkmc/l2damagetracker/contents/attack/DamageData$Offence;)V args $0:neotinkers/legacy/compat/l2/LegacyAttackCache.offence,$0:neotinkers/legacy/compat/l2/LegacyAttackCache.offenceWeapon
+override dev/xkmc/l2damagetracker/contents/attack/AttackListener onDamage (Ldev/xkmc/l2damagetracker/contents/attack/AttackCache;Lnet/minecraft/world/item/ItemStack;)V -> onDamage (Ldev/xkmc/l2damagetracker/contents/attack/DamageData$Defence;)V args $0:neotinkers/legacy/compat/l2/LegacyAttackCache.defence,$0:neotinkers/legacy/compat/l2/LegacyAttackCache.defenceWeapon
+# golem modifier hooks take the damage data view of their stage instead of the attack cache or a Forge event
+override dev/xkmc/modulargolems/content/modifier/base/GolemModifier onDamageMax (Ldev/xkmc/l2damagetracker/contents/attack/AttackCache;Ldev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity;I)V -> postDamaged (Ldev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity;Ldev/xkmc/l2damagetracker/contents/attack/DamageData$DefenceMax;I)V args $1:neotinkers/legacy/compat/l2/LegacyAttackCache.defenceMax,$0,$2
+override dev/xkmc/modulargolems/content/modifier/base/GolemModifier onHurtTarget (Ldev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity;Lnet/minecraftforge/event/entity/living/LivingHurtEvent;I)V -> onHurtTarget (Ldev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity;Ldev/xkmc/l2damagetracker/contents/attack/DamageData$Offence;I)V args $0,$1:neotinkers/legacy/compat/l2/LegacyAttackCache.hurtEvent,$2
+# Modular Golems 3 types these as L2 Core simple entries; 1.20.1 code reads the Registrate entry inside
+field dev/xkmc/modulargolems/init/registrate/GolemTypes DYNAMIC_REDUCTION Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields dynamicReduction
+field dev/xkmc/modulargolems/init/registrate/GolemTypes GOLEM_REGEN Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields golemRegen
+field dev/xkmc/modulargolems/init/registrate/GolemTypes GOLEM_SIZE Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields golemSize
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_HEALTH Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statHealth
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_ATTACK Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statAttack
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_REGEN Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statRegen
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_SWEEP Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statSweep
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_ARMOR Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statArmor
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_TOUGH Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statTough
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_SPEED Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statSpeed
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_JUMP Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statJump
+field dev/xkmc/modulargolems/init/registrate/GolemTypes STAT_RANGE Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields statRange
+field dev/xkmc/modulargolems/init/registrate/GolemItems GOLEMS Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields tabGolems
+field dev/xkmc/modulargolems/init/registrate/GolemItems ITEMS Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields tabItems
+field dev/xkmc/modulargolems/init/registrate/GolemItems UPGRADES Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields tabUpgrades
+field dev/xkmc/modulargolems/init/registrate/GolemModifiers FIRE_IMMUNE Lcom/tterrag/registrate/util/entry/RegistryEntry; -> static neotinkers/legacy/compat/l2/ModularGolemsFields fireImmune
+# golem upgrades are an upgrade record (items and extra slots) instead of a list of items
+override dev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity onCreate (Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/UUID;)V -> onCreate (Ljava/util/ArrayList;Ldev/xkmc/modulargolems/content/item/data/GolemUpgrade;Ljava/util/UUID;)V args $0,$1:neotinkers/legacy/compat/l2/ModularGolemsCompat.upgradeItems,$2 superargs $0,$1:neotinkers/legacy/compat/l2/ModularGolemsCompat.toUpgrade,$2
+method dev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity getUpgrades ()Ljava/util/ArrayList; -> static neotinkers/legacy/compat/l2/ModularGolemsCompat getUpgrades (Ljava/lang/Object;)Ljava/util/ArrayList;
+method dev/xkmc/modulargolems/content/entity/common/AbstractGolemEntity updateAttributes (Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/UUID;)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat updateAttributes (Ljava/lang/Object;Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/UUID;)V
+method dev/xkmc/modulargolems/content/item/golem/GolemHolder getRemaining (Ljava/util/ArrayList;Ljava/util/ArrayList;)I -> static neotinkers/legacy/compat/l2/ModularGolemsCompat getRemaining (Ljava/lang/Object;Ljava/util/ArrayList;Ljava/util/ArrayList;)I
+# registration: golem holders take an L2 value, registry instances a registry, the equip trigger is an L2 value
+new dev/xkmc/modulargolems/content/item/golem/GolemHolder (Lnet/minecraft/world/item/Item$Properties;Lcom/tterrag/registrate/util/entry/RegistryEntry;)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat golemHolder
+new dev/xkmc/l2library/base/L2Registrate$RegistryInstance (Ljava/util/function/Supplier;Lnet/minecraft/resources/ResourceKey;)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat registryInstance
+# golem stat types take a supplier of the attribute's holder (same erased constructor)
+new dev/xkmc/modulargolems/content/core/GolemStatType (Ljava/util/function/Supplier;Ldev/xkmc/modulargolems/content/core/GolemStatType$Kind;Ldev/xkmc/modulargolems/content/core/StatFilterType;)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat statType
+new dev/xkmc/modulargolems/content/core/GolemStatType (Ljava/util/function/Supplier;Ldev/xkmc/modulargolems/content/core/GolemStatType$Kind;Ldev/xkmc/modulargolems/content/core/StatFilterType;Z)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat statType
+field dev/xkmc/modulargolems/init/advancement/GolemTriggers EQUIP Ldev/xkmc/modulargolems/init/advancement/GolemEquipTrigger; -> static neotinkers/legacy/compat/l2/ModularGolemsCompat equipTrigger
+# golem equipment: modifiers go to a consumer, the per slot ids of Modular Golems 2 come from the runtime, dog armor is wolf armor
+method dev/xkmc/modulargolems/content/item/equipments/IGolemEquipmentItem getGolemModifiers (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap; -> static neotinkers/legacy/compat/l2/ModularGolemsCompat getGolemModifiers (Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
+field dev/xkmc/modulargolems/content/item/equipments/GolemEquipmentItem UUID Ljava/util/EnumMap; -> static neotinkers/legacy/compat/l2/ModularGolemsCompat equipmentUuids
+implement dev/xkmc/modulargolems/content/item/equipments/GolemEquipmentItem forEachModifier (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/BiConsumer;)V -> static neotinkers/legacy/compat/l2/ModularGolemsCompat forEachModifier if getGolemModifiers (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap; (Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/BiConsumer;)V
+superctor dev/xkmc/modulargolems/content/item/equipments/GolemEquipmentItem (Lnet/minecraft/world/item/Item$Properties;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/Supplier;Ljava/util/function/Consumer;)V -> (Lnet/minecraft/world/item/Item$Properties;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/Supplier;Ljava/util/function/Consumer;)V ops conv:neotinkers/legacy/compat/l2/ModularGolemsCompat.equipArgs:(Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/Supplier;Ljava/util/function/Consumer;)Lneotinkers/legacy/compat/l2/ModularGolemsCompat$EquipArgs;,dup,conv:neotinkers/legacy/compat/l2/ModularGolemsCompat.equipSlot:(Lneotinkers/legacy/compat/l2/ModularGolemsCompat$EquipArgs;)Lnet/minecraft/world/entity/EquipmentSlot;,swap,dup,conv:neotinkers/legacy/compat/l2/ModularGolemsCompat.equipType:(Lneotinkers/legacy/compat/l2/ModularGolemsCompat$EquipArgs;)Ljava/util/function/Supplier;,swap,conv:neotinkers/legacy/compat/l2/ModularGolemsCompat.equipAttributes:(Lneotinkers/legacy/compat/l2/ModularGolemsCompat$EquipArgs;)Ljava/util/function/Consumer;
+type dev/xkmc/modulargolems/content/item/equipments/DogGolemArmorItem neotinkers/legacy/compat/l2/DogGolemArmorItem
+type dev/xkmc/modulargolems/content/item/equipments/DogGolemArmorSpecialRenderer neotinkers/legacy/compat/l2/DogGolemArmorSpecialRenderer
+superctor dev/xkmc/modulargolems/content/item/equipments/DogGolemArmorItem (Lnet/minecraft/world/item/Item$Properties;Lnet/minecraft/world/item/ArmorMaterial;IF)V -> (Lnet/minecraft/world/item/Item$Properties;Ljava/lang/Object;IF)V ops swap,swap
+# golem models draw with one packed color
+override dev/xkmc/modulargolems/content/entity/common/IGolemModel renderToBufferInternal (Ldev/xkmc/modulargolems/content/core/IGolemPart;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V -> renderToBufferInternal (Ldev/xkmc/modulargolems/content/core/IGolemPart;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V args $0,$1,$2,$3,$4,$5:neotinkers/legacy/mc/LegacyClient.red,$5:neotinkers/legacy/mc/LegacyClient.green,$5:neotinkers/legacy/mc/LegacyClient.blue,$5:neotinkers/legacy/mc/LegacyClient.alpha
+# Minecraft 1.20.1 calls of golem entities and their renderers
+method net/minecraft/world/item/ItemStack canEquip (Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z -> canEquip (Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/LivingEntity;)Z
+method net/minecraft/util/random/WeightedEntry$Wrapper getData ()Ljava/lang/Object; -> data
+method net/minecraft/commands/arguments/item/ItemParser parseForItem (Lnet/minecraft/core/HolderLookup;Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/commands/arguments/item/ItemParser$ItemResult; -> static neotinkers/legacy/mc/LegacyCommands parseForItem
+method net/minecraft/nbt/NbtUtils readGameProfile (Lnet/minecraft/nbt/CompoundTag;)Lcom/mojang/authlib/GameProfile; -> static neotinkers/legacy/mc/client/LegacyArmorRender readGameProfile
+method net/minecraft/client/renderer/blockentity/SkullBlockRenderer getRenderType (Lnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType; -> static neotinkers/legacy/mc/client/LegacyArmorRender getRenderType
+method net/minecraft/client/renderer/entity/ItemRenderer getArmorFoilBuffer (Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/RenderType;ZZ)Lcom/mojang/blaze3d/vertex/VertexConsumer; -> static neotinkers/legacy/mc/client/LegacyArmorRender getArmorFoilBuffer
+method net/minecraftforge/client/ForgeHooksClient getArmorTexture (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String; -> static neotinkers/legacy/mc/client/LegacyArmorRender getArmorTexture
+type net/minecraft/world/item/DyeableLeatherItem neotinkers/legacy/mc/LegacyDyeableLeatherItem
+method net/minecraft/world/item/DyeColor getTextureDiffuseColors ()[F -> static neotinkers/legacy/mc/client/LegacyArmorRender getTextureDiffuseColors
+# Extended Tinker's golem armor renderers: dog armor is drawn on the wolf armor model; the equipment menu's slot choice is
+# the equip event of Modular Golems 3 and its metal golem interaction moved up to every golem (the runtime answers both
+# for Tinkers' golem weapons and dog armor of 1.20.1 addons)
+field dev/xkmc/modulargolems/content/client/armor/GolemEquipmentModels DOG_ARMOR Lnet/minecraft/client/model/geom/ModelLayerLocation; -> static neotinkers/legacy/compat/l2/ModularGolemsClient dogArmorLayer
+method dev/xkmc/modulargolems/content/entity/dog/DogGolemModel copyFrom (Ldev/xkmc/modulargolems/content/entity/dog/DogGolemModel;)V -> static neotinkers/legacy/compat/l2/ModularGolemsClient copyFrom
+dropinject dev/xkmc/modulargolems/content/menu/equipment/EquipmentsMenu getSlotForItem
+dropinject dev/xkmc/modulargolems/content/entity/metalgolem/MetalGolemEntity mobInteractImpl
+method dev/xkmc/modulargolems/content/entity/dog/DogGolemEntity getItemBySlot (Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack; -> static neotinkers/legacy/compat/l2/ModularGolemsCompat dogItemBySlot (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;
+# melee enchantment effects and eye height overrides of 1.20.1 entities (both moved out of Entity in 1.21.1)
+unfinal net/minecraft/world/entity/Entity doEnchantDamageEffects (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V -> neotinkers/legacy/mc/LegacyEnchantDamageEffects neotinkers$doEnchantDamageEffects super neotinkers/legacy/mc/LegacyEntity superDoEnchantDamageEffects
+method net/minecraft/world/entity/Entity doEnchantDamageEffects (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V -> static neotinkers/legacy/mc/LegacyEntity doEnchantDamageEffects
+unfinal net/minecraft/world/entity/Entity getStandingEyeHeight (Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F -> neotinkers/legacy/mc/LegacyEyeHeight neotinkers$getStandingEyeHeight super neotinkers/legacy/mc/LegacyEntity superStandingEyeHeight

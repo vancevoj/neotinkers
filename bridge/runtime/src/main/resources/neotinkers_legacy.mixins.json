@@ -6,6 +6,7 @@
   "mixins": [
     "AreaEffectCloudAccess",
     "ArrowDispenserMixin",
+    "EnchantmentHelperMixin",
     "InventoryTickMixin",
     "LivingEntityDimensionsMixin",
     "LivingEntityEffectsMixin",
@@ -15,6 +16,7 @@
   ],
   "client": [
     "AbstractWidgetMixin",
+    "DogArmorLayerMixin",
     "DragonArmorTextureMixin",
     "UniformMixin"
   ],

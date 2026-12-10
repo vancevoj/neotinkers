@@ -5,6 +5,7 @@ import neotinkers.legacy.forge.common.util.LazyOptional;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,6 +59,9 @@ public final class LegacyCapabilities {
             }
         }
     };
+    /** The Forge capabilities an entity override can answer through NeoForge (sided entity capabilities). */
+    private static final List<Capability<?>> ENTITY_CAPABILITIES = List.of(ForgeCapabilities.ITEM_HANDLER, ForgeCapabilities.FLUID_HANDLER,
+            ForgeCapabilities.ENERGY);
     /** Guards against a block entity override that asks the level for its own capability. */
     private static final ThreadLocal<Boolean> IN_OVERRIDE = ThreadLocal.withInitial(() -> false);
 
@@ -134,6 +138,45 @@ public final class LegacyCapabilities {
                 registerOverride(event, type, cap);
             }
         }
+        // entities of addons answer through their Forge style override too (Tinkers Golem's slime golem tank); for an entity
+        // class without one the provider gives nothing, so other providers of the type are unaffected
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            for (Capability<?> cap : ENTITY_CAPABILITIES) {
+                if (cap.entitySided != null) {
+                    registerEntityOverride(event, type, cap);
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T, E extends Entity> void registerEntityOverride(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event,
+                                                                     EntityType<?> type, Capability<T> cap) {
+        event.registerEntity(cap.entitySided, (EntityType<E>) type, (entity, side) -> fromEntityOverride(entity, cap, side));
+    }
+
+    /** The value of an addon entity's Forge style override, or null when it has none or answers empty. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private static <T> T fromEntityOverride(Entity entity, Capability<T> cap, @Nullable Direction side) {
+        MethodHandle override = LEGACY_OVERRIDE.get(entity.getClass()).orElse(null);
+        if (override == null || IN_OVERRIDE.get()) {
+            return null;
+        }
+        IN_OVERRIDE.set(true);
+        try {
+            return ((LazyOptional<T>) override.invoke(entity, cap, side)).resolve().orElse(null);
+        } catch (Throwable t) {
+            LegacyRuntime.LOG.error("Capability override of {} failed", entity.getClass().getName(), t);
+            return null;
+        } finally {
+            IN_OVERRIDE.set(false);
+        }
+    }
+
+    /** {@code super.getCapability(cap, side)} from an entity override: the entity classes above have no Forge override any more */
+    public static <T> LazyOptional<T> superGetCapability(Entity entity, Capability<T> cap, @Nullable Direction side) {
+        return LazyOptional.empty();
     }
 
     @SuppressWarnings("unchecked")
