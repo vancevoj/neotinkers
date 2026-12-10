@@ -119,7 +119,28 @@ final class JsonRules {
         m.put("irons_spellbooks:arcane_salvage", "irons_spellbooks:mithril_ingot");
         // and its arcane debris ore is mithril ore
         m.put("irons_spellbooks:arcane_debris", "irons_spellbooks:mithril_ore");
+        // Regions Unexplored for 1.21.1 replaced mauve wood with wisteria wood
+        m.put("regions_unexplored:mauve_planks", "regions_unexplored:wisteria_planks");
         return Map.copyOf(m);
+    }
+
+    /** Item tags renamed by mods for 1.21.1 (without the #) */
+    static final Map<String, String> TAG_RENAMES = Map.of(
+            // Regions Unexplored: mauve wood became wisteria wood, and the magnolia log item tag lost its _item suffix
+            "regions_unexplored:mauve_logs", "regions_unexplored:wisteria_logs",
+            "regions_unexplored:magnolia_logs_item", "regions_unexplored:magnolia_logs");
+
+    /** Block textures renamed by mods for 1.21.1, as written in asset JSON (material render info palettes) */
+    static final Map<String, String> TEXTURE_RENAMES = Map.of(
+            "regions_unexplored:block/alpha_oak_planks", "regions_unexplored:block/alpha_planks");
+
+    /** Asset JSON (not a model) with renamed textures replaced, or null when nothing was renamed */
+    static String renameTextures(String json) {
+        String out = json;
+        for (Map.Entry<String, String> e : TEXTURE_RENAMES.entrySet()) {
+            out = out.replace("\"" + e.getKey() + "\"", "\"" + e.getValue() + "\"");
+        }
+        return out.equals(json) ? null : out;
     }
 
     /** Recipe types whose result is a vanilla ItemStack ({@code id} instead of {@code item} since 1.20.5). */
@@ -914,6 +935,10 @@ final class JsonRules {
             ctx.changed = true;
             return id;
         }
+        if (s.startsWith("#") && TAG_RENAMES.containsKey(s.substring(1))) {
+            ctx.changed = true;
+            return "#" + TAG_RENAMES.get(s.substring(1));
+        }
         return null;
     }
 
@@ -942,6 +967,9 @@ final class JsonRules {
         }
         if (key.equals("rarity") && RARITY_RENAMES.containsKey(s)) {
             return RARITY_RENAMES.get(s);
+        }
+        if (key.toLowerCase(java.util.Locale.ROOT).contains("tag") && TAG_RENAMES.containsKey(s)) {
+            return TAG_RENAMES.get(s);
         }
         String id = ID_RENAMES.get(s);
         if (id != null && (key.equals("item") || key.equals("id") || key.equals("block") || key.equals("name") || key.equals("result")
