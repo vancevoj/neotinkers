@@ -87,6 +87,22 @@ class DataTranslatorTest {
     }
 
     @Test
+    void constructsCastingIronsSpellsNames() {
+        // Construct's Casting: arcane debris is mithril ore on 1.21.1, the cinderous rarity is an enum extension with a new name
+        DataTranslator.Result r = run(
+                "data/constructs_casting/recipes/smeltery/melting/metal/arcane_salvage/ore.json", """
+                {"type":"tconstruct:melting","ingredient":{"item":"irons_spellbooks:arcane_debris"},
+                 "result":{"amount":60,"fluid":"constructs_casting:molten_mithril"},"temperature":1175,"time":40}""");
+        JsonObject recipe = json(r, "data/constructs_casting/recipe/smeltery/melting/metal/arcane_salvage/ore.json");
+        assertEquals("irons_spellbooks:mithril_ore", recipe.getAsJsonObject("ingredient").get("item").getAsString());
+        DataTranslator.Result m = run(
+                "data/constructs_casting/tinkering/modifiers/combustive.json", """
+                {"level_display":"tconstruct:default","modules":[{"type":"tconstruct:rarity","rarity":"irons_spellbooks_cinderous"}]}""");
+        JsonObject modifier = json(m, "data/constructs_casting/tinkering/modifiers/combustive.json");
+        assertEquals("irons_spellbooks_rarity_cinderous", modifier.getAsJsonArray("modules").get(0).getAsJsonObject().get("rarity").getAsString());
+    }
+
+    @Test
     void recipeRules() {
         DataTranslator.Result r = run(
                 "data/x/recipes/cast.json", """

@@ -100,6 +100,19 @@ public final class Curios {
         }
     }
 
+    /**
+     * {@code stacksHandler.removeModifier(uuid)}: by id in Curios 9. The modifier was made from the same UUID through the
+     * 1.20.1 {@code AttributeModifier} constructor, which names it {@link neotinkers.legacy.mc.LegacyAttributes#id(UUID)}.
+     */
+    public static void removeStacksModifier(Object stacksHandler, UUID uuid) {
+        try {
+            stacksHandler.getClass().getMethod("removeModifier", net.minecraft.resources.ResourceLocation.class)
+                    .invoke(stacksHandler, neotinkers.legacy.mc.LegacyAttributes.id(uuid));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Curios stacks handler has no removeModifier(ResourceLocation)", e);
+        }
+    }
+
     /** {@code handler.removeSlotModifier(slot, uuid)}: by id in Curios 9 */
     public static void removeSlotModifier(Object handler, String slot, UUID uuid) {
         try {

@@ -27,6 +27,16 @@ import java.util.UUID;
 
 /** The few places where the Neo Tinkers' API differs from Tinkers' Construct 3 for 1.20.1. */
 public final class LegacyTinkers {
+    /** 1.20.1 {@code AttributesModifierHook.HELD_ARMOR_UUID}: one UUID per hand, the values Tinkers' Construct 1.20.1 used */
+    private static final java.util.UUID[] HELD_ARMOR_UUID = {
+            java.util.UUID.fromString("00a1a5fe-43b5-4849-8660-de9aa497736a"),
+            java.util.UUID.fromString("6776fd7e-4b22-4cdf-a0bc-bb8d2ad1f0bf")};
+
+    /** {@code AttributesModifierHook.HELD_ARMOR_UUID}, gone in 1.21.1 where modifiers are named by id (a copy each call) */
+    public static java.util.UUID[] heldArmorUuid() {
+        return HELD_ARMOR_UUID.clone();
+    }
+
     /** Tinkers' entity modifier data, a data attachment in Neo Tinkers', reached the way 1.20.1 code asks for it. */
     private static final Capability<TinkerDataCapability.Holder> TINKER_DATA = Capability.forEntity("tconstruct:modifier_data",
             entity -> entity instanceof LivingEntity living ? TinkerDataCapability.getData(living) : null);

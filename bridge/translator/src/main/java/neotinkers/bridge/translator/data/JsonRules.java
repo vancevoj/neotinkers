@@ -92,6 +92,8 @@ final class JsonRules {
 
     /** Ids renamed between 1.20.1 and 1.21.1: vanilla, Forge, and mods whose 1.21.1 version renamed content. */
     static final Map<String, String> ID_RENAMES = idRenames();
+    /** Rarities other mods add, by their 1.20.1 Forge enum name and their 1.21.1 NeoForge enum extension name (lower case) */
+    static final Map<String, String> RARITY_RENAMES = Map.of("irons_spellbooks_cinderous", "irons_spellbooks_rarity_cinderous");
 
     private static Map<String, String> idRenames() {
         Map<String, String> m = new java.util.HashMap<>(Map.of(
@@ -115,6 +117,8 @@ final class JsonRules {
         // Iron's Spells 'n Spellbooks for 1.21.1 replaced arcane salvage with mithril: its own recipes take
         // #irons_spellbooks:mithril_material (the mithril ingot) where arcane salvage used to go
         m.put("irons_spellbooks:arcane_salvage", "irons_spellbooks:mithril_ingot");
+        // and its arcane debris ore is mithril ore
+        m.put("irons_spellbooks:arcane_debris", "irons_spellbooks:mithril_ore");
         return Map.copyOf(m);
     }
 
@@ -935,6 +939,9 @@ final class JsonRules {
         }
         if (key.equals("attribute") && ATTRIBUTE_RENAMES.containsKey(s)) {
             return ATTRIBUTE_RENAMES.get(s);
+        }
+        if (key.equals("rarity") && RARITY_RENAMES.containsKey(s)) {
+            return RARITY_RENAMES.get(s);
         }
         String id = ID_RENAMES.get(s);
         if (id != null && (key.equals("item") || key.equals("id") || key.equals("block") || key.equals("name") || key.equals("result")

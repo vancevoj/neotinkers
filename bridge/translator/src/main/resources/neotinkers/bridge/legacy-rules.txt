@@ -503,6 +503,15 @@ moved com/github/alexthe666/iceandfire/ com/iafenvoy/iceandfire/IceAndFire
 method io/redspace/ironsspellbooks/setup/PacketDistributor sendToPlayer (Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Object;)V -> static neotinkers/legacy/compat/IronsSpells sendToPlayer
 # the staff arm pose is a NeoForge enum extension in 1.21.1
 field io/redspace/ironsspellbooks/render/StaffArmPose STAFF_ARM_POS Lnet/minecraft/client/model/HumanoidModel$ArmPose; -> static neotinkers/legacy/compat/IronsSpellsClient staffArmPose
+# Construct's Casting: its spell school (attributes and sound became holders), the cinderous rarity (an enum extension now)
+new io/redspace/ironsspellbooks/api/spells/SchoolType (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/tags/TagKey;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Lnet/minecraft/resources/ResourceKey;ZZ)V -> static neotinkers/legacy/compat/IronsSpells schoolType
+field io/redspace/ironsspellbooks/render/CinderousRarity CINDEROUS_RARITY Lnet/minecraft/world/item/Rarity; -> static neotinkers/legacy/compat/IronsSpells cinderousRarity
+field io/redspace/ironsspellbooks/api/registry/SchoolRegistry REGISTRY Ljava/util/function/Supplier; -> static neotinkers/legacy/compat/IronsSpells schoolRegistry
+method io/redspace/ironsspellbooks/item/InkItem fluid ()Ljava/util/function/Supplier; -> static neotinkers/legacy/compat/IronsSpells inkFluid (Ljava/lang/Object;)Ljava/util/function/Supplier;
+# Tinkers' held armor modifier UUIDs (modifiers are named by id in 1.21.1, the bridge turns these UUIDs into ids)
+field slimeknights/tconstruct/library/modifiers/hook/behavior/AttributesModifierHook HELD_ARMOR_UUID [Ljava/util/UUID; -> static neotinkers/legacy/tinkers/LegacyTinkers heldArmorUuid
+# Curios 9 removes stack modifiers by id
+method top/theillusivec4/curios/api/type/inventory/ICurioStacksHandler removeModifier (Ljava/util/UUID;)V -> static neotinkers/legacy/compat/Curios removeStacksModifier (Ljava/lang/Object;Ljava/util/UUID;)V
 
 # --- JEI (Forge 1.20.1 API -> NeoForge 1.21.1 API) ---
 type mezz/jei/api/forge/                                   mezz/jei/api/neoforge/
