@@ -28,6 +28,14 @@ public final class LegacyRuntime {
         if (net.neoforged.fml.ModList.get().isLoaded("epicfight")) {
             neotinkers.legacy.compat.epicfight.EpicFightLegacy.init(modBus);
         }
+        // L2 Library 2 entity capabilities of 1.20.1 addons are L2 Core 3 attachments (Tinkers Golem)
+        if (net.neoforged.fml.ModList.get().isLoaded("l2core")) {
+            neotinkers.legacy.compat.l2.L2Capabilities.init(modBus);
+        }
+        // golem types of 1.20.1 addons get equipment slots, their dog armor goes on dog golems (Modular Golems 3 rules)
+        if (net.neoforged.fml.ModList.get().isLoaded("modulargolems")) {
+            neotinkers.legacy.compat.l2.LegacyGolems.init();
+        }
         if (net.neoforged.fml.ModList.get().isLoaded("jsonthings")) {
             neotinkers.legacy.compat.jsonmore.JsonMoreTinkers.init(modBus);
         }

@@ -461,9 +461,55 @@ public final class LegacyRewriter {
                 Handle r = rewriteHandle(h);
                 if (r != h) {
                     indy.bsmArgs[i] = r;
+                    if (i == 1 && h.getTag() != Opcodes.H_INVOKESTATIC && r.getTag() == Opcodes.H_INVOKESTATIC) {
+                        capturedReceiver(c, indy, r);
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * A bound method reference whose method became a static helper ({@code config::get} on a {@code DoubleValue}, the helper
+     * takes any {@code ConfigValue}): the lambda factory wants the captured receiver of exactly the helper's parameter type,
+     * so the reference is built on a generated method taking the captured type that calls the helper.
+     */
+    private void capturedReceiver(ClassNode c, InvokeDynamicInsnNode indy, Handle helper) {
+        if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) {
+            return;
+        }
+        Type[] captured = Type.getMethodType(indy.desc).getArgumentTypes();
+        Type[] params = Type.getArgumentTypes(helper.getDesc());
+        if (captured.length == 0 || captured.length > params.length) {
+            return;
+        }
+        boolean differs = false;
+        for (int i = 0; i < captured.length; i++) {
+            if (!captured[i].equals(params[i])) {
+                if (captured[i].getSort() < Type.ARRAY || params[i].getSort() < Type.ARRAY) {
+                    return;
+                }
+                differs = true;
+            }
+        }
+        if (!differs) {
+            return;
+        }
+        Type[] args = params.clone();
+        System.arraycopy(captured, 0, args, 0, captured.length);
+        Type ret = Type.getReturnType(helper.getDesc());
+        MethodNode syn = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC,
+                "lambda$neotinkersRef$" + (samCounter++), Type.getMethodDescriptor(ret, args), null, null);
+        int slot = 0;
+        for (Type t : args) {
+            syn.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        syn.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.getOwner(), helper.getName(), helper.getDesc(), helper.isInterface()));
+        syn.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        c.methods.add(syn);
+        indy.bsmArgs[1] = new Handle(Opcodes.H_INVOKESTATIC, c.name, syn.name, syn.desc, (c.access & Opcodes.ACC_INTERFACE) != 0);
+        count("method reference with a captured receiver adapted");
     }
 
     /**

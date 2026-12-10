@@ -150,7 +150,9 @@ final class JsonRules {
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
             "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material",
             "farmersdelight:cooking", "create:mechanical_crafting", "jsonmore:shaped_consuming", "jsonmore:shapeless_consuming",
-            "iceandfire:dragonforge");
+            "iceandfire:dragonforge",
+            // Modular Golems golem holder recipes (Tinkers Golem)
+            "modulargolems:golem_assemble", "modulargolems:golem_replace_part", "modulargolems:golem_add_slot");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
@@ -191,6 +193,7 @@ final class JsonRules {
                 iceAndFireDragonForge(o, ctx);
                 farmersDelightCutting(o, ctx);
                 createRecipe(o, ctx);
+                golemPartMaterial(o, ctx);
             }
             if (ctx.category == Category.ADVANCEMENT) {
                 advancement(o, ctx);
@@ -407,6 +410,36 @@ final class JsonRules {
      * {@code farmersdelight:tool_action}; 1.21.1 results wrap the stack, {@code [{item: {id, count}, chance}]}, and the
      * tool is an {@code farmersdelight:item_ability}.
      */
+    /**
+     * Modular Golems 2 kept a golem part's material in its NBT ({@code golem_material}); Modular Golems 3 keeps it in a data
+     * component. Item outputs of Tinkers' recipes that stay in the 1.20.1 {@code item}/{@code nbt} form (Tinkers Golem's cast
+     * slime golem cores) carry the material as that component next to the NBT, which Neo Mantle reads.
+     */
+    private static void golemPartMaterial(JsonElement e, Ctx ctx) {
+        if (e instanceof JsonArray a) {
+            for (JsonElement x : a) {
+                golemPartMaterial(x, ctx);
+            }
+            return;
+        }
+        if (!(e instanceof JsonObject o)) {
+            return;
+        }
+        if (Json.isString(o.get("item")) && o.get("nbt") instanceof JsonObject nbt && nbt.has("golem_material")) {
+            JsonObject comps = o.get("components") instanceof JsonObject c ? c : new JsonObject();
+            comps.add("modulargolems:part_material", nbt.remove("golem_material"));
+            o.add("components", comps);
+            if (nbt.isEmpty()) {
+                o.remove("nbt");
+            }
+            ctx.changed = true;
+            return;
+        }
+        for (Map.Entry<String, JsonElement> x : o.entrySet()) {
+            golemPartMaterial(x.getValue(), ctx);
+        }
+    }
+
     private static void farmersDelightCutting(JsonObject o, Ctx ctx) {
         // cooking pot: the container (a bowl) is an item stack
         if ("farmersdelight:cooking".equals(Json.str(o, "type")) && o.has("container") && o.get("container").isJsonObject()) {
@@ -572,6 +605,8 @@ final class JsonRules {
                 case "Unbreakable" -> comps.add("minecraft:unbreakable", new JsonObject());
                 case "CustomModelData" -> comps.add("minecraft:custom_model_data", v);
                 case "RepairCost" -> comps.add("minecraft:repair_cost", v);
+                // Modular Golems 2 golem part material (Tinkers Golem's cast slime golem cores): a data component in Modular Golems 3
+                case "golem_material" -> comps.add("modulargolems:part_material", v);
                 default -> {
                     if (k.startsWith("tic_")) {
                         boolean defaultBroken = k.equals("tic_broken") && v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber() && v.getAsInt() == 0;

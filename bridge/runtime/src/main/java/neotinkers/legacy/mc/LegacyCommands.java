@@ -60,4 +60,16 @@ public final class LegacyCommands {
     public static String formatTickDuration(int ticks) {
         return net.minecraft.util.StringUtil.formatTickDuration(ticks, 20.0F);
     }
+
+    /**
+     * {@code ItemParser.parseForItem(lookup, reader)}: 1.21.1 parses items (with components) through an item parser over the
+     * registries.
+     */
+    public static net.minecraft.commands.arguments.item.ItemParser.ItemResult parseForItem(net.minecraft.core.HolderLookup<?> lookup,
+                                                                                          com.mojang.brigadier.StringReader reader)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.core.HolderLookup.Provider registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(
+                net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        return new net.minecraft.commands.arguments.item.ItemParser(registries).parse(reader);
+    }
 }
