@@ -494,6 +494,38 @@ type com/github/alexthe666/iceandfire/misc/IafDamageRegistry$CustomEntityDamageS
 type com/github/alexthe666/iceandfire/misc/IafDamageRegistry$CustomIndirectEntityDamageSource com/iafenvoy/iceandfire/registry/IafDamageTypes$CustomIndirectEntityDamageSource
 type com/github/alexthe666/iceandfire/datagen/tags/IafEntityTags       com/iafenvoy/iceandfire/registry/tag/IafEntityTags
 method com/github/alexthe666/iceandfire/entity/util/DragonUtils isAlive (Lnet/minecraft/world/entity/LivingEntity;)Z -> com/iafenvoy/iceandfire/entity/util/dragon/DragonUtils isAlive (Lnet/minecraft/world/entity/LivingEntity;)Z
+# Extended Tinker's dragon armor: Community Edition's dragon armor item. Its armor types are records with the same names
+# (the dragonsteels are DRAGON_STEEL_*) and its parts an enum in the old slot order (0 head, 1 neck, 2 body, 3 tail).
+# Its type field is final: an addon setting it changes nothing, dragons draw Tinkers armor by its material
+# (runtime DragonArmorTextureMixin).
+type com/github/alexthe666/iceandfire/item/ItemDragonArmor             com/iafenvoy/iceandfire/item/DragonArmorItem
+type com/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType com/iafenvoy/iceandfire/data/DragonArmorMaterial
+field com/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType FIRE * -> DRAGON_STEEL_FIRE
+field com/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType ICE * -> DRAGON_STEEL_ICE
+field com/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType LIGHTNING * -> DRAGON_STEEL_LIGHTNING
+superctor com/github/alexthe666/iceandfire/item/ItemDragonArmor (Lcom/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType;I)V -> (Lcom/iafenvoy/iceandfire/data/DragonArmorMaterial;Lcom/iafenvoy/iceandfire/data/DragonArmorPart;)V ops conv:neotinkers/legacy/compat/iceandfire/DragonArmor.part:(I)Lcom/iafenvoy/iceandfire/data/DragonArmorPart;
+field com/github/alexthe666/iceandfire/item/ItemDragonArmor type Lcom/github/alexthe666/iceandfire/item/ItemDragonArmor$DragonArmorType; -> static neotinkers/legacy/compat/iceandfire/DragonArmor type
+field com/github/alexthe666/iceandfire/item/ItemDragonArmor dragonSlot I -> static neotinkers/legacy/compat/iceandfire/DragonArmor dragonSlot
+# Extended Tinker's mixins into dragons (armor durability) and hippocampi (Tinkers horse armor): Community Edition's
+# entities, model and saddle layer; a mixin's copies of the dragon's interfaces map to Community Edition's
+type com/github/alexthe666/iceandfire/entity/EntityDragonBase          com/iafenvoy/iceandfire/entity/DragonBaseEntity
+type com/github/alexthe666/iceandfire/entity/EntityHippocampus         com/iafenvoy/iceandfire/entity/HippocampusEntity
+method com/github/alexthe666/iceandfire/entity/EntityHippocampus getArmor ()I -> getArmorTier
+type com/github/alexthe666/iceandfire/client/model/ModelHippocampus    com/iafenvoy/iceandfire/render/model/HippocampusModel
+type com/github/alexthe666/iceandfire/client/render/entity/RenderHippocampus$LayerHippocampusSaddle com/iafenvoy/iceandfire/render/entity/HippocampusEntityRenderer$LayerHippocampusSaddle
+type com/github/alexthe666/iceandfire/pathfinding/raycoms/IPassabilityNavigator com/iafenvoy/uranus/object/entity/pathfinding/raycoms/IPassabilityNavigator
+type com/github/alexthe666/iceandfire/pathfinding/raycoms/pathjobs/ICustomSizeNavigator com/iafenvoy/uranus/object/entity/pathfinding/raycoms/pathjobs/ICustomSizeNavigator
+type com/github/alexthe666/iceandfire/entity/util/ISyncMount           com/iafenvoy/iceandfire/entity/util/ISyncMount
+type com/github/alexthe666/iceandfire/entity/util/IFlyingMount         com/iafenvoy/iceandfire/entity/util/IFlyingMount
+type com/github/alexthe666/iceandfire/entity/util/IMultipartEntity     com/iafenvoy/iceandfire/entity/util/IMultipartEntity
+type com/github/alexthe666/iceandfire/entity/util/IDragonFlute         com/iafenvoy/iceandfire/entity/util/dragon/IDragonFlute
+type com/github/alexthe666/iceandfire/entity/util/IDeadMob             com/iafenvoy/iceandfire/entity/util/IDeadMob
+type com/github/alexthe666/iceandfire/entity/util/IVillagerFear        com/iafenvoy/iceandfire/entity/util/IVillagerFear
+type com/github/alexthe666/iceandfire/entity/util/IAnimalFear          com/iafenvoy/iceandfire/entity/util/IAnimalFear
+type com/github/alexthe666/iceandfire/entity/util/IHasCustomizableAttributes com/iafenvoy/iceandfire/entity/util/IHasCustomizableAttributes
+type com/github/alexthe666/iceandfire/entity/util/ICustomMoveController com/iafenvoy/iceandfire/entity/util/ICustomMoveController
+# Extended Tinker's Magnetic Storm Surge (TCon Diadema) tags its lightning so Ice and Fire keeps the loot it hits
+field com/github/alexthe666/iceandfire/event/ServerEvents BOLT_DONT_DESTROY_LOOT Ljava/lang/String; -> com/iafenvoy/iceandfire/event/handler/ServerEvents BOLT_DONT_DESTROY_LOOT Ljava/lang/String;
 # anything else of Ice and Fire's that an addon uses is missing for good once Community Edition is installed: such an
 # addon is not loaded (with the reason) instead of crashing the game (Extended Tinker's dragon armor extends Ice and
 # Fire's own dragon armor item)

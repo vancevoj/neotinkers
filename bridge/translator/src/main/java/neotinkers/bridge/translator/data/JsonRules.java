@@ -149,7 +149,8 @@ final class JsonRules {
             "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
             "minecraft:smithing_transform", "mantle:crafting_shaped_retextured",
             "tconstruct:crafting_shaped_materials", "tconstruct:crafting_shapeless_materials", "tconstruct:crafting_shaped_material",
-            "farmersdelight:cooking", "create:mechanical_crafting", "jsonmore:shaped_consuming", "jsonmore:shapeless_consuming");
+            "farmersdelight:cooking", "create:mechanical_crafting", "jsonmore:shaped_consuming", "jsonmore:shapeless_consuming",
+            "iceandfire:dragonforge");
 
     /** Tinkers ingredients that nest the wrapped vanilla ingredient under {@code match} in 1.21. */
     static final Set<String> NESTED_MATCH_INGREDIENTS = Set.of("tconstruct:material", "tconstruct:no_container");
@@ -187,6 +188,7 @@ final class JsonRules {
             loadingConditions(o, ctx);
             if (ctx.category == Category.RECIPE) {
                 recipeResult(o, ctx);
+                iceAndFireDragonForge(o, ctx);
                 farmersDelightCutting(o, ctx);
                 createRecipe(o, ctx);
             }
@@ -378,6 +380,24 @@ final class JsonRules {
         JsonElement transitional = o.get("transitional_item");
         if (transitional != null && transitional.isJsonObject() && Json.isString(transitional.getAsJsonObject().get("item"))) {
             transitional.getAsJsonObject().add("id", transitional.getAsJsonObject().remove("item"));
+            ctx.changed = true;
+        }
+    }
+
+    /**
+     * Ice and Fire dragon forge recipes (Extended Tinker's dragon armor cores): Ice and Fire: Community Edition, the Ice and
+     * Fire of 1.21.1, names the fields {@code dragonType} and {@code cookTime}; the result is a 1.21 item stack (above).
+     */
+    private static void iceAndFireDragonForge(JsonObject o, Ctx ctx) {
+        if (!"iceandfire:dragonforge".equals(Json.str(o, "type"))) {
+            return;
+        }
+        if (o.has("dragon_type") && !o.has("dragonType")) {
+            renameKey(o, "dragon_type", "dragonType");
+            ctx.changed = true;
+        }
+        if (o.has("cook_time") && !o.has("cookTime")) {
+            renameKey(o, "cook_time", "cookTime");
             ctx.changed = true;
         }
     }

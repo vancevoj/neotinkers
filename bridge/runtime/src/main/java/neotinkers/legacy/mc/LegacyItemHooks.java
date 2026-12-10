@@ -157,10 +157,22 @@ public final class LegacyItemHooks {
         return out;
     }
 
+    /**
+     * A 1.20.1 enchantment map as 1.21.1 item enchantments. Addons often fill the map from a Neo Tinkers' helper, which on
+     * 1.21.1 keys it by enchantment holder (Extended Tinker's dragon armor): both kinds of key are read.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static ItemEnchantments toItemEnchantments(Map<Enchantment, Integer> map) {
         ItemEnchantments.Mutable out = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         if (map != null) {
-            map.forEach((enchantment, level) -> out.set(LegacyEnchantments.holder(enchantment), level));
+            for (Map.Entry entry : (java.util.Set<Map.Entry>) (java.util.Set) map.entrySet()) {
+                Object key = entry.getKey();
+                Holder<Enchantment> holder = key instanceof Holder<?> h ? (Holder<Enchantment>) h
+                        : key instanceof Enchantment e ? LegacyEnchantments.holder(e) : null;
+                if (holder != null && entry.getValue() instanceof Number level) {
+                    out.set(holder, level.intValue());
+                }
+            }
         }
         return out.toImmutable();
     }

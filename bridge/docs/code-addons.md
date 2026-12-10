@@ -109,7 +109,13 @@ declares itself are never rewritten.
   overrides the stack aware variant);
 * an `@Overwrite` of a changed hook keeps the old method and gets a bridge with the new
   signature (an `@Overwrite` itself only when the target declares the new hook);
-* `@Shadow` members follow the rename rules, with their uses inside the mixin.
+* `@Shadow` members follow the rename rules, with their uses inside the mixin; an abstract
+  shadow of a method the target no longer has at all is dropped when nothing in the mixin
+  calls it;
+* text targets (`@Mixin(targets = "...")`, for private classes) get the type renames;
+* interfaces a mixin repeats from its target (so it compiles) that no longer exist anywhere
+  are dropped; the target keeps the interfaces it has (Extended Tinker's dragon mixin next
+  to Ice and Fire: Community Edition).
 
 After translation every mixin is checked like Mixin will check it. A mixin that would
 still fail is a runtime issue, so the game never crashes on it.
