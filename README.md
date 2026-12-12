@@ -1,5 +1,7 @@
 ![Neo Tinkers'](.github/images/banner.png)
 
+[![Join the Neo Tinkers' Discord!](https://img.shields.io/badge/Join_the_Neo_Tinkers%27_Discord!-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/PTPBSCHBfZ)
+
 # Neo Tinkers'
 
 **Neo Tinkers'** is a faithful 1:1 **Minecraft NeoForge** version of **Tinkers' Construct 3**. It is an actively maintained project that always follows the latest Tinkers' Construct 3 release and keeps it up-to-date with the latest Minecraft versions!
