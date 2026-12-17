@@ -199,7 +199,7 @@ public class ToolsRecipeProvider extends BaseRecipeProvider implements IMaterial
       .pattern("c c")
       .define('c', travelersMaterial.apply(PlatingMaterialStats.HELMET.getId()))
       .define('l', cuirass)
-      .define('g', Tags.Items.GLASS_PANES_COLORLESS)
+      .define('g', Tags.BlockItems.GLASS_PANES_COLORLESS.item())
       .unlockedBy("has_item", has(Tags.Items.INGOTS_COPPER))
       .save(shapedMaterial, recipeKey(location(travelersFolder + "goggles")));
     ShapedRecipeBuilder.shaped(items, RecipeCategory.COMBAT, TinkerTools.travelersGear.get(ArmorType.CHESTPLATE))

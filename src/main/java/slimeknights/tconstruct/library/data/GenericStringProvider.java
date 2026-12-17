@@ -4,7 +4,6 @@ import com.google.common.hash.Hashing;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.util.Util;
 import net.minecraft.data.CachedOutput;
-import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.PackOutput.Target;
@@ -30,10 +29,6 @@ public abstract class GenericStringProvider implements DataProvider {
 
   public GenericStringProvider(PackOutput output, Target type, String folder, String extension) {
     this(output.createPathProvider(type, folder), folder, extension);
-  }
-
-  public GenericStringProvider(DataGenerator generator, Target type, String folder, String extension) {
-    this(generator.getPackOutput(), type, folder, extension);
   }
 
   /** Localizes the given resource to the folder */

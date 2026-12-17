@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClick
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import slimeknights.mantle.inventory.BaseContainerMenu;
+import slimeknights.mantle.inventory.ExtraDataMenuProvider;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerTags;
@@ -70,7 +71,7 @@ public class CommonsEvents {
             if (provider instanceof HeatingStructureBlockEntity structure) {
               HeatingStructureContainerMenu.open(serverPlayer, structure);
             } else {
-              serverPlayer.openMenu(provider, pos);
+              ExtraDataMenuProvider.openMenu(serverPlayer, provider, pos);
               if (player.containerMenu instanceof BaseContainerMenu<?> menu) {
                 menu.syncOnOpen(serverPlayer);
               }

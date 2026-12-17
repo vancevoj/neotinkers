@@ -152,9 +152,9 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
   /** Map of block tags to copy into item tags, filled in {@link #addTags(Provider)} */
   private final Map<TagKey<Block>,TagKey<Item>> tagsToCopy = new LinkedHashMap<>();
 
-  /** Create using {@code GatherDataEvent#createBlockAndItemTags(BlockTagProvider::new, ItemTagProvider::new)} so the block tags are available */
+  /** Create with the {@link net.minecraft.data.tags.TagsProvider#contentsGetter()} of the block tag provider so the block tags are available */
   public ItemTagProvider(PackOutput output, CompletableFuture<Provider> lookupProvider, CompletableFuture<TagLookup<Block>> blockTagProvider) {
-    super(output, BuiltInRegistries.ITEM, lookupProvider, TConstruct.MOD_ID);
+    super(output, BuiltInRegistries.ITEM, lookupProvider);
     this.blockTags = blockTagProvider;
   }
 
@@ -241,18 +241,18 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
     // tier 5
     addMetalTags(TinkerMaterials.knightmetal);
     addMetalTags(TinkerMaterials.knightslime);
-    this.copy(Tags.Blocks.STORAGE_BLOCKS, Tags.Items.STORAGE_BLOCKS);
+    this.copy(Tags.BlockItems.STORAGE_BLOCKS.block(), Tags.BlockItems.STORAGE_BLOCKS.item());
     this.copy(BlockTagProvider.STORAGE_BLOCKS_QUARTZ, ItemTags.create(commonResource("storage_blocks/quartz")));
     this.copy(BlockTagProvider.STORAGE_BLOCKS_AMETHYST, ItemTags.create(commonResource("storage_blocks/amethyst")));
 
     // glass
-    copy(Tags.Blocks.GLASS_BLOCKS, Tags.Items.GLASS_BLOCKS);
-    copy(Tags.Blocks.GLASS_PANES, Tags.Items.GLASS_PANES);
+    copy(Tags.BlockItems.GLASS_BLOCKS.block(), Tags.BlockItems.GLASS_BLOCKS.item());
+    copy(Tags.BlockItems.GLASS_PANES.block(), Tags.BlockItems.GLASS_PANES.item());
     copy(GLASS_SILICA_BLOCK, GLASS_SILICA_ITEM);
     copy(GLASS_TINTED_BLOCK, GLASS_TINTED_ITEM);
     copy(TinkerTags.Blocks.GLASS_PANES_SILICA, TinkerTags.Items.GLASS_PANES_SILICA);
     copy(GLASS_COLORLESS_BLOCK, GLASS_COLORLESS_ITEM);
-    copy(Tags.Blocks.GLASS_PANES_COLORLESS, Tags.Items.GLASS_PANES_COLORLESS);
+    copy(Tags.BlockItems.GLASS_PANES_COLORLESS.block(), Tags.BlockItems.GLASS_PANES_COLORLESS.item());
     copy(STAINED_GLASS_BLOCK, STAINED_GLASS_ITEM);
     copy(STAINED_GLASS_PANES_BLOCK, STAINED_GLASS_PANES_ITEM);
     for (DyeColor color : DyeColor.values()) {
@@ -340,9 +340,9 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
     this.copy(BlockTags.LEAVES, ItemTags.LEAVES);
     this.copy(BlockTags.SAPLINGS, ItemTags.SAPLINGS);
 
-    this.copy(Tags.Blocks.ORES, Tags.Items.ORES);
-    this.copy(Tags.Blocks.ORE_RATES_SINGULAR, Tags.Items.ORE_RATES_SINGULAR);
-    this.copy(Tags.Blocks.ORES_IN_GROUND_NETHERRACK, Tags.Items.ORES_IN_GROUND_NETHERRACK);
+    this.copy(Tags.BlockItems.ORES.block(), Tags.BlockItems.ORES.item());
+    this.copy(Tags.BlockItems.ORE_RATES_SINGULAR.block(), Tags.BlockItems.ORE_RATES_SINGULAR.item());
+    this.copy(Tags.BlockItems.ORES_IN_GROUND_NETHERRACK.block(), Tags.BlockItems.ORES_IN_GROUND_NETHERRACK.item());
     this.copy(TinkerTags.Blocks.ORES_COBALT, TinkerTags.Items.ORES_COBALT);
     this.copy(TinkerTags.Blocks.RAW_BLOCK_COBALT, TinkerTags.Items.RAW_BLOCK_COBALT);
     this.tag(TinkerTags.Items.RAW_COBALT).add(TinkerWorld.rawCobalt.get());
@@ -368,8 +368,8 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
     // doors
     this.copy(BlockTags.WOODEN_FENCES, ItemTags.WOODEN_FENCES);
     this.copy(BlockTags.FENCE_GATES, ItemTags.FENCE_GATES);
-    this.copy(Tags.Blocks.FENCES_WOODEN, Tags.Items.FENCES_WOODEN);
-    this.copy(Tags.Blocks.FENCE_GATES_WOODEN, Tags.Items.FENCE_GATES_WOODEN);
+    this.copy(Tags.BlockItems.FENCES_WOODEN.block(), Tags.BlockItems.FENCES_WOODEN.item());
+    this.copy(Tags.BlockItems.FENCE_GATES_WOODEN.block(), Tags.BlockItems.FENCE_GATES_WOODEN.item());
     this.copy(BlockTags.WOODEN_DOORS, ItemTags.WOODEN_DOORS);
     this.copy(BlockTags.WOODEN_TRAPDOORS, ItemTags.WOODEN_TRAPDOORS);
     // redstone
@@ -549,11 +549,11 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
 
     // contains any ground stones
     this.tag(TinkerTags.Items.STONESHIELDS)
-        .addTag(Tags.Items.STONES)
-        .addTag(Tags.Items.COBBLESTONES)
-        .addTag(Tags.Items.SANDSTONE_BLOCKS)
-        .addTag(Tags.Items.END_STONES)
-        .addTag(Tags.Items.GRAVELS) // for shovels and axes to use
+        .addTag(Tags.BlockItems.STONES.item())
+        .addTag(Tags.BlockItems.COBBLESTONES.item())
+        .addTag(Tags.BlockItems.SANDSTONE_BLOCKS.item())
+        .addTag(Tags.BlockItems.END_STONES.item())
+        .addTag(Tags.BlockItems.GRAVELS.item()) // for shovels and axes to use
         .add(Items.NETHERRACK, Items.BASALT, Items.POLISHED_BASALT, Items.BLACKSTONE, Items.POLISHED_BLACKSTONE);
     this.tag(TinkerTags.Items.FIREBALLS).add(Items.FIRE_CHARGE);
     this.tag(TinkerTags.Items.TOOL_INVENTORY_BLACKLIST)
@@ -625,7 +625,7 @@ public class ItemTagProvider extends IntrinsicTagsProvider<Item> {
     this.copy(TinkerTags.Blocks.FOUNDRY_BRICKS, TinkerTags.Items.FOUNDRY_BRICKS);
     this.copy(BlockTags.SOUL_FIRE_BASE_BLOCKS, ItemTags.SOUL_FIRE_BASE_BLOCKS);
 
-    this.tag(TinkerTags.Items.NON_SINGULAR_ORE_RATES).addTags(Tags.Items.ORE_RATES_DENSE, Tags.Items.ORE_RATES_SPARSE);
+    this.tag(TinkerTags.Items.NON_SINGULAR_ORE_RATES).addTags(Tags.BlockItems.ORE_RATES_DENSE.item(), Tags.BlockItems.ORE_RATES_SPARSE.item());
 
     // smeltery and foundry structure blocks
     this.tag(TinkerTags.Items.SMELTERY)

@@ -111,8 +111,8 @@ public class ModifiableItem extends Item implements IModifiableDisplay, IClientE
     return true;
   }
 
+  /** Equipment slot for the stack, or null for the vanilla slot. Applied by {@link slimeknights.tconstruct.mixin.LivingEntityMixin} since NeoForge removed the item hook */
   @Nullable
-  @Override
   public EquipmentSlot getEquipmentSlot(ItemStack stack) {
     if (stack.is(TinkerTags.Items.HELD_ARMOR)) {
       return EquipmentSlot.OFFHAND;

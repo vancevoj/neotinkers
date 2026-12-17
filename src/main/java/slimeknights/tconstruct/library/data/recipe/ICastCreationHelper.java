@@ -73,11 +73,11 @@ public interface ICastCreationHelper extends IRecipeHelper {
       .save(consumer, location(folder + "red_sand/builder_cast/" + name));
     ItemPartRecipeBuilder.item(pattern, ItemOutput.fromItem(cast.getSand(), 4))
       .setTitleKey(SAND_CAST_KEY)
-      .setPatternItem(IngredientHelper.tag(consumer.lookup(Registries.ITEM), Tags.Items.SANDS_COLORLESS))
+      .setPatternItem(IngredientHelper.tag(consumer.lookup(Registries.ITEM), Tags.BlockItems.SANDS_COLORLESS.item()))
       .save(consumer, location(folder + "sand/builder_block/" + name));
     ItemPartRecipeBuilder.item(pattern, ItemOutput.fromItem(cast.getRedSand(), 4))
       .setTitleKey(SAND_CAST_KEY)
-      .setPatternItem(IngredientHelper.tag(consumer.lookup(Registries.ITEM), Tags.Items.SANDS_RED))
+      .setPatternItem(IngredientHelper.tag(consumer.lookup(Registries.ITEM), Tags.BlockItems.SANDS_RED.item()))
       .save(consumer, location(folder + "red_sand/builder_block/" + name));
   }
 }

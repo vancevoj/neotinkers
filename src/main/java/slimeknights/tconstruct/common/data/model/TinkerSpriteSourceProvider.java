@@ -33,7 +33,7 @@ public class TinkerSpriteSourceProvider extends SpriteSourceProvider {
   private static final String PALETTE_FOLDER = "trim/";
 
   public TinkerSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-    super(output, lookupProvider, TConstruct.MOD_ID);
+    super(output, lookupProvider);
   }
 
   @Override

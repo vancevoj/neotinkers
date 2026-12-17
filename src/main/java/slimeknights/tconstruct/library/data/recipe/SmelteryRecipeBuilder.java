@@ -305,7 +305,7 @@ public class SmelteryRecipeBuilder {
     Ingredient baseIngredient = tagIngredient(itemTag(tagName));
     Ingredient ingredient;
     // not everyone sets size, so treat singular as the fallback, means we want anything in the tag that is not sparse or dense
-    if (size == Tags.Items.ORE_RATES_SINGULAR) {
+    if (size == Tags.BlockItems.ORE_RATES_SINGULAR.item()) {
       ingredient = DifferenceIngredient.of(baseIngredient, tagIngredient(TinkerTags.Items.NON_SINGULAR_ORE_RATES));
       wrapped = withCondition(TagCombinationCondition.difference(itemTag(tagName), TinkerTags.Items.NON_SINGULAR_ORE_RATES));
       // size tag means we want an intersection between the tag and that size
@@ -521,19 +521,19 @@ public class SmelteryRecipeBuilder {
 
   /** Adds the sparse ore recipe at the given scale. Automatcally called by {@link #metal()} and {@link #gem(int)}, so only needed if doing unusual things. */
   public SmelteryRecipeBuilder sparseOre(float scale) {
-    oreMelting(scale, "ores/", Tags.Items.ORE_RATES_SPARSE, 1.5f, "ore_sparse", false);
+    oreMelting(scale, "ores/", Tags.BlockItems.ORE_RATES_SPARSE.item(), 1.5f, "ore_sparse", false);
     return this;
   }
 
   /** Adds the sparse ore recipe at the given scale. Automatcally called by {@link #metal()} and {@link #gem(int)}, so only needed if doing unusual things. */
   public SmelteryRecipeBuilder singularOre(float scale) {
-    oreMelting(scale, "ores/", Tags.Items.ORE_RATES_SINGULAR, 2.5f, "ore_singular", false);
+    oreMelting(scale, "ores/", Tags.BlockItems.ORE_RATES_SINGULAR.item(), 2.5f, "ore_singular", false);
     return this;
   }
 
   /** Adds the sparse ore recipe at the given scale. Automatcally called by {@link #metal()} and {@link #gem(int)}, so only needed if doing unusual things. */
   public SmelteryRecipeBuilder denseOre(float scale) {
-    oreMelting(scale, "ores/", Tags.Items.ORE_RATES_DENSE, 4.5f, "ore_dense", false);
+    oreMelting(scale, "ores/", Tags.BlockItems.ORE_RATES_DENSE.item(), 4.5f, "ore_dense", false);
     return this;
   }
 

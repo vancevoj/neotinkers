@@ -445,27 +445,27 @@ public final class TinkerTools extends TinkerModule {
     // server data
     // ExistingFileHelper is gone, providers that validated files read the resources directly
     ResourceManager serverResources = event.getResourceManager(PackType.SERVER_DATA);
-    MaterialDataProvider materials = event.createProvider(MaterialDataProvider::new);
-    event.createProvider(output -> new MaterialStatsDataProvider(output, materials));
-    event.createProvider(output -> new MaterialTraitsDataProvider(output, materials));
-    event.createProvider(ToolDefinitionDataProvider::new);
-    event.createProvider(StationSlotLayoutProvider::new);
-    event.createProvider(output -> new MaterialTagProvider(output, serverResources));
+    MaterialDataProvider materials = event.addProvider(MaterialDataProvider::new);
+    event.addProvider(output -> new MaterialStatsDataProvider(output, materials));
+    event.addProvider(output -> new MaterialTraitsDataProvider(output, materials));
+    event.addProvider(ToolDefinitionDataProvider::new);
+    event.addProvider(StationSlotLayoutProvider::new);
+    event.addProvider(output -> new MaterialTagProvider(output, serverResources));
 
     // assets
     ResourceManager clientResources = event.getResourceManager(PackType.CLIENT_RESOURCES);
-    event.createProvider(output -> new ToolItemModelProvider(output, clientResources));
+    event.addProvider(output -> new ToolItemModelProvider(output, clientResources));
     // client item definitions (assets/tconstruct/items), for every Tinkers item
-    event.createProvider(output -> new TinkerClientItemProvider(output, clientResources));
+    event.addProvider(output -> new TinkerClientItemProvider(output, clientResources));
     TinkerMaterialSpriteProvider materialSprites = new TinkerMaterialSpriteProvider();
     TinkerPartSpriteProvider partSprites = new TinkerPartSpriteProvider();
-    event.createProvider(output -> new MaterialRenderInfoProvider(output, materialSprites, clientResources));
-    event.createProvider(output -> new GeneratorPartTextureJsonGenerator(output, TConstruct.MOD_ID, partSprites));
-    event.createProvider(output -> new MaterialPartTextureGenerator(output, clientResources, partSprites, materialSprites));
-    event.createProvider(output -> new MaterialPaletteDebugGenerator(output, TConstruct.MOD_ID, materialSprites));
-    event.createProvider(ArmorModelProvider::new);
-    event.createProvider(output -> new TinkerTrimMaterialPaletteGenerator(output, clientResources, materialSprites));
-    event.createProvider(ModifierModelMapProvider::new);
+    event.addProvider(output -> new MaterialRenderInfoProvider(output, materialSprites, clientResources));
+    event.addProvider(output -> new GeneratorPartTextureJsonGenerator(output, TConstruct.MOD_ID, partSprites));
+    event.addProvider(output -> new MaterialPartTextureGenerator(output, clientResources, partSprites, materialSprites));
+    event.addProvider(output -> new MaterialPaletteDebugGenerator(output, TConstruct.MOD_ID, materialSprites));
+    event.addProvider(ArmorModelProvider::new);
+    event.addProvider(output -> new TinkerTrimMaterialPaletteGenerator(output, clientResources, materialSprites));
+    event.addProvider(ModifierModelMapProvider::new);
   }
 
   /** Adds all relevant items to the creative tab */

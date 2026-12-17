@@ -389,7 +389,7 @@ public final class TinkerModifiers extends TinkerModule {
 
   // entity
   public static final DeferredHolder<? super EntityType<FluidEffectProjectile>, EntityType<FluidEffectProjectile>> fluidSpitEntity = ENTITIES.register("fluid_spit", () ->
-    EntityType.Builder.<FluidEffectProjectile>of(FluidEffectProjectile::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).setShouldReceiveVelocityUpdates(false));
+    EntityType.Builder.<FluidEffectProjectile>of(FluidEffectProjectile::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).dontTrackDeltas());
   public static final DeferredHolder<? super EntityType<CustomFireball>, EntityType<CustomFireball>> fireball = ENTITIES.register("fireball", () -> EntityType.Builder.<CustomFireball>of(CustomFireball::new, MobCategory.MISC).sized(0.3125F, 0.3125F).clientTrackingRange(4).updateInterval(10));
 
   /*
@@ -1133,10 +1133,10 @@ public final class TinkerModifiers extends TinkerModule {
   void gatherData(final GatherDataEvent.Client event) {
     // ExistingFileHelper is gone, the tag provider validates against the data resources directly
     ResourceManager serverResources = event.getResourceManager(PackType.SERVER_DATA);
-    event.createProvider(ModifierProvider::new);
-    event.createProvider(FluidEffectProvider::new);
-    event.createProvider(output -> new ModifierTagProvider(output, serverResources));
-    event.createProvider(EnchantmentToModifierProvider::new);
+    event.addProvider(ModifierProvider::new);
+    event.addProvider(FluidEffectProvider::new);
+    event.addProvider(output -> new ModifierTagProvider(output, serverResources));
+    event.addProvider(EnchantmentToModifierProvider::new);
   }
 
   /** Adds all relevant items to the creative tab, called by general */

@@ -77,7 +77,7 @@ import static slimeknights.tconstruct.common.TinkerTags.DamageTypes.RUGGED_TERRA
 public class DamageTypeTagProvider extends DamageTypeTagsProvider {
   /** The lookup must contain our damage types, use the default reloadable lookup from {@code GatherDataEvent#createProvider} */
   public DamageTypeTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookup) {
-    super(packOutput, lookup, TConstruct.MOD_ID);
+    super(packOutput, lookup);
   }
 
   @SuppressWarnings("unchecked")

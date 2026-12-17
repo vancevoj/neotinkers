@@ -28,7 +28,7 @@ public class ModifiableItemClientExtension implements IClientItemExtensions {
   }
 
   @Override
-  public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerState, HumanoidArm arm, ItemStack stack, float partialTicks, float equipProgress, float swingProgress) {
+  public boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerState, HumanoidArm arm, ItemStack stack, float partialTicks, float equipProgress, float swingProgress) {
     // the render state is always for the main client player, and the logic below needs the live use item state
     LocalPlayer player = Minecraft.getInstance().player;
     if (player == null) {

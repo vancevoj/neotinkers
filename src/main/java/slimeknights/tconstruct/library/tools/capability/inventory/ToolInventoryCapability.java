@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import slimeknights.mantle.inventory.ExtraDataMenuProvider;
 
 /**
  * Capability for a tool with an inventory.
@@ -667,7 +668,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     // open if we have any slots or we have a crafting table
     if (handler.size() > 0 || ModifierUtil.checkVolatileFlag(stack, CRAFTING_TABLE) || ModifierUtil.checkVolatileFlag(stack, INVENTORY_CRAFTING)) {
       if (player instanceof ServerPlayer serverPlayer) {
-        serverPlayer.openMenu(new SimpleMenuProvider(
+        ExtraDataMenuProvider.openMenu(serverPlayer, new SimpleMenuProvider(
           (id, inventory, p) -> new ToolContainerMenu(id, inventory, stack, handler, slotIndex),
           ToolNameHook.getName(definition, stack, tool)
         ), buf -> {

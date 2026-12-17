@@ -5,6 +5,7 @@ import net.minecraft.advancements.predicates.NbtPredicate;
 import net.minecraft.advancements.predicates.entity.CubeMobPredicate;
 import net.minecraft.advancements.predicates.entity.EntityFlagsPredicate;
 import net.minecraft.advancements.predicates.entity.EntityPredicate;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.EntityLootSubProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
@@ -48,13 +49,12 @@ public class EntityLootTableProvider extends EntityLootSubProvider {
   }
 
   @Override
-  protected Stream<EntityType<?>> getKnownEntityTypes() {
-    return BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
-                                   .filter(entry -> TConstruct.MOD_ID.equals(entry.getKey().identifier().getNamespace()))
-                                   .map(Entry::getValue)
+  protected Stream<Holder.Reference<EntityType<?>>> getKnownEntityTypes() {
+    return BuiltInRegistries.ENTITY_TYPE.listElements()
+                                   .filter(holder -> TConstruct.MOD_ID.equals(holder.key().identifier().getNamespace()))
                                    // 26.3 removed canHaveLootTable, vanilla now requires a table for any type with a default loot table.
                                    // keep the old rule of skipping misc entities (projectiles and such) apart from the armor stand
-                                   .filter(this::canHaveLootTable);
+                                   .filter(holder -> canHaveLootTable(holder.value()));
   }
 
   /** Replacement for the removed vanilla method, matching the 1.21.1 logic */

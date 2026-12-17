@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class PotionTagProvider extends BuiltinRegistryTagProvider<Potion> {
   public PotionTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.POTION, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, BuiltInRegistries.POTION, lookupProvider);
   }
 
   @Override

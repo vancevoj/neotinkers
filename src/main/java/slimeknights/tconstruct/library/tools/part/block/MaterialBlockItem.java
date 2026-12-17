@@ -52,7 +52,7 @@ public class MaterialBlockItem extends BlockItem implements IMaterialItem {
   }
 
   @Override
-  public String getCreatorModId(HolderLookup.Provider registries, ItemStack stack) {
+  public String getCreatorModId(ItemStack stack) {
     return MaterialItem.getCreatorModId(this, stack);
   }
 

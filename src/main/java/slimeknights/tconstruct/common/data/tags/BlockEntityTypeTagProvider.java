@@ -16,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class BlockEntityTypeTagProvider extends IntrinsicTagsProvider<BlockEntityType<?>> {
   public BlockEntityTypeTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.BLOCK_ENTITY_TYPE, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, BuiltInRegistries.BLOCK_ENTITY_TYPE, lookupProvider);
   }
 
   /** Creates a RL for iron chests */

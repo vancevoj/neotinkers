@@ -264,11 +264,11 @@ public final class TinkerFluids extends TinkerModule {
 
   @SubscribeEvent
   void gatherData(final GatherDataEvent.Client event) {
-    event.createProvider(output -> new FluidTooltipProvider(output));
-    FluidTextureProvider textureProvider = event.createProvider(output -> new FluidTextureProvider(output));
-    event.addProvider(new FluidTextureCameraProvider(event.getDefaultPackGenerator().getPackOutput(), event.getResourceManager(PackType.CLIENT_RESOURCES), textureProvider));
-    event.createProvider(output -> new FluidBucketModelProvider(output, TConstruct.MOD_ID));
-    event.createProvider(output -> new FluidBlockstateModelProvider(output, TConstruct.MOD_ID));
+    event.addProvider(output -> new FluidTooltipProvider(output));
+    FluidTextureProvider textureProvider = event.addProvider(output -> new FluidTextureProvider(output));
+    event.addProvider(output -> new FluidTextureCameraProvider(output, event.getResourceManager(PackType.CLIENT_RESOURCES), textureProvider));
+    event.addProvider(output -> new FluidBucketModelProvider(output, TConstruct.MOD_ID));
+    event.addProvider(output -> new FluidBlockstateModelProvider(output, TConstruct.MOD_ID));
   }
 
   /** Adds datapack registry entries for datagen. Brewing is a datapack recipe type since 26.3, replacing the brewing recipe event. */

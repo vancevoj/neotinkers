@@ -4,7 +4,6 @@ import com.google.common.hash.Hashing;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.util.Util;
 import net.minecraft.data.CachedOutput;
-import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.PackOutput.Target;
@@ -28,10 +27,6 @@ public abstract class GenericNBTProvider implements DataProvider {
 
   public GenericNBTProvider(PackOutput output, Target type, String folder) {
     this(output.createPathProvider(type, folder), folder);
-  }
-
-  public GenericNBTProvider(DataGenerator generator, Target type, String folder) {
-    this(generator.getPackOutput(), type, folder);
   }
 
   /** Localizes the given resource to the folder */

@@ -81,14 +81,13 @@ public class ModifierCrystalItem extends Item {
     }
   }
 
-  @Nullable
   @Override
-  public String getCreatorModId(HolderLookup.Provider registries, ItemStack stack) {
+  public String getCreatorModId(ItemStack stack) {
     ModifierId modifier = getModifier(stack);
     if (modifier != null) {
       return modifier.getNamespace();
     }
-    return null;
+    return super.getCreatorModId(stack);
   }
 
   /** @see slimeknights.tconstruct.shared.command.subcommand.ModifiersCommand */

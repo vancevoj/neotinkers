@@ -18,7 +18,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class EnchantmentTagProvider extends TagsProvider<Enchantment> {
   public EnchantmentTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, Registries.ENCHANTMENT, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, Registries.ENCHANTMENT, lookupProvider);
   }
 
   @Override
