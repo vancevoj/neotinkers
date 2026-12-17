@@ -110,7 +110,7 @@ public class MaterialRecipeProvider extends BaseRecipeProvider implements IMater
     ItemOutput copperIngot = ItemOutput.fromTag(Tags.Items.INGOTS_COPPER);
     materialRecipe(consumer, MaterialIds.copper, tag(TinkerTags.Items.NUGGETS_COPPER), 1, 9, folder + "copper/nugget");
     materialRecipe(consumer, MaterialIds.copper, tag(Tags.Items.INGOTS_COPPER),        1, 1, folder + "copper/ingot");
-    materialRecipe(consumer, MaterialIds.copper, CompoundIngredient.of(tag(Tags.Items.STORAGE_BLOCKS_COPPER), Ingredient.of(Blocks.COPPER_BLOCK.waxed().unaffected())), 9, 1, copperIngot, folder + "copper/block");
+    materialRecipe(consumer, MaterialIds.copper, CompoundIngredient.of(tag(Tags.BlockItems.STORAGE_BLOCKS_COPPER.item()), Ingredient.of(Blocks.COPPER_BLOCK.waxed().unaffected())), 9, 1, copperIngot, folder + "copper/block");
     materialRecipe(consumer, MaterialIds.oxidizedCopper, Ingredient.of(Blocks.COPPER_BLOCK.weathering().exposed(), Blocks.COPPER_BLOCK.weathering().weathered(), Blocks.COPPER_BLOCK.weathering().oxidized(), Blocks.COPPER_BLOCK.waxed().exposed(), Blocks.COPPER_BLOCK.waxed().weathered(), Blocks.COPPER_BLOCK.waxed().oxidized()), 9, 1, copperIngot, folder + "copper/oxidized");
     // other tier 1
     materialRecipe(consumer, MaterialIds.bone,         tag(TinkerTags.Items.BONES),    1, 1, folder + "bone");
@@ -140,7 +140,7 @@ public class MaterialRecipeProvider extends BaseRecipeProvider implements IMater
     materialRecipe(consumer, MaterialIds.venombone,     Ingredient.of(TinkerMaterials.venombone),        1, 1, folder + "venombone");
     metalMaterialRecipe(consumer, MaterialIds.roseGold, folder, "rose_gold", false);
     materialRecipe(consumer, MaterialIds.necroticBone, tag(TinkerTags.Items.WITHER_BONES), 1, 1, folder + "necrotic_bone");
-    materialRecipe(consumer, MaterialIds.endstone, tag(Tags.Items.END_STONES), 1, 1, folder + "endstone");
+    materialRecipe(consumer, MaterialIds.endstone, tag(Tags.BlockItems.END_STONES.item()), 1, 1, folder + "endstone");
     // ammo
     materialRecipe(consumer, MaterialIds.turtle,     Ingredient.of(Items.TURTLE_SCUTE),          1, 1, folder + "turtle_scute");
     materialRecipe(consumer, MaterialIds.nautilus,   Ingredient.of(Items.NAUTILUS_SHELL),        4, 1, folder + "nautilus_shell");
@@ -150,8 +150,8 @@ public class MaterialRecipeProvider extends BaseRecipeProvider implements IMater
     materialRecipe(consumer, MaterialIds.enderPearl, tag(Tags.Items.ENDER_PEARLS),     1, 1, folder + "ender_pearl");
     materialRecipe(consumer, MaterialIds.amethyst,   tag(Tags.Items.GEMS_AMETHYST),    1, 1, folder + "amethyst");
     materialRecipe(consumer, MaterialIds.prismarine, tag(Tags.Items.GEMS_PRISMARINE),  1, 1, folder + "prismarine");
-    materialRecipe(consumer, MaterialIds.glass,      tag(Tags.Items.GLASS_BLOCKS),     4, 1, folder + "glass");
-    materialRecipe(consumer, MaterialIds.glass,      tag(Tags.Items.GLASS_PANES),      1, 1, folder + "glass_pane");
+    materialRecipe(consumer, MaterialIds.glass,      tag(Tags.BlockItems.GLASS_BLOCKS.item()),     4, 1, folder + "glass");
+    materialRecipe(consumer, MaterialIds.glass,      tag(Tags.BlockItems.GLASS_PANES.item()),      1, 1, folder + "glass_pane");
 
     materialRecipe(consumer, MaterialIds.skyslimeVine, Ingredient.of(TinkerWorld.skySlimeVine), 1, 1, folder + "skyslime_vine");
     materialRecipe(consumer, MaterialIds.weepingVine,  Ingredient.of(Items.WEEPING_VINES), 1, 1, folder + "weeping_vine");
@@ -194,7 +194,7 @@ public class MaterialRecipeProvider extends BaseRecipeProvider implements IMater
     materialRecipe(consumer, MaterialIds.kobold, tag(TinkerTags.Items.COBALT_SHARD), 1, 1, folder + "kobold");
     materialRecipe(consumer, MaterialIds.gunpowder, tag(Tags.Items.GUNPOWDERS), 1, 4, folder + "gunpowder");
     materialRecipe(consumer, MaterialIds.redstone, tag(Tags.Items.DUSTS_REDSTONE), 1, 4, folder + "redstone/dust");
-    materialRecipe(consumer, MaterialIds.redstone, tag(Tags.Items.STORAGE_BLOCKS_REDSTONE), 9, 4, ItemOutput.fromItem(Items.REDSTONE, 4), folder + "redstone/block");
+    materialRecipe(consumer, MaterialIds.redstone, tag(Tags.BlockItems.STORAGE_BLOCKS_REDSTONE.item()), 9, 4, ItemOutput.fromItem(Items.REDSTONE, 4), folder + "redstone/block");
 
     // tier 3 (nether)
     metalMaterialRecipe(consumer, MaterialIds.cobalt, folder, "cobalt", false);

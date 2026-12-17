@@ -184,7 +184,7 @@ public class MaterialItem extends Item implements IMaterialItem {
   }
 
   @Override
-  public String getCreatorModId(HolderLookup.Provider registries, ItemStack stack) {
+  public String getCreatorModId(ItemStack stack) {
     return getCreatorModId(this, stack);
   }
 

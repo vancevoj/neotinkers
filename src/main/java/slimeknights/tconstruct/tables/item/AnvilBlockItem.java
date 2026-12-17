@@ -88,9 +88,8 @@ public class AnvilBlockItem extends MaterialBlockItem {
     }
   }
 
-  @Nullable
   @Override
-  public String getCreatorModId(HolderLookup.Provider registries, ItemStack stack) {
+  public String getCreatorModId(ItemStack stack) {
     // reset to default, just show the anvil ID. Material variants mean less here
     return BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
   }

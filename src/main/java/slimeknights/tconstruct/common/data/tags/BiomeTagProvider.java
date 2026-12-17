@@ -27,7 +27,7 @@ import static net.minecraft.world.level.biome.Biomes.SMALL_END_ISLANDS;
 @SuppressWarnings("unchecked")
 public class BiomeTagProvider extends BiomeTagsProvider {
   public BiomeTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, lookupProvider);
   }
 
   @Override

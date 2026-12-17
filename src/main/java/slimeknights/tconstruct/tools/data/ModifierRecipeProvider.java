@@ -494,7 +494,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                                     .save(consumer, wrap(ModifierIds.killager, upgradeFolder, "_from_dust"));
     IncrementalModifierRecipeBuilder.modifier(ModifierIds.killager)
                                     .setTools(TinkerTags.Items.MELEE)
-                                    .setInput(Tags.Items.STORAGE_BLOCKS_LAPIS, 9, 45)
+                                    .setInput(Tags.BlockItems.STORAGE_BLOCKS_LAPIS.item(), 9, 45)
                                     .setMaxLevel(5) // +12.5 illager damage
                                     .disallowCrystal()
                                     .setSlots(SlotType.UPGRADE, 1)
@@ -901,7 +901,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
     ModifierRecipeBuilder.modifier(ModifierIds.respiration)
                          .setTools(TinkerTags.Items.HELMETS)
                          .addInput(ItemTags.FISHES)
-                         .addInput(Tags.Items.GLASS_BLOCKS_COLORLESS)
+                         .addInput(Tags.BlockItems.GLASS_BLOCKS_COLORLESS.item())
                          .addInput(ItemTags.FISHES)
                          .addInput(Items.KELP)
                          .addInput(Items.KELP)
@@ -1241,8 +1241,8 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                          .addInput(Tags.Items.INGOTS_COPPER)
                          .addInput(SizedIngredient.fromItems(Items.CORNFLOWER, Items.BLUE_ORCHID))
                          .addInput(Tags.Items.INGOTS_COPPER)
-                         .addInput(Tags.Items.STORAGE_BLOCKS_LAPIS)
-                         .addInput(Tags.Items.STORAGE_BLOCKS_LAPIS)
+                         .addInput(Tags.BlockItems.STORAGE_BLOCKS_LAPIS.item())
+                         .addInput(Tags.BlockItems.STORAGE_BLOCKS_LAPIS.item())
                          .setMaxLevel(1)
                          .setSlots(SlotType.ABILITY, 1)
                          .allowCrystal()
@@ -1308,8 +1308,8 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                          .addInput(Tags.Items.RAW_MATERIALS)
                          .addInput(Blocks.BLAST_FURNACE)
                          .addInput(Tags.Items.INGOTS)
-                         .addInput(Tags.Items.STORAGE_BLOCKS_COAL)
-                         .addInput(Tags.Items.STORAGE_BLOCKS_COAL)
+                         .addInput(Tags.BlockItems.STORAGE_BLOCKS_COAL.item())
+                         .addInput(Tags.BlockItems.STORAGE_BLOCKS_COAL.item())
                          .setMaxLevel(1)
                          .setSlots(SlotType.ABILITY, 1)
                          .setTools(ingredientFromTags(TinkerTags.Items.HARVEST, TinkerTags.Items.FISHING_RODS))
@@ -1645,7 +1645,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
       .save(consumer, wrap(ModifierIds.recapitated, slotlessFolder, "_for_skull"));
     ModifierRecipeBuilder.modifier(ModifierIds.forecast)
                          .setTools(TinkerTags.Items.BONUS_SLOTS)
-                         .addInput(ingredientFromTags(Tags.Items.ORES_DIAMOND, Tags.Items.ORES_EMERALD, TinkerTags.Items.ORES_COBALT))
+                         .addInput(ingredientFromTags(Tags.BlockItems.ORES_DIAMOND.item(), Tags.BlockItems.ORES_EMERALD.item(), TinkerTags.Items.ORES_COBALT))
                          .setMaxLevel(1)
                          .save(consumer, prefix(ModifierIds.forecast, slotlessFolder));
     ModifierRecipeBuilder.modifier(ModifierIds.embossed)
@@ -2080,7 +2080,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
       builder.save(consumer, wrap(modifier, recipeFolder, "_from_dust"));
       IncrementalModifierRecipeBuilder.modifier(modifier)
                                       .setTools(tools)
-                                      .setInput(Tags.Items.STORAGE_BLOCKS_REDSTONE, 9, 45)
+                                      .setInput(Tags.BlockItems.STORAGE_BLOCKS_REDSTONE.item(), 9, 45)
                                       .setLeftover(Items.REDSTONE)
                                       .setMaxLevel(maxLevel)
                                       .setSlots(SlotType.UPGRADE, 1)

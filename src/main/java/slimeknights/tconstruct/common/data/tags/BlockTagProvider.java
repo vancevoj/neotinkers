@@ -63,7 +63,7 @@ import static slimeknights.tconstruct.common.TinkerTags.Blocks.UNREPLACABLE_BY_L
 public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
 
   public BlockTagProvider(PackOutput output, CompletableFuture<Provider> lookupProvider) {
-    super(output, BuiltInRegistries.BLOCK, lookupProvider, TConstruct.MOD_ID);
+    super(output, BuiltInRegistries.BLOCK, lookupProvider);
   }
 
   /* Common glass tags removed from NeoForge in 1.21; recreated here under their original {@code c:} IDs to preserve behavior */
@@ -109,8 +109,8 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
 
     // glass
     IntrinsicTagAppender<Block> silicaPanes = tag(TinkerTags.Blocks.GLASS_PANES_SILICA);
-    this.tag(Tags.Blocks.GLASS_BLOCKS).add(TinkerCommons.soulGlass.get());
-    this.tag(Tags.Blocks.GLASS_PANES).add(TinkerCommons.soulGlassPane.get());
+    this.tag(Tags.BlockItems.GLASS_BLOCKS.block()).add(TinkerCommons.soulGlass.get());
+    this.tag(Tags.BlockItems.GLASS_PANES.block()).add(TinkerCommons.soulGlassPane.get());
     silicaPanes.add(
       Blocks.GLASS_PANE, TinkerCommons.clearGlassPane.get(),
       Blocks.STAINED_GLASS_PANE.black(), Blocks.STAINED_GLASS_PANE.blue(), Blocks.STAINED_GLASS_PANE.brown(), Blocks.STAINED_GLASS_PANE.cyan(),
@@ -118,7 +118,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
       Blocks.STAINED_GLASS_PANE.lime(), Blocks.STAINED_GLASS_PANE.magenta(), Blocks.STAINED_GLASS_PANE.orange(), Blocks.STAINED_GLASS_PANE.pink(),
       Blocks.STAINED_GLASS_PANE.purple(), Blocks.STAINED_GLASS_PANE.red(), Blocks.STAINED_GLASS_PANE.white(), Blocks.STAINED_GLASS_PANE.yellow());
     this.tag(GLASS_COLORLESS).add(TinkerCommons.clearGlass.get());
-    this.tag(Tags.Blocks.GLASS_PANES_COLORLESS).add(TinkerCommons.clearGlassPane.get());
+    this.tag(Tags.BlockItems.GLASS_PANES_COLORLESS.block()).add(TinkerCommons.clearGlassPane.get());
     addGlass(TinkerCommons.clearStainedGlass, "glass/", tag(STAINED_GLASS));
     addGlass(TinkerCommons.clearStainedGlassPane, "glass_panes/", tag(STAINED_GLASS_PANES));
     TinkerCommons.clearStainedGlassPane.forEach(pane -> silicaPanes.add(pane));
@@ -130,7 +130,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
                     TinkerSmeltery.searedGlass.get(), TinkerSmeltery.searedSoulGlass.get(), TinkerSmeltery.searedTintedGlass.get(),
                     TinkerSmeltery.scorchedGlass.get(), TinkerSmeltery.scorchedSoulGlass.get(), TinkerSmeltery.scorchedTintedGlass.get());
     // forge:glass/silica held vanilla glass and stained glass on 1.20; on 1.21 those are c:glass_blocks/cheap
-    silicaGlass.addTag(Tags.Blocks.GLASS_BLOCKS_CHEAP).add(TinkerCommons.clearGlass.get());
+    silicaGlass.addTag(Tags.BlockItems.GLASS_BLOCKS_CHEAP.block()).add(TinkerCommons.clearGlass.get());
     TinkerCommons.clearStainedGlass.values().forEach(impermeable::add);
     TinkerCommons.clearStainedGlass.values().forEach(silicaGlass::add);
     tag(GLASS_TINTED).add(TinkerCommons.clearTintedGlass.get());
@@ -168,7 +168,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
         .addTag(TinkerMaterials.hepatizon.getBlockTag())
         .addTag(TinkerMaterials.knightmetal.getBlockTag())
         .addTag(TinkerMaterials.knightslime.getBlockTag())
-        .addTag(Tags.Blocks.STORAGE_BLOCKS_NETHERITE);
+        .addTag(Tags.BlockItems.STORAGE_BLOCKS_NETHERITE.block());
     for (SmelteryCompat compat : SmelteryCompat.values()) {
       if (compat.getType() == CompatType.ALLOY) {
         builder.addOptionalTag(commonResource("storage_blocks/" + compat.getName()));
@@ -182,7 +182,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     // things the platform connects to on the sides
     this.tag(TinkerTags.Blocks.PLATFORM_CONNECTIONS)
       .add(Blocks.LEVER, Blocks.LADDER, Blocks.IRON_BARS, TinkerCommons.goldBars.get(), Blocks.TRIPWIRE_HOOK, Blocks.WALL_TORCH, Blocks.SOUL_WALL_TORCH, Blocks.REDSTONE_WALL_TORCH, Blocks.REDSTONE_WIRE)
-      .addTags(Tags.Blocks.GLASS_PANES, BlockTags.BUTTONS, Tags.Blocks.FENCES, BlockTags.WALLS, BlockTags.WALL_SIGNS)
+      .addTags(Tags.BlockItems.GLASS_PANES.block(), BlockTags.BUTTONS, Tags.BlockItems.FENCES.block(), BlockTags.WALLS, BlockTags.WALL_SIGNS)
       .addOptionalTag(Identifier.parse("architects_palette:nubs"));
 
     // copper platforms
@@ -220,18 +220,18 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     // just logs for lumber axe, but modpack makers can add more
     this.tag(TinkerTags.Blocks.TREE_LOGS).addTag(BlockTags.LOGS);
     // blocks that drop gold and should drop more gold
-    this.tag(TinkerTags.Blocks.CHRYSOPHILITE_ORES).addTag(Tags.Blocks.ORES_GOLD).add(Blocks.GILDED_BLACKSTONE);
+    this.tag(TinkerTags.Blocks.CHRYSOPHILITE_ORES).addTag(Tags.BlockItems.ORES_GOLD.block()).add(Blocks.GILDED_BLACKSTONE);
   }
 
 
   private void addWorld() {
     // ores
     this.tag(TinkerTags.Blocks.ORES_COBALT).add(TinkerWorld.cobaltOre.get());
-    this.tag(Tags.Blocks.ORES).addTag(TinkerTags.Blocks.ORES_COBALT);
-    this.tag(Tags.Blocks.ORES_IN_GROUND_NETHERRACK).add(TinkerWorld.cobaltOre.get());
-    this.tag(Tags.Blocks.ORE_RATES_SINGULAR).add(TinkerWorld.cobaltOre.get());
+    this.tag(Tags.BlockItems.ORES.block()).addTag(TinkerTags.Blocks.ORES_COBALT);
+    this.tag(Tags.BlockItems.ORES_IN_GROUND_NETHERRACK.block()).add(TinkerWorld.cobaltOre.get());
+    this.tag(Tags.BlockItems.ORE_RATES_SINGULAR.block()).add(TinkerWorld.cobaltOre.get());
     this.tag(TinkerTags.Blocks.RAW_BLOCK_COBALT).add(TinkerWorld.rawCobaltBlock.get());
-    this.tag(Tags.Blocks.STORAGE_BLOCKS).addTag(TinkerTags.Blocks.RAW_BLOCK_COBALT).add(TinkerToolParts.fakeStorageBlock.get());
+    this.tag(Tags.BlockItems.STORAGE_BLOCKS.block()).addTag(TinkerTags.Blocks.RAW_BLOCK_COBALT).add(TinkerToolParts.fakeStorageBlock.get());
 
     // allow the enderman to hold more blocks
     IntrinsicTagAppender<Block> endermanHoldable = this.tag(BlockTags.ENDERMAN_HOLDABLE);
@@ -548,7 +548,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     // sword list is filled to best ability, but will be a bit inexact as vanilla uses materials, hopefully putting this tag under forge will get people to tag their blocks
     tag(TinkerTags.Blocks.MINABLE_WITH_SWORD).add(Blocks.COBWEB, Blocks.MOSS_BLOCK).addTags(BlockTags.SWORD_EFFICIENT);
     // dagger does hoe or sword blocks plus glass
-    tag(TinkerTags.Blocks.MINABLE_WITH_DAGGER).addTags(MINEABLE_WITH_HOE, TinkerTags.Blocks.MINABLE_WITH_SWORD, Tags.Blocks.GLASS_BLOCKS, Tags.Blocks.GLASS_PANES)
+    tag(TinkerTags.Blocks.MINABLE_WITH_DAGGER).addTags(MINEABLE_WITH_HOE, TinkerTags.Blocks.MINABLE_WITH_SWORD, Tags.BlockItems.GLASS_BLOCKS.block(), Tags.BlockItems.GLASS_PANES.block())
       .add(Blocks.GLOWSTONE, Blocks.REDSTONE_LAMP, Blocks.SEA_LANTERN, Blocks.BEACON);
 
     // melting pan blacklist, basically anything that feels gross due to unsupported melting recipe
@@ -665,7 +665,7 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     if (beacon) {
       this.tag(BlockTags.BEACON_BASE_BLOCKS).addTag(metal.getBlockTag());
     }
-    this.tag(Tags.Blocks.STORAGE_BLOCKS).addTag(metal.getBlockTag());
+    this.tag(Tags.BlockItems.STORAGE_BLOCKS.block()).addTag(metal.getBlockTag());
   }
 
   /**
@@ -741,9 +741,9 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
 
     // doors
     this.tag(BlockTags.WOODEN_FENCES).add(object.getFence());
-    this.tag(Tags.Blocks.FENCES_WOODEN).add(object.getFence());
+    this.tag(Tags.BlockItems.FENCES_WOODEN.block()).add(object.getFence());
     this.tag(BlockTags.FENCE_GATES).add(object.getFenceGate());
-    this.tag(Tags.Blocks.FENCE_GATES_WOODEN).add(object.getFenceGate());
+    this.tag(Tags.BlockItems.FENCE_GATES_WOODEN.block()).add(object.getFenceGate());
     this.tag(BlockTags.WOODEN_DOORS).add(object.getDoor());
     this.tag(BlockTags.WOODEN_TRAPDOORS).add(object.getTrapdoor());
     // redstone

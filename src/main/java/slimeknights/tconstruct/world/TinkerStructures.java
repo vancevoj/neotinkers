@@ -111,8 +111,8 @@ public final class TinkerStructures extends TinkerModule {
   @SubscribeEvent
   void gatherData(final GatherDataEvent.Client event) {
     // structure templates are read from the mod data pack
-    event.createProvider(packOutput -> new StructureRepalleter(packOutput, event.getResourceManager(PackType.SERVER_DATA)));
-//    event.createProvider(packOutput -> new StructureUpdater(packOutput, event.getResourceManager(PackType.SERVER_DATA), TConstruct.MOD_ID, Target.DATA_PACK, "structures"));
-//    event.createProvider(packOutput -> new StructureUpdater(packOutput, event.getResourceManager(PackType.CLIENT_RESOURCES), TConstruct.MOD_ID, Target.RESOURCE_PACK, "book/structures"));
+    event.addProvider(packOutput -> new StructureRepalleter(packOutput, event.getResourceManager(PackType.SERVER_DATA)));
+//    event.addProvider(packOutput -> new StructureUpdater(packOutput, event.getResourceManager(PackType.SERVER_DATA), TConstruct.MOD_ID, Target.DATA_PACK, "structures"));
+//    event.addProvider(packOutput -> new StructureUpdater(packOutput, event.getResourceManager(PackType.CLIENT_RESOURCES), TConstruct.MOD_ID, Target.RESOURCE_PACK, "book/structures"));
   }
 }

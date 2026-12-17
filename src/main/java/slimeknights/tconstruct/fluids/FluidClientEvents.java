@@ -16,7 +16,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.core.TypedInstance;
+import net.minecraft.core.component.DataComponentGetter;
 import slimeknights.mantle.fluid.texture.FluidTextureManager;
 import slimeknights.mantle.registration.object.FlowingFluidObject;
 import slimeknights.tconstruct.TConstruct;
@@ -92,10 +93,10 @@ public class FluidClientEvents extends ClientEventBase {
     }
 
     @Override
-    public int colorAsStack(FluidStack stack) {
+    public <T extends TypedInstance<Fluid> & DataComponentGetter> int colorAsStack(T stack) {
       PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
       if (contents == null || contents == PotionContents.EMPTY) {
-        return color(stack.getFluid().defaultFluidState());
+        return color(stack.typeHolder().value().defaultFluidState());
       }
       if (contents.customColor().isPresent()) {
         return contents.customColor().get() | 0xFF000000;

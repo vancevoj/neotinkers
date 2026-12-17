@@ -55,7 +55,7 @@ import static slimeknights.mantle.Mantle.commonResource;
 
 public class GlobalLootModifiersProvider extends GlobalLootModifierProvider {
   public GlobalLootModifiersProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-    super(output, registries, TConstruct.MOD_ID);
+    super(output, registries);
   }
 
   /** Gets a holder set for the given tag, falling back to an unbound set if the datagen lookup has no tags */

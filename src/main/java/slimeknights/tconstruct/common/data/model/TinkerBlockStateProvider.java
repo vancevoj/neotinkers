@@ -92,7 +92,7 @@ public class TinkerBlockStateProvider extends ModelProvider {
   private BiConsumer<Identifier, ModelInstance> modelOutput;
 
   public TinkerBlockStateProvider(PackOutput output) {
-    super(output, TConstruct.MOD_ID);
+    super(output);
   }
 
   @Override

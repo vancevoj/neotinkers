@@ -313,18 +313,15 @@ public final class TinkerWorld extends TinkerModule {
   // spawn egg colors moved out of the item, they are part of the egg client item models now
   public static final EntityObject<SkySlimeEntity> skySlimeEntity = ENTITIES.registerWithEgg("sky_slime", () ->
     EntityType.Builder.of(SkySlimeEntity::new, MobCategory.MONSTER)
-                      .setShouldReceiveVelocityUpdates(true)
-                      .setTrackingRange(20)
+                      .clientTrackingRange(20)
                       .sized(0.52F, 0.52F).eyeHeight(0.325F).spawnDimensionsScale(4.0F));
   public static final EntityObject<EnderSlimeEntity> enderSlimeEntity = ENTITIES.registerWithEgg("ender_slime", () ->
     EntityType.Builder.of(EnderSlimeEntity::new, MobCategory.MONSTER)
-                      .setShouldReceiveVelocityUpdates(true)
-                      .setTrackingRange(32)
+                      .clientTrackingRange(32)
                       .sized(0.52F, 0.52F).eyeHeight(0.325F).spawnDimensionsScale(4.0F));
   public static final EntityObject<TerracubeEntity> terracubeEntity = ENTITIES.registerWithEgg("terracube", () ->
     EntityType.Builder.of(TerracubeEntity::new, MobCategory.MONSTER)
-                      .setShouldReceiveVelocityUpdates(true)
-                      .setTrackingRange(8)
+                      .clientTrackingRange(8)
                       .sized(0.52F, 0.52F).eyeHeight(0.325F).spawnDimensionsScale(4.0F));
 
   public static final ResourceKey<BiomeModifier> spawnOverworldSlime = key(NeoForgeRegistries.Keys.BIOME_MODIFIERS, "spawn_overworld_slime");
@@ -435,9 +432,9 @@ public final class TinkerWorld extends TinkerModule {
   /** The single client data run generates both assets and data in 26.3, so server data providers also go on the client event */
   @SubscribeEvent
   void gatherData(final GatherDataEvent.Client event) {
-    event.createProvider(MobEquipmentProvider::new);
+    event.addProvider(MobEquipmentProvider::new);
     // tags the generated ancient tool trades into the wandering trader trade pool
-    event.createProvider(VillagerTradeTagProvider::new);
+    event.addProvider(VillagerTradeTagProvider::new);
   }
 
   /** Adds all relevant items to the creative tab */

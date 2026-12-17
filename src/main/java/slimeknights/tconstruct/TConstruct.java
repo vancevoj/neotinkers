@@ -177,25 +177,27 @@ public class TConstruct {
   @SubscribeEvent
   static void gatherData(final GatherDataEvent.Client event) {
     // tags
-    event.createBlockAndItemTags(BlockTagProvider::new, ItemTagProvider::new);
-    event.createProvider(FluidTagProvider::new);
-    event.createProvider(EntityTypeTagProvider::new);
-    event.createProvider(BlockEntityTypeTagProvider::new);
-    event.createProvider(BiomeTagProvider::new);
-    event.createProvider(EnchantmentTagProvider::new);
-    event.createProvider(MenuTypeTagProvider::new);
-    event.createProvider(PotionTagProvider::new);
-    event.createProvider(CreativeTabTagProvider::new);
-    event.createProvider(InstrumentTagProvider::new);
-    event.createProvider(DamageTypeTagProvider::new);
+    // item tags copy block tags, so they read the contents of the block tag provider
+    BlockTagProvider blockTags = event.addProvider(BlockTagProvider::new);
+    event.addProvider((output, lookup) -> new ItemTagProvider(output, lookup, blockTags.contentsGetter()));
+    event.addProvider(FluidTagProvider::new);
+    event.addProvider(EntityTypeTagProvider::new);
+    event.addProvider(BlockEntityTypeTagProvider::new);
+    event.addProvider(BiomeTagProvider::new);
+    event.addProvider(EnchantmentTagProvider::new);
+    event.addProvider(MenuTypeTagProvider::new);
+    event.addProvider(PotionTagProvider::new);
+    event.addProvider(CreativeTabTagProvider::new);
+    event.addProvider(InstrumentTagProvider::new);
+    event.addProvider(DamageTypeTagProvider::new);
 
     // other datagen
-    event.createProvider(GlobalLootModifiersProvider::new);
-    event.createProvider(LootTableInjectionProvider::new);
-    event.createProvider(ConfigurationDataProvider::new);
-    event.createProvider(FunctionProvider::new);
+    event.addProvider(GlobalLootModifiersProvider::new);
+    event.addProvider(LootTableInjectionProvider::new);
+    event.addProvider(ConfigurationDataProvider::new);
+    event.addProvider(FunctionProvider::new);
     // neoforge:transformables data map, covers slimewood logs and wood (TinkerWorld) and copper platforms (TinkerCommons)
-    event.createProvider(TransformableDataMapProvider::new);
+    event.addProvider(TransformableDataMapProvider::new);
   }
 
   /**

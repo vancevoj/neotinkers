@@ -27,7 +27,7 @@ import static slimeknights.tconstruct.common.TinkerTags.EntityTypes.TRIDENTS;
 public class EntityTypeTagProvider extends IntrinsicTagsProvider<EntityType<?>> {
 
   public EntityTypeTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.ENTITY_TYPE, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, BuiltInRegistries.ENTITY_TYPE, lookupProvider);
   }
 
   @Override

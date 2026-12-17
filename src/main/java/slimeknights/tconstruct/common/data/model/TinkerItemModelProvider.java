@@ -51,7 +51,7 @@ public class TinkerItemModelProvider extends ModelProvider {
   private BiConsumer<Identifier, ModelInstance> modelOutput;
 
   public TinkerItemModelProvider(PackOutput output) {
-    super(output, TConstruct.MOD_ID);
+    super(output);
   }
 
   @Override

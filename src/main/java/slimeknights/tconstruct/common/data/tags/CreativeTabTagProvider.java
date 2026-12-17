@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class CreativeTabTagProvider extends BuiltinRegistryTagProvider<CreativeModeTab> {
   public CreativeTabTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.CREATIVE_MODE_TAB, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, BuiltInRegistries.CREATIVE_MODE_TAB, lookupProvider);
   }
 
   @Override

@@ -17,7 +17,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public class VillagerTradeTagProvider extends VillagerTradesTagsProvider {
   public VillagerTradeTagProvider(PackOutput output, CompletableFuture<Provider> lookupProvider) {
-    super(output, lookupProvider, TConstruct.MOD_ID);
+    super(output, lookupProvider);
   }
 
   @Override

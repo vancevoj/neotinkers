@@ -112,9 +112,9 @@ public final class TinkerGadgets extends TinkerModule {
     EntityType.Builder.<FancyItemFrameEntity>of(
       FancyItemFrameEntity::new, MobCategory.MISC)
       .sized(0.5F, 0.5F)
-      .setTrackingRange(10)
-      .setUpdateInterval(Integer.MAX_VALUE)
-      .setShouldReceiveVelocityUpdates(false)
+      .clientTrackingRange(10)
+      .updateInterval(Integer.MAX_VALUE)
+      .dontTrackDeltas()
   );
   public static final DeferredHolder<? super EntityType<FancyArmorStandEntity>, EntityType<FancyArmorStandEntity>> armorStandEntity = ENTITIES.register("armor_stand", () ->
     EntityType.Builder.<FancyArmorStandEntity>of(FancyArmorStandEntity::new, MobCategory.MISC).sized(0.5F, 1.975F).eyeHeight(1.7775F).clientTrackingRange(10));
@@ -123,32 +123,28 @@ public final class TinkerGadgets extends TinkerModule {
   public static final DeferredHolder<? super EntityType<GlowballEntity>, EntityType<GlowballEntity>> glowBallEntity = ENTITIES.register("glow_ball", () ->
     EntityType.Builder.<GlowballEntity>of(GlowballEntity::new, MobCategory.MISC)
       .sized(0.25F, 0.25F)
-      .setTrackingRange(4)
-      .setUpdateInterval(10)
-      .setShouldReceiveVelocityUpdates(true)
+      .clientTrackingRange(4)
+      .updateInterval(10)
   );
   @Deprecated
   public static final DeferredHolder<? super EntityType<EFLNEntity>, EntityType<EFLNEntity>> eflnEntity = ENTITIES.register("efln_ball", () ->
     EntityType.Builder.<EFLNEntity>of(EFLNEntity::new, MobCategory.MISC)
       .sized(0.25F, 0.25F)
-      .setTrackingRange(4)
-      .setUpdateInterval(10)
-      .setShouldReceiveVelocityUpdates(true));
+      .clientTrackingRange(4)
+      .updateInterval(10));
   @Deprecated
   public static final DeferredHolder<? super EntityType<QuartzShurikenEntity>, EntityType<QuartzShurikenEntity>> quartzShurikenEntity = ENTITIES.register("quartz_shuriken", () ->
     EntityType.Builder.<QuartzShurikenEntity>of(QuartzShurikenEntity::new, MobCategory.MISC)
       .sized(0.25F, 0.25F)
-      .setTrackingRange(4)
-      .setUpdateInterval(10)
-      .setShouldReceiveVelocityUpdates(true)
+      .clientTrackingRange(4)
+      .updateInterval(10)
   );
   @Deprecated
   public static final DeferredHolder<? super EntityType<FlintShurikenEntity>, EntityType<FlintShurikenEntity>> flintShurikenEntity = ENTITIES.register("flint_shuriken", () ->
     EntityType.Builder.<FlintShurikenEntity>of(FlintShurikenEntity::new, MobCategory.MISC)
       .sized(0.25F, 0.25F)
-      .setTrackingRange(4)
-      .setUpdateInterval(10)
-      .setShouldReceiveVelocityUpdates(true)
+      .clientTrackingRange(4)
+      .updateInterval(10)
   );
 
   /*

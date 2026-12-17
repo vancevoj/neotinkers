@@ -23,6 +23,7 @@ import slimeknights.mantle.fluid.transfer.FluidContainerTransferManager;
 import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferDirection;
 import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferResult;
 import slimeknights.mantle.util.sync.ValidZeroDataSlot;
+import slimeknights.mantle.inventory.ExtraDataMenuProvider;
 import slimeknights.tconstruct.shared.inventory.TriggeringMultiModuleContainerMenu;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.controller.HeatingStructureBlockEntity;
@@ -85,7 +86,7 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
    */
   public static void open(ServerPlayer player, HeatingStructureBlockEntity structure) {
     BlockPos pos = structure.getBlockPos();
-    player.openMenu(structure, buffer -> writeOpenData(buffer, pos, structure));
+    ExtraDataMenuProvider.openMenu(player, structure, buffer -> writeOpenData(buffer, pos, structure));
     if (player.containerMenu instanceof BaseContainerMenu<?> menu) {
       menu.syncOnOpen(player);
     }

@@ -230,12 +230,12 @@ public final class TinkerCommons extends TinkerModule {
   void gatherClientData(final GatherDataEvent.Client event) {
     // ExistingFileHelper is gone, texture generators read existing textures through the client resource manager
     ResourceManager clientResources = event.getResourceManager(PackType.CLIENT_RESOURCES);
-    event.createProvider(output -> new ModelSpriteProvider(output, clientResources));
-    event.createProvider(TinkerSpriteSourceProvider::new);
-    event.createProvider(TinkerItemModelProvider::new);
-    event.createProvider(TinkerBlockStateProvider::new);
-    event.createProvider(RenderFluidProvider::new);
-    event.createProvider(RenderItemProvider::new);
+    event.addProvider(output -> new ModelSpriteProvider(output, clientResources));
+    event.addProvider(TinkerSpriteSourceProvider::new);
+    event.addProvider(TinkerItemModelProvider::new);
+    event.addProvider(TinkerBlockStateProvider::new);
+    event.addProvider(RenderFluidProvider::new);
+    event.addProvider(RenderItemProvider::new);
   }
 
   /** Adds all relevant items to the creative tab */

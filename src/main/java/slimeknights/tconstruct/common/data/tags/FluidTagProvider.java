@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 public class FluidTagProvider extends IntrinsicTagsProvider<Fluid> {
 
   public FluidTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.FLUID, lookupProvider, TConstruct.MOD_ID);
+    super(packOutput, BuiltInRegistries.FLUID, lookupProvider);
   }
 
   @Override

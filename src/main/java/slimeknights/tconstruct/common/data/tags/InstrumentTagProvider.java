@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class InstrumentTagProvider extends InstrumentTagsProvider {
   public InstrumentTagProvider(PackOutput output, CompletableFuture<Provider> provider) {
-    super(output, provider, TConstruct.MOD_ID);
+    super(output, provider);
   }
 
   @Override
