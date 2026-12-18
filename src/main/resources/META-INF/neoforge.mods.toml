@@ -6,7 +6,9 @@ license="MIT"
 
 [[mods]]
     modId="tconstruct"
-    version="${version}"
+    # Tinkers' Construct version first so mods that ask for a Tinkers' version range (such as tconstruct [3.12.1,)) accept it;
+    # the jar name keeps the Minecraft version in front
+    version="${mod_version}-v${fork_version}"
     displayName="Neo Tinkers'"
     enumExtensions="META-INF/enumextensions.json"
     authors="Slime Knights, vancevoj"
