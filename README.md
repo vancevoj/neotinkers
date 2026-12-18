@@ -57,6 +57,7 @@ Drop the original Forge 1.20.1 jar into `mods` next to Neo Tinkers'. These were 
 | Tinkers' Analyzer | 0.1 alpha 1 | |
 | Tinkers' Aquaculture | 1.0.0 | needs Aquaculture 2 and JSON Things for 1.21.1 |
 | Tinker and Better Combat | 0.14 | |
+| Tinkers' Battle Spades | 1.3.5 | needs JSON Things for 1.21.1 (0.13.7 or newer) |
 | Tinkers' Bounce Pad | 1.5.0 | |
 | Tinkers' Compatibility | 2.1.0 | works with Curios, L_Ender's Cataclysm, Quark and Ice and Fire: Community Edition (the Ice and Fire for 1.21.1) too; with Malum installed it is skipped, Malum's 1.21.1 version changed too much. Its myrmex chitin materials need Ice and Fire's myrmex, which Community Edition removed. Its parts for other mods need those mods, and some of its recipes for mods that are not installed fail, as on Forge. Uses the same mod id as TCompat, so only one of the two can be installed, as on Forge |
 | Tinkers' Create Diving Modifiers | 0.0.1 | needs Create for 1.21.1 |
