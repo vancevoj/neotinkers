@@ -102,6 +102,9 @@ public class WorldClientEvents extends ClientEventBase {
 
     // crafted
     event.registerLayerDefinition(SkullModelHelper.FLUID_CANNON, headOverlayCustom);
+
+    // terracube, magma cube model with the old texture layout
+    event.registerLayerDefinition(TerracubeRenderer.LAYER, TerracubeRenderer::createBodyLayer);
   }
 
   @SubscribeEvent
