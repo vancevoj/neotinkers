@@ -461,7 +461,9 @@ public class ModifiableArmorItem extends Item implements IModifiableDisplay, ICl
 
       // NeoForge 26.3 removed the elytra flight tick item hook, so run the flight hooks while gliding with this chestplate (any entity, like the old flight update)
       // equipment ticks before travel in LivingEntity#aiStep, so this runs each gliding tick before vanilla updates the flight
-      if (isCorrectSlot && slot == armorSlot && living.isFallFlying() && !living.onGround() && !living.isPassenger() && !living.hasEffect(MobEffects.LEVITATION)
+      // only for the chestplate that is the elytra: other armor, or a chestplate without the elytra modifier, must not stop a flight
+      // that a vanilla elytra or another mod's glider is making (#52)
+      if (isCorrectSlot && slot == armorSlot && canElytraFly(stack) && living.isFallFlying() && !living.onGround() && !living.isPassenger() && !living.hasEffect(MobEffects.LEVITATION)
           && !elytraFlightTick(stack, living, living.getFallFlyingTicks()) && !level.isClientSide()) {
         // matches the old behavior, where the server cleared the flying flag when the hook said to stop
         living.stopFallFlying();
