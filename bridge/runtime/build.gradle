@@ -29,7 +29,7 @@ configurations {
 // Versions of the sibling builds, read from the Neo Tinkers' gradle.properties next to this bridge
 def neoProps = new Properties()
 file('../../gradle.properties').withInputStream { neoProps.load(it) }
-def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-${neoProps.mod_version}-v${neoProps.fork_version}.jar"
+def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-v${neoProps.fork_version}.jar"
 def defaultMantle = "../../../Mantle/build/libs/NeoMantle-1.21.1-${neoProps.mantle_version}-v1.28.jar"
 
 repositories {
