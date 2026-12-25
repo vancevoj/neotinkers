@@ -1,5 +1,8 @@
 issueTrackerURL="https://github.com/vancevoj/NeoTinkersConstruct/issues"
-bannerFile="logo.png"
+# Neo Tinkers' logo: banner in the mod details, icon in the mod list
+bannerFile="neotinkers_logo.png"
+iconFile="neotinkers_logo.png"
+iconBlur=false
 license="MIT"
 
 [[mods]]
