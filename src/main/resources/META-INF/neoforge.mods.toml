@@ -1,7 +1,9 @@
 modLoader="javafml"
 loaderVersion="${loader_range}"
 issueTrackerURL="https://github.com/vancevoj/NeoTinkersConstruct/issues"
-logoFile="logo.png"
+# Neo Tinkers' logo, shown in the mod list
+logoFile="neotinkers_logo.png"
+logoBlur=false
 license="MIT"
 
 [[mods]]
