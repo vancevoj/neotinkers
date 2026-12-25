@@ -18,8 +18,8 @@ lombok {
 }
 
 group = 'slimeknights.tconstruct'
-// version = <mc>-<upstream Tinkers version>-v<fork version>, e.g. 26.3-3.12.1-v1.30
-version = "${minecraft_version}-${mod_version}-v${fork_version}"
+// version = <mc>-v<fork version>, e.g. 1.21.1-v42 (the Tinkers' Construct version is only in the mod version, see neoforge.mods.toml)
+version = "${minecraft_version}-v${fork_version}"
 base {
     archivesName = 'NeoTinkers'
 }
