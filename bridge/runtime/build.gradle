@@ -30,7 +30,8 @@ configurations {
 def neoProps = new Properties()
 file('../../gradle.properties').withInputStream { neoProps.load(it) }
 def defaultTinkers = "../../build/libs/NeoTinkers-1.21.1-v${neoProps.fork_version}.jar"
-def defaultMantle = "../../../Mantle/build/libs/NeoMantle-1.21.1-${neoProps.mantle_version}-v1.28.jar"
+// any Neo Mantle 1.21.1 build of the sibling checkout, the bridge only compiles against its API (stable since v1.28)
+def defaultMantle = fileTree('../../../Mantle/build/libs') { include 'NeoMantle-1.21.1-*.jar'; exclude '*-sources.jar' }
 
 repositories {
     maven { name = 'Dogforce Games (JSON Things)'; url = 'https://www.dogforce-games.com/maven/' }
