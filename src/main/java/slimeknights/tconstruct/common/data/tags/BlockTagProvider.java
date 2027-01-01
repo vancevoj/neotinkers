@@ -66,11 +66,11 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     super(output, BuiltInRegistries.BLOCK, lookupProvider, TConstruct.MOD_ID);
   }
 
-  /* Common glass tags removed from NeoForge in 1.21; recreated here under their original {@code c:} IDs to preserve behavior */
-  private static final TagKey<Block> GLASS_COLORLESS = BlockTags.create(commonResource("glass/colorless"));
+  /* Glass tags: colorless and tinted are the ones of NeoForge, the rest were removed in 1.21 and are recreated here under their original {@code c:} IDs */
+  private static final TagKey<Block> GLASS_COLORLESS = BlockTags.create(commonResource("glass_blocks/colorless"));
   static final TagKey<Block> STORAGE_BLOCKS_QUARTZ = BlockTags.create(commonResource("storage_blocks/quartz"));
   static final TagKey<Block> STORAGE_BLOCKS_AMETHYST = BlockTags.create(commonResource("storage_blocks/amethyst"));
-  private static final TagKey<Block> GLASS_TINTED = BlockTags.create(commonResource("glass/tinted"));
+  private static final TagKey<Block> GLASS_TINTED = BlockTags.create(commonResource("glass_blocks/tinted"));
   private static final TagKey<Block> GLASS_SILICA = BlockTags.create(commonResource("glass/silica"));
   private static final TagKey<Block> STAINED_GLASS = BlockTags.create(commonResource("stained_glass"));
   private static final TagKey<Block> STAINED_GLASS_PANES = BlockTags.create(commonResource("stained_glass_panes"));
