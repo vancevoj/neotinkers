@@ -350,7 +350,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                                     .save(consumer, prefix(ModifierIds.blasting, upgradeFolder));
     IncrementalModifierRecipeBuilder.modifier(ModifierIds.hydraulic)
                                     .setTools(TinkerTags.Items.HARVEST)
-                                    .setInput(Tags.Items.GEMS_PRISMARINE, 1, 36) // renamed to gems in NeoForge convention
+                                    .setInput(Items.PRISMARINE_SHARD, 1, 36) // c:gems/prismarine has the crystals, used by cooling
                                     .setMaxLevel(5)
                                     .setSlots(SlotType.UPGRADE, 1)
                                     .saveSalvage(consumer, prefix(ModifierIds.hydraulic, upgradeSalvage))
