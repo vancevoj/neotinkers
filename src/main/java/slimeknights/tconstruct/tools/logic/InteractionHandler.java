@@ -481,7 +481,8 @@ public class InteractionHandler {
       return false;
     }
     // acos will return between 90 and 270, we want an absolute angle from 0 to 180
-    double angle = Math.abs(180 - Math.acos(direction.dot(viewVector) / length) * Mth.RAD_TO_DEG);
+    // an attack exactly from the front may give a bit less than -1, which has no angle
+    double angle = Math.abs(180 - Math.acos(Mth.clamp(direction.dot(viewVector) / length, -1, 1)) * Mth.RAD_TO_DEG);
     return blockAngle >= angle;
   }
 
