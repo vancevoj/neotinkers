@@ -201,8 +201,8 @@ public class PartBuilderScreen extends BaseTabbedScreen<PartBuilderBlockEntity,P
   @Override
   public void updateDisplay() {
     if (canScroll()) {
-      // if we can still scroll, make sure the scroll bar is in a valid position
-      this.recipeIndexOffset = Math.min(this.recipeIndexOffset, getPartRecipeCount() - MAX_PATTERN);
+      // if we can still scroll, make sure the scroll bar is in a valid position, which is always the start of a row
+      this.recipeIndexOffset = Math.min(this.recipeIndexOffset, this.getHiddenRows() * 4);
       this.sliderProgress = this.recipeIndexOffset / 4f / this.getHiddenRows();
     } else {
       // if we can no longer scroll, reset scrollbar progress
