@@ -216,8 +216,8 @@ public class ModifierWorktableScreen extends ToolTableScreen<ModifierWorktableBl
   @Override
   public void updateDisplay() {
     if (canScroll()) {
-      // if we can still scroll, make sure the scroll bar is in a valid position
-      this.modifierIndexOffset = Math.min(this.modifierIndexOffset, getModifierCount() - MAX_MODIFIER);
+      // if we can still scroll, make sure the scroll bar is in a valid position, which is always the start of a row
+      this.modifierIndexOffset = Math.min(this.modifierIndexOffset, this.getHiddenRows() * 4);
       this.sliderProgress = this.modifierIndexOffset / 4f / this.getHiddenRows();
     } else {
       // if we can no longer scroll, reset scrollbar progress
