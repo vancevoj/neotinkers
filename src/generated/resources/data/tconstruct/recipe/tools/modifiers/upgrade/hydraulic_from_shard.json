@@ -2,7 +2,7 @@
   "type": "tconstruct:incremental_modifier",
   "allow_crystal": true,
   "amount_per_item": 1,
-  "input": "#c:gems/prismarine",
+  "input": "minecraft:prismarine_shard",
   "level": {
     "max": 5
   },
