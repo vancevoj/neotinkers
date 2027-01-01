@@ -56,8 +56,10 @@ public class FuelCategory extends AbstractRecipeCategory<MeltingFuel> {
         .setBackground(fuelBar, -1, -1)
         .setSlotName(FUEL_SLOT);
     } else {
-      // if focusing on a fuel, show it
-      IFocus<ItemStack> focus = focuses.getItemStackFocuses().findFirst().orElse(null);
+      // if focusing on a fuel, show it; the focus may also be a smeltery block showing its uses
+      IFocus<ItemStack> focus = focuses.getItemStackFocuses()
+        .filter(value -> MeltingFuelHandler.getFuelDuration(value.getTypedValue().getIngredient()) > 0)
+        .findFirst().orElse(null);
       // otherwise, show our examples
       List<ItemStack> fuels = focus != null ? List.of(focus.getTypedValue().getIngredient()) : MeltingFuelHandler.SOLID_FUELS.get();
       builder.addInputSlot(2, 12)
