@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 
@@ -41,9 +43,8 @@ public record ModifierIngredientRenderer(int width, int height) implements IIngr
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public List<Component> getTooltip(ModifierEntry entry, TooltipFlag flag) {
+  public List<Component> getTooltip(ModifierEntry entry, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     List<Component> tooltip = entry.getModifier().getDescriptionList(entry.getLevel());
     if (flag.isAdvanced()) {
       tooltip = new ArrayList<>(tooltip);
@@ -52,9 +53,8 @@ public record ModifierIngredientRenderer(int width, int height) implements IIngr
     return tooltip;
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void getTooltip(ITooltipBuilder tooltip, ModifierEntry entry, TooltipFlag flag) {
+  public void getTooltip(ITooltipBuilder tooltip, ModifierEntry entry, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     tooltip.addAll(entry.getModifier().getDescriptionList(entry.getLevel()));
     if (flag.isAdvanced()) {
       tooltip.add(Component.literal(entry.getId().toString()).withStyle(ChatFormatting.DARK_GRAY));

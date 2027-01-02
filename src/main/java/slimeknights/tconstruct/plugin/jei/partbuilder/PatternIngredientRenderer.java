@@ -6,6 +6,8 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import slimeknights.tconstruct.library.client.GuiUtil;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
@@ -31,9 +33,8 @@ public class PatternIngredientRenderer implements IIngredientRenderer<Pattern> {
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public List<Component> getTooltip(Pattern pattern, TooltipFlag flag) {
+  public List<Component> getTooltip(Pattern pattern, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     if (flag.isAdvanced()) {
       return Arrays.asList(pattern.getDisplayName(), Component.literal(pattern.toString()).withStyle(ChatFormatting.DARK_GRAY));
     } else {
@@ -41,9 +42,8 @@ public class PatternIngredientRenderer implements IIngredientRenderer<Pattern> {
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void getTooltip(ITooltipBuilder tooltip, Pattern pattern, TooltipFlag flag) {
+  public void getTooltip(ITooltipBuilder tooltip, Pattern pattern, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     tooltip.add(pattern.getDisplayName());
     if (flag.isAdvanced()) {
       tooltip.add(Component.literal(pattern.toString()).withStyle(ChatFormatting.DARK_GRAY));

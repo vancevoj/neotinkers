@@ -5,6 +5,8 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import slimeknights.tconstruct.library.client.modifiers.ModifierIconManager;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -31,9 +33,8 @@ public enum ModifierBookmarkIngredientRenderer implements IIngredientRenderer<Mo
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public List<Component> getTooltip(ModifierEntry entry, TooltipFlag flag) {
+  public List<Component> getTooltip(ModifierEntry entry, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     List<Component> list = new ArrayList<>();
     // not using the main method as that applies color
     list.add(Component.translatable(WRAPPER_KEY, Component.translatable(entry.getModifier().getTranslationKey())));
@@ -44,9 +45,8 @@ public enum ModifierBookmarkIngredientRenderer implements IIngredientRenderer<Mo
     return list;
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void getTooltip(ITooltipBuilder tooltip, ModifierEntry entry, TooltipFlag flag) {
+  public void getTooltip(ITooltipBuilder tooltip, ModifierEntry entry, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     tooltip.add(Component.translatable(WRAPPER_KEY, Component.translatable(entry.getModifier().getTranslationKey())));
     tooltip.addAll(entry.getModifier().getDescriptionList());
     if (flag.isAdvanced()) {

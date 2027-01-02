@@ -15,7 +15,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import slimeknights.mantle.client.model.NBTKeyItemModel;
 import slimeknights.tconstruct.TConstruct;
@@ -31,12 +33,11 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** Renderer for modifier slot types */
-@SuppressWarnings("removal")
 public enum SlotIngredientRenderer implements IIngredientRenderer<SlotCount> {
   /** Shows a slot in the ingredients view */
   INGREDIENT {
     @Override
-    public List<Component> getTooltip(SlotCount slots, TooltipFlag tooltipFlag) {
+    public List<Component> getTooltip(SlotCount slots, TooltipContext context, @Nullable Player player, TooltipFlag tooltipFlag) {
       SlotType type = slots.type();
       return appendId(type, Component.translatable(KEY_INGREDIENT, type.getDisplayName()), tooltipFlag);
     }
@@ -44,7 +45,7 @@ public enum SlotIngredientRenderer implements IIngredientRenderer<SlotCount> {
   /** Shows a slot as an input. Tooltip will discuss required slots. */
   INPUT {
     @Override
-    public List<Component> getTooltip(@Nullable SlotCount slots, TooltipFlag tooltipFlag) {
+    public List<Component> getTooltip(@Nullable SlotCount slots, TooltipContext context, @Nullable Player player, TooltipFlag tooltipFlag) {
       if (slots != null) {
         int count = slots.count();
         if (count > 0) {
@@ -64,7 +65,7 @@ public enum SlotIngredientRenderer implements IIngredientRenderer<SlotCount> {
   /** Shows a slot as an output. Tooltip will discuss gained slots. */
   OUTPUT {
     @Override
-    public List<Component> getTooltip(SlotCount slots, TooltipFlag tooltipFlag) {
+    public List<Component> getTooltip(SlotCount slots, TooltipContext context, @Nullable Player player, TooltipFlag tooltipFlag) {
       SlotType type = slots.type();
       return appendId(type, type.format(slots.count()), tooltipFlag);
     }

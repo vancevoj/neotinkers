@@ -101,7 +101,7 @@ sourceSets.main.resources {
 //  - DietPlugin: com.illusivesoulworks.diet
 //  - DummmmmmyPlugin: net.mehvahdjukaar.dummmmmmy
 sourceSets.main.java {
-    // jei: ported to the 26.3 JEI 31.x API (deps below).
+    // jei: ported to the 26.4 JEI 32.x API (deps below).
     exclude 'slimeknights/tconstruct/plugin/emi/**'
     exclude 'slimeknights/tconstruct/plugin/jsonthings/**'
     exclude 'slimeknights/tconstruct/plugin/craftingtweaks/**'
@@ -122,10 +122,9 @@ dependencies {
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
     // --- Optional integrations. Re-enable each as its integration package is ported. ---
-    // JEI (recipe viewer), JEI 31.x for 26.3
+    // JEI (recipe viewer), JEI 32.x for 26.4 and 26.4.1, compiled against only
     compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${jei_minecraft_version}-neoforge-api:${jei_version}"
-    // no JEI at runtime until JEI is out for 26.4
     // EMI (recipe viewer): no 26.x build exists, the native plugin in slimeknights.tconstruct.plugin.emi is excluded above
     // JSON Things
     // compileOnly "dev.gigaherz.jsonthings:JsonThings-${minecraft_version}:${json_things_version}"

@@ -5,6 +5,8 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import slimeknights.tconstruct.library.client.materials.MaterialTooltipCache;
@@ -12,6 +14,7 @@ import slimeknights.tconstruct.library.materials.definition.MaterialVariant;
 import slimeknights.tconstruct.library.materials.definition.MaterialVariantId;
 import slimeknights.tconstruct.tools.TinkerToolParts;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,9 +40,8 @@ public enum MaterialIconIngredientRenderer implements IIngredientRenderer<Materi
     graphics.fakeItem(stackCache.computeIfAbsent(material.getVariant(), stackGetter), posX, posY);
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public List<Component> getTooltip(MaterialVariant material, TooltipFlag flag) {
+  public List<Component> getTooltip(MaterialVariant material, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     List<Component> list = new ArrayList<>();
     // not using the main method as that applies color
     list.add(Component.translatable(WRAPPER_KEY, MaterialTooltipCache.getDisplayName(material.getVariant())));
@@ -49,9 +51,8 @@ public enum MaterialIconIngredientRenderer implements IIngredientRenderer<Materi
     return list;
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void getTooltip(ITooltipBuilder tooltip, MaterialVariant material, TooltipFlag flag) {
+  public void getTooltip(ITooltipBuilder tooltip, MaterialVariant material, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     tooltip.add(Component.translatable(WRAPPER_KEY, MaterialTooltipCache.getDisplayName(material.getVariant())));
     if (flag.isAdvanced()) {
       tooltip.add((Component.literal(material.getId().toString())).withStyle(ChatFormatting.DARK_GRAY));
