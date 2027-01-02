@@ -36,6 +36,7 @@ import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.item.ModifierCrystalItem;
 
 import javax.annotation.Nullable;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,9 @@ import java.util.stream.IntStream;
 
 /** Recipe for converting enchanted books into modifier crystals */
 public class EnchantmentConvertingRecipe extends AbstractWorktableRecipe {
+  /** Order of the modifiers. That of the enchantments on the stack differs between the client and the server, while the selection is sent as an index */
+  private static final Comparator<ModifierEntry> ENTRY_ORDER = Comparator.<ModifierEntry,String>comparing(entry -> entry.getId().toString()).thenComparingInt(ModifierEntry::getLevel);
+
   private static final Component DESCRIPTION_LOST = TConstruct.makeTranslation("recipe", "enchantment_converting.description.lost");
   private static final Component DESCRIPTION_KEEP = TConstruct.makeTranslation("recipe", "enchantment_converting.description.keep");
   private static final Component NO_ENCHANTMENT = TConstruct.makeTranslation("recipe", "enchantment_converting.no_enchantments");
@@ -145,7 +149,7 @@ public class EnchantmentConvertingRecipe extends AbstractWorktableRecipe {
           return new ModifierEntry(modifier, returnInput ? 1 : entry.getValue());
         }
         return null;
-      }).filter(Objects::nonNull).distinct().toList();
+      }).filter(Objects::nonNull).distinct().sorted(ENTRY_ORDER).toList();
     }
     if (displayModifiers == null) {
       if (matchBook) {
