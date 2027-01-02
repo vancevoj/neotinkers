@@ -129,13 +129,13 @@ public class ItemTagProvider extends ItemTagsProvider {
   /** Twlight forest uncrafting table blacklist */
   private static final TagKey<Item> BANNED_UNCRAFTABLE = ItemTags.create(ResourceLocation.fromNamespaceAndPath("twilightforest", "banned_uncraftables"));
 
-  /* Common glass tags removed from NeoForge in 1.21; recreated here under their original {@code c:} IDs to preserve behavior */
+  /* Glass tags: colorless and tinted are the ones of NeoForge, the rest were removed in 1.21 and are recreated here under their original {@code c:} IDs */
   private static final TagKey<Block> GLASS_SILICA_BLOCK = BlockTags.create(commonResource("glass/silica"));
   private static final TagKey<Item> GLASS_SILICA_ITEM = ItemTags.create(commonResource("glass/silica"));
-  private static final TagKey<Block> GLASS_TINTED_BLOCK = BlockTags.create(commonResource("glass/tinted"));
-  private static final TagKey<Item> GLASS_TINTED_ITEM = ItemTags.create(commonResource("glass/tinted"));
-  private static final TagKey<Block> GLASS_COLORLESS_BLOCK = BlockTags.create(commonResource("glass/colorless"));
-  private static final TagKey<Item> GLASS_COLORLESS_ITEM = ItemTags.create(commonResource("glass/colorless"));
+  private static final TagKey<Block> GLASS_TINTED_BLOCK = BlockTags.create(commonResource("glass_blocks/tinted"));
+  private static final TagKey<Item> GLASS_TINTED_ITEM = ItemTags.create(commonResource("glass_blocks/tinted"));
+  private static final TagKey<Block> GLASS_COLORLESS_BLOCK = BlockTags.create(commonResource("glass_blocks/colorless"));
+  private static final TagKey<Item> GLASS_COLORLESS_ITEM = ItemTags.create(commonResource("glass_blocks/colorless"));
   private static final TagKey<Block> STAINED_GLASS_BLOCK = BlockTags.create(commonResource("stained_glass"));
   private static final TagKey<Item> STAINED_GLASS_ITEM = ItemTags.create(commonResource("stained_glass"));
   private static final TagKey<Block> STAINED_GLASS_PANES_BLOCK = BlockTags.create(commonResource("stained_glass_panes"));
