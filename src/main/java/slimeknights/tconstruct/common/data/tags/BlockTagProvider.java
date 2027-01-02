@@ -133,6 +133,9 @@ public class BlockTagProvider extends IntrinsicTagsProvider<Block> {
     silicaGlass.addTag(Tags.BlockItems.GLASS_BLOCKS_CHEAP.block()).add(TinkerCommons.clearGlass.get());
     TinkerCommons.clearStainedGlass.values().forEach(impermeable::add);
     TinkerCommons.clearStainedGlass.values().forEach(silicaGlass::add);
+    // on 1.20 every stained glass and pane counted as glass, NeoForge only lists the vanilla ones in its tags
+    TinkerCommons.clearStainedGlass.values().forEach(block -> tag(Tags.BlockItems.GLASS_BLOCKS.block()).add(block));
+    TinkerCommons.clearStainedGlassPane.values().forEach(pane -> tag(Tags.BlockItems.GLASS_PANES.block()).add(pane));
     tag(GLASS_TINTED).add(TinkerCommons.clearTintedGlass.get());
 
     // soul speed on glass
